@@ -1,0 +1,6 @@
+@OrgaSys.Server_HostAddress = http://localhost:5078
+
+GET {{OrgaSys.Server_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
