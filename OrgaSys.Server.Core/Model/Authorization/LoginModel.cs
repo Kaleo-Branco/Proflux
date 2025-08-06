@@ -10,7 +10,7 @@ namespace OrgaySys.Server.Core.Model.Authorization
     public class LoginModel
     {
         public Usuario Usuario;
-        public Organizacao Organizacao;
+        public Empresa Empresa;
         public string ConnectionString;
         public string TenantName;
     }

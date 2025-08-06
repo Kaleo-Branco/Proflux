@@ -7,8 +7,8 @@ using System.Threading.Tasks;
 
 namespace OrgaSys.Server.Service.Sistema
 {
-    public interface IOrganizacaoService
+    public interface IEmpresaService
     {
-        Organizacao GetById(int organizacaoId);
+        Empresa GetById(int organizacaoId);
     }
 }

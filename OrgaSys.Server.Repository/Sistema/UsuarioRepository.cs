@@ -1,7 +1,7 @@
 ﻿using OrgaySys.Server.Core.Entidade.Sistema;
 using System;
 using System.Linq;
-using OrgaSys.Server.Core.Infra;
+using OrgaSys.Server.Repository.Infra;
 
 namespace OrgaSys.Server.Repository.Sistema
 {
@@ -16,7 +16,7 @@ namespace OrgaSys.Server.Repository.Sistema
                 try
                 {
                     var usuario = session.Query<Usuario>()
-                                            .Where(u => u.Email == email && u.Password == password)
+                                            .Where(u => u.Email == email && u.Senha == password)
                                             .FirstOrDefault();
 
                     return usuario;

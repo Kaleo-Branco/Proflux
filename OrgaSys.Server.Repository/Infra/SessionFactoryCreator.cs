@@ -1,5 +1,4 @@
 ﻿using NHibernate;
-using OrgaSys.Server.Core.Infra;
 using System;
 using System.Linq;
 using System.Reflection;
@@ -7,8 +6,10 @@ using FluentNHibernate.Cfg;
 using FluentNHibernate.Cfg.Db;
 using NHibernate.Tool.hbm2ddl;
 using static OrgaySys.Server.Core.Infra.CustomForeignKeyConvention;
+using OrgaySys.Server.Core.Infra;
+using OrgaSys.Server.Repository.Infra;
 
-namespace OrgaySys.Server.Core.Infra
+namespace OrgaySys.Server.Repository.Infra
 {
     public class SessionFactoryCreator
     {
@@ -72,14 +73,34 @@ namespace OrgaySys.Server.Core.Infra
 
         private static void AddMappingByAttribute(FluentMappingsContainer fluentMappingsContainer, Type attributeMapping)
         {
-            Assembly assembly = Assembly.Load("OrgaSys.Server");
-            var types = from type in assembly.GetTypes()
-                        where Attribute.IsDefined(type, attributeMapping)
-                        select type;
+            // Carrega todos os assemblies atualmente carregados na AppDomain
+            var assemblies = AppDomain.CurrentDomain.GetAssemblies();
 
-            foreach (var type in types)
+            foreach (var assembly in assemblies)
             {
-                fluentMappingsContainer.Add(type);
+                Type[] types;
+                try
+                {
+                    types = assembly.GetTypes();
+                }
+                catch (ReflectionTypeLoadException ex)
+                {
+                    Console.WriteLine($"Erro ao carregar tipos do assembly: {assembly.FullName}");
+                    foreach (var loaderEx in ex.LoaderExceptions)
+                    {
+                        Console.WriteLine($"LoaderException: {loaderEx.Message}");
+                    }
+                    continue; // Pula para o próximo assembly
+                }
+
+                var filteredTypes = from type in types
+                                    where Attribute.IsDefined(type, attributeMapping)
+                                    select type;
+
+                foreach (var type in filteredTypes)
+                {
+                    fluentMappingsContainer.Add(type);
+                }
             }
         }
     }

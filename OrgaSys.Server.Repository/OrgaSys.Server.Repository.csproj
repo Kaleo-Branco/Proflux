@@ -12,9 +12,10 @@
     <CodeAnalysisRuleSet>MinimumRecommendedRules.ruleset</CodeAnalysisRuleSet>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\OrgaSys.Server.Core\OrgaSys.Server.Core.csproj">
-      <Project>{92c28df4-4df4-4061-a128-e55eef1c343e}</Project>
-      <Name>OrgaSys.Server.Core</Name>
-    </ProjectReference>
+    <PackageReference Include="FluentNHibernate" Version="3.4.1" />
+    <PackageReference Include="NHibernate" Version="5.5.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\OrgaSys.Server.Core\OrgaSys.Server.Core.csproj" />
   </ItemGroup>
 </Project>

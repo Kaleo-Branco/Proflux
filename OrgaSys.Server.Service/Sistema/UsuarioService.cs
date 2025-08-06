@@ -10,12 +10,12 @@ namespace OrgaSys.Server.Service.Sistema
     public class UsuarioService : IUsuarioService
     {
         private readonly IUsuarioRepository _usuarioRepository;
-        private readonly IOrganizacaoService _organizacaoService;
+        private readonly IEmpresaService _empresaService;
         private readonly IConfiguration _configuration;
-        public UsuarioService(IUsuarioRepository usuarioRepository, IOrganizacaoService organizacaoService, IConfiguration configuration)
+        public UsuarioService(IUsuarioRepository usuarioRepository, IEmpresaService empresaService, IConfiguration configuration)
         {
             _usuarioRepository = usuarioRepository;
-            _organizacaoService = organizacaoService;
+            _empresaService = empresaService;
             _configuration = configuration;
         }
 
@@ -29,7 +29,7 @@ namespace OrgaSys.Server.Service.Sistema
             if (usuario == null)
                 throw new UnauthorizedAccessException("Usuário ou senha inválidos.");
 
-            var organizacao = _organizacaoService.GetById(usuario.OrganizacaoId);
+            var organizacao = _empresaService.GetById(usuario.Empresa.Id);
 
             if (organizacao == null)
                 throw new UnauthorizedAccessException("Organização não encontrada.");
@@ -48,7 +48,7 @@ namespace OrgaSys.Server.Service.Sistema
             return new LoginModel
             {
                 Usuario = usuario,
-                Organizacao = organizacao,
+                Empresa = organizacao,
                 ConnectionString = tenantConnectionString,
                 TenantName = tenantName
             };

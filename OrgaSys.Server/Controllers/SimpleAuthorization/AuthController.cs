@@ -1,9 +1,9 @@
 ﻿using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.AspNetCore.Mvc;
-using OrgaSys.Server.Core.Infra;
+using OrgaSys.Server.Repository.Infra;
 using OrgaSys.Server.Service.Connection;
 using OrgaSys.Server.Service.Sistema;
-using OrgaySys.Server.Core.Infra;
+using OrgaySys.Server.Repository.Infra;
 
 namespace OrgaSys.Server.Controllers.SimpleAuthorization
 {
@@ -34,8 +34,8 @@ namespace OrgaSys.Server.Controllers.SimpleAuthorization
 
             return Ok(new
             {
-                Usuario = loginModel.Usuario,
-                Organizacao = loginModel.Organizacao,
+                UsuarioId = loginModel.Usuario.Id,
+                EmpresaId = loginModel.Empresa.Id,
                 TenantName = loginModel.TenantName,
                 ConnectionString = loginModel.ConnectionString
             });
