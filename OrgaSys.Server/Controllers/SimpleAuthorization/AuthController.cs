@@ -34,8 +34,8 @@ namespace OrgaSys.Server.Controllers.SimpleAuthorization
 
             return Ok(new
             {
-                Usuario = loginModel.Usuario,
-                Organizacao = loginModel.Organizacao,
+                Usuario = loginModel.Usuario.Id,
+                Empresa = loginModel.Empresa.Id,
                 TenantName = loginModel.TenantName,
                 ConnectionString = loginModel.ConnectionString
             });

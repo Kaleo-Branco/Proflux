@@ -3,20 +3,20 @@ using System;
 using System.Linq;
 using OrgaSys.Server.Core.Infra;
 
-namespace OrgaSys.Server.Repository.Sistema
+namespace OrgaSys.Server.Repository.Repositories.Sistema
 {
     public class UsuarioRepository : IUsuarioRepository
     {
         public UsuarioRepository() { }
 
-        public Usuario ValidaUsuarioEmailSenha(string email, string password)
+        public Usuario ValidaUsuarioEmailSenha(string email, string senha)
         {
             using (var session = SessionFactoryContainer.Current.GetByName("default").OpenSession())
             {
                 try
                 {
                     var usuario = session.Query<Usuario>()
-                                            .Where(u => u.Email == email && u.Password == password)
+                                            .Where(u => u.Email == email && u.Senha == senha)
                                             .FirstOrDefault();
 
                     return usuario;

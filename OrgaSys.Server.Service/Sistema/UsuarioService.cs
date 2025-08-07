@@ -1,21 +1,21 @@
-﻿using OrgaSys.Server.Repository.Sistema;
-using OrgaySys.Server.Core.Entidade.Sistema;
+﻿using OrgaySys.Server.Core.Entidade.Sistema;
 using System;
 using Microsoft.Extensions.Configuration;
 using OrgaySys.Server.Core.Infra;
 using OrgaySys.Server.Core.Model.Authorization;
+using OrgaSys.Server.Repository.Repositories.Sistema;
 
 namespace OrgaSys.Server.Service.Sistema
 {
     public class UsuarioService : IUsuarioService
     {
         private readonly IUsuarioRepository _usuarioRepository;
-        private readonly IOrganizacaoService _organizacaoService;
+        private readonly IEmpresaService _empresaService;
         private readonly IConfiguration _configuration;
-        public UsuarioService(IUsuarioRepository usuarioRepository, IOrganizacaoService organizacaoService, IConfiguration configuration)
+        public UsuarioService(IUsuarioRepository usuarioRepository, IEmpresaService empresaService, IConfiguration configuration)
         {
             _usuarioRepository = usuarioRepository;
-            _organizacaoService = organizacaoService;
+            _empresaService = empresaService;
             _configuration = configuration;
         }
 
@@ -29,12 +29,12 @@ namespace OrgaSys.Server.Service.Sistema
             if (usuario == null)
                 throw new UnauthorizedAccessException("Usuário ou senha inválidos.");
 
-            var organizacao = _organizacaoService.GetById(usuario.OrganizacaoId);
+            var empresa = _empresaService.GetById(usuario.Empresa.Id);
 
-            if (organizacao == null)
+            if (empresa == null)
                 throw new UnauthorizedAccessException("Organização não encontrada.");
 
-            var tenantName = organizacao.TenantName;
+            var tenantName = empresa.TenantName;
 
             if (string.IsNullOrEmpty(tenantName))
                 throw new FactoringException("Banco tenant não foi configurado para essa organização.");
@@ -48,7 +48,7 @@ namespace OrgaSys.Server.Service.Sistema
             return new LoginModel
             {
                 Usuario = usuario,
-                Organizacao = organizacao,
+                Empresa = empresa,
                 ConnectionString = tenantConnectionString,
                 TenantName = tenantName
             };

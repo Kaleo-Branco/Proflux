@@ -1,7 +1,7 @@
 ﻿using OrgaySys.Server.Core.Entidade.Sistema;
 using System.Threading.Tasks;
 
-namespace OrgaSys.Server.Repository.Sistema
+namespace OrgaSys.Server.Repository.Repositories.Sistema
 {
     public interface IUsuarioRepository
     {

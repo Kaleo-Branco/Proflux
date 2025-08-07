@@ -72,14 +72,17 @@ namespace OrgaySys.Server.Core.Infra
 
         private static void AddMappingByAttribute(FluentMappingsContainer fluentMappingsContainer, Type attributeMapping)
         {
-            Assembly assembly = Assembly.Load("OrgaSys.Server");
-            var types = from type in assembly.GetTypes()
-                        where Attribute.IsDefined(type, attributeMapping)
-                        select type;
-
-            foreach (var type in types)
+            var assemblies = AppDomain.CurrentDomain.GetAssemblies();
+            foreach (var assembly in assemblies)
             {
-                fluentMappingsContainer.Add(type);
+                var types = from type in assembly.GetTypes()
+                            where Attribute.IsDefined(type, attributeMapping)
+                            select type;
+
+                foreach (var type in types)
+                {
+                    fluentMappingsContainer.Add(type);
+                }
             }
         }
     }
