@@ -4,16 +4,14 @@ using NHibernate.Engine;
 using System.Threading;
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace OrgaSys.Server.Repository.Infra;
+
 public class LazySessionContext : ICurrentSessionContext
 {
     private readonly ISessionFactoryImplementor factory;
-
     private const string CurrentSessionContextKey = "NHibernateCurrentSession";
+    private static readonly AsyncLocal<IDictionary<ISessionFactory, Lazy<ISession>>> asyncLocalSessionMap = new();
 
     public LazySessionContext(ISessionFactoryImplementor factory)
     {
@@ -22,12 +20,9 @@ public class LazySessionContext : ICurrentSessionContext
 
     public ISession CurrentSession()
     {
-        IDictionary<ISessionFactory, Lazy<ISession>> currentFactoryMap = GetCurrentFactoryMap();
+        var currentFactoryMap = GetCurrentFactoryMap();
         if (currentFactoryMap == null || !currentFactoryMap.TryGetValue(factory, out var value))
-        {
             return null;
-        }
-
         return value.Value;
     }
 
@@ -43,28 +38,24 @@ public class LazySessionContext : ICurrentSessionContext
 
     public static ISession Unbind(ISessionFactory sessionFactory)
     {
-        IDictionary<ISessionFactory, Lazy<ISession>> currentFactoryMap = GetCurrentFactoryMap();
+        var currentFactoryMap = GetCurrentFactoryMap();
         if (!currentFactoryMap.ContainsKey(sessionFactory))
-        {
             return null;
-        }
 
-        Lazy<ISession> lazy = currentFactoryMap[sessionFactory];
+        var lazy = currentFactoryMap[sessionFactory];
         currentFactoryMap[sessionFactory] = null;
         if (lazy == null || !lazy.IsValueCreated)
-        {
             return null;
-        }
 
         return lazy.Value;
     }
 
-    private static readonly AsyncLocal<IDictionary<ISessionFactory, Lazy<ISession>>> asyncLocalSessionMap = new();
     private static IDictionary<ISessionFactory, Lazy<ISession>> GetCurrentFactoryMap()
     {
+        var httpContext = AspNetCoreHttpContext.Current;
         IDictionary<ISessionFactory, Lazy<ISession>> dictionary;
 
-        if (ReflectiveHttpContext.HttpContextCurrentGetter() == null)
+        if (httpContext == null)
         {
             dictionary = asyncLocalSessionMap.Value;
             if (dictionary == null)
@@ -75,11 +66,14 @@ public class LazySessionContext : ICurrentSessionContext
         }
         else
         {
-            dictionary = (IDictionary<ISessionFactory, Lazy<ISession>>)ReflectiveHttpContext.HttpContextCurrentItems["NHibernateCurrentSession"];
-            if (dictionary == null)
+            if (!httpContext.Items.ContainsKey(CurrentSessionContextKey))
             {
                 dictionary = new Dictionary<ISessionFactory, Lazy<ISession>>();
-                ReflectiveHttpContext.HttpContextCurrentItems["NHibernateCurrentSession"] = dictionary;
+                httpContext.Items[CurrentSessionContextKey] = dictionary;
+            }
+            else
+            {
+                dictionary = (IDictionary<ISessionFactory, Lazy<ISession>>)httpContext.Items[CurrentSessionContextKey];
             }
         }
 

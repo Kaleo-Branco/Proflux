@@ -1,3 +1,4 @@
+using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Infra;
 using OrgaSys.Server.Repository.Infra;
 using OrgaSys.Server.Repository.Sistema;
@@ -9,34 +10,41 @@ using System.Reflection;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Registra automaticamente todos os serviÁos e repositÛrios
+// Adicione servi√ßos necess√°rios
+builder.Services.AddControllers();
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddMemoryCache();
+
+// Registro dos servi√ßos da aplica√ß√£o necess√°rios para NHibernate
+builder.Services.AddScoped<ICurrentContext, CurrentContext>();
+builder.Services.AddScoped<IAplicacaoService, AplicacaoService>();
+builder.Services.AddSingleton<ICacheManager, MemoryCacheManager>();
+builder.Services.AddSingleton<IUtils, Utils>();
+
+// NOVA ABORDAGEM: Configura√ß√£o do NHibernate usando Options Pattern
+builder.Services.AddNHibernate(options =>
+{
+    options.DefaultConnectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+    options.TenantConnectionStringTemplate = builder.Configuration.GetConnectionString("TenantConnection");
+    options.EnableSchemaUpdate = builder.Environment.IsDevelopment();
+    options.EnableLogging = builder.Environment.IsDevelopment();
+});
+
+// Registrar o resolver de connection strings
+builder.Services.AddScoped<IConnectionStringResolver, ConnectionStringResolver>();
+
+// Corrigir: SessionFactoryProvider deve ser Scoped para evitar depend√™ncia de servi√ßo Scoped em Singleton
+builder.Services.AddScoped<ISessionFactoryProvider, SessionFactoryProvider>();
+// Registra automaticamente todos os servi√ßos e reposit√≥rios
 builder.Services.AddServicesAndRepositories(
     Assembly.GetExecutingAssembly(), // Assembly atual
     typeof(UsuarioService).Assembly, // Assembly do OrgaSys.Server.Service
     typeof(UsuarioRepository).Assembly // Assembly do OrgaSys.Server.Repository
 );
 
-// Adicione serviÁos necess·rios
-builder.Services.AddControllers();
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
-
-// ConfiguraÁ„o do banco de dados
-var defaultConnectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? throw new InvalidOperationException("DefaultConnection string is not configured.");
-
-// Cria e registra o SessionFactory como singleton
-var sessionFactory = SessionFactoryCreator.BuildSessionFactory("default", defaultConnectionString);
-SessionFactoryContainer.Current.Add("default", sessionFactory);
-builder.Services.AddSingleton<NHibernate.ISessionFactory>(sessionFactory);
-
-builder.Services.AddScoped<NHibernate.ISession>(provider =>
-{
-    var sessionFactory = provider.GetRequiredService<NHibernate.ISessionFactory>();
-    return sessionFactory.OpenSession();
-});
-
-// Adicione o registro do serviÁo tenant logo abaixo:
+// Registro dos servi√ßos restantes
 builder.Services.AddScoped<ICurrentTenantService, CurrentTenantService>();
 
 var app = builder.Build();

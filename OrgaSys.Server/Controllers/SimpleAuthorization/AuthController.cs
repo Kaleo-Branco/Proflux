@@ -1,7 +1,9 @@
 ﻿using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.AspNetCore.Mvc;
+using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Repository.Infra;
 using OrgaSys.Server.Service.Connection;
+using OrgaSys.Server.Service.Movimentos;
 using OrgaSys.Server.Service.Sistema;
 using OrgaySys.Server.Repository.Infra;
 
@@ -12,10 +14,13 @@ namespace OrgaSys.Server.Controllers.SimpleAuthorization
     public class AuthController : ControllerBase
     {
         private readonly IUsuarioService _usuarioService;
+        private readonly IProjetoService _projetoService;
+        private readonly IConfiguration _configuration;
 
-        public AuthController(IUsuarioService usuarioService)
+        public AuthController(IUsuarioService usuarioService, IProjetoService projetoService)
         {
             _usuarioService = usuarioService;
+            _projetoService = projetoService;
         }
 
         [HttpPost(Name = "login")]
@@ -28,9 +33,20 @@ namespace OrgaSys.Server.Controllers.SimpleAuthorization
             currentTenantService.TenantName = loginModel.TenantName;
             currentTenantService.ConnectionString = loginModel.ConnectionString;
 
+            // Popule o contexto do usuário autenticado
+            var currentContext = HttpContext.RequestServices.GetRequiredService<ICurrentContext>();
+            currentContext.CurrentUsuarioId = loginModel.Usuario.Id;
+            currentContext.CurrentEmpresaId = loginModel.Empresa.Id;
+            currentContext.NomeUsuario = loginModel.Usuario.Nome;
+            currentContext.Email = loginModel.Usuario.Email;
+            currentContext.ConnectionStringOrganizacao = loginModel.ConnectionString;
+            currentContext.IsAutenticado = true;
+
             // Configure the SessionFactory for the tenant database
             if (!SessionFactoryContainer.Current.IsContain("tenant"))
                 SessionFactoryContainer.Current.Add("tenant", SessionFactoryCreator.BuildSessionFactory("tenant", loginModel.ConnectionString));
+
+            var projetosLista = _projetoService.GetAllProjetos();
 
             return Ok(new
             {

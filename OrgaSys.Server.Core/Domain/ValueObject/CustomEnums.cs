@@ -6,7 +6,11 @@ using System.Threading.Tasks;
 
 namespace OrgaySys.Server.Core.Domain.ValueObject
 {
-    class CustomEnums
+    public enum Database
     {
+        //Padrão / Principal
+        Default,
+        //Cliente
+        Tenant
     }
 }
