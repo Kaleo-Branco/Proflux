@@ -7,11 +7,16 @@ namespace OrgaSys.Server.Repository.Sistema
 {
     public class UsuarioRepository : IUsuarioRepository
     {
-        public UsuarioRepository() { }
+        private readonly ISessionFactoryProvider _sessionFactoryProvider;
+
+        public UsuarioRepository(ISessionFactoryProvider sessionFactoryProvider)
+        {
+            _sessionFactoryProvider = sessionFactoryProvider;
+        }
 
         public Usuario ValidaUsuarioEmailSenha(string email, string password)
         {
-            using (var session = SessionFactoryContainer.Current.GetByName("default").OpenSession())
+            using (var session = _sessionFactoryProvider.OpenSession("default"))
             {
                 try
                 {

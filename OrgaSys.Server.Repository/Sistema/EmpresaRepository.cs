@@ -7,9 +7,15 @@ namespace OrgaSys.Server.Repository.Sistema
 {
     public class EmpresaRepository : IEmpresaRepository
     {
+        private readonly ISessionFactoryProvider _sessionFactoryProvider;
+
+        public EmpresaRepository(ISessionFactoryProvider sessionFactoryProvider)
+        {
+            _sessionFactoryProvider = sessionFactoryProvider;
+        }
         public Empresa GetById(int empresaId)
         {
-            using (var session = SessionFactoryContainer.Current.GetByName("default").OpenSession())
+            using (var session = _sessionFactoryProvider.OpenSession("default"))
             {
                 try
                 {

@@ -8,7 +8,6 @@ for your own use before compile tests in VisualStudio.
 <hibernate-configuration xmlns="urn:nhibernate-configuration-2.2">
   <reflection-optimizer use="true" />
   <session-factory name="tenant">
-    <property name="connection.provider">OrgaSys.Server.Repository.Infra.NHibernateDynamicConnectionProvider, OrgaSys.Server.Repository</property>
     <property name="connection.driver_class">NHibernate.Driver.SqlClientDriver</property>
     <property name="dialect">NHibernate.Dialect.MsSql2012Dialect</property>
     <property name="current_session_context_class">OrgaSys.Server.Repository.Infra.LazySessionContext, OrgaSys.Server.Repository</property>
