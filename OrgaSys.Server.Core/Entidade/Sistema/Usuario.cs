@@ -6,6 +6,6 @@ namespace OrgaySys.Server.Core.Entidade.Sistema
     {
         public virtual string Email { get; set; }
         public virtual string Password { get; set; }
-        public virtual int OrganizacaoId { get; set; }
+        public virtual int EmpresaId { get; set; }
     }
 }

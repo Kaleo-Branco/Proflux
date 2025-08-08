@@ -1,8 +1,14 @@
-import { useEffect, useState } from 'react';
+import Cookies from 'js-cookie';
+import api from '@/utils/api';
+
+import 'react-toastify/dist/ReactToastify.css';
+import { Loader2Icon } from 'lucide-react';
+
+import { ToastContainer, toast } from 'react-toastify';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import {
     Card,
     CardHeader,
@@ -14,11 +20,12 @@ import {
 } from '@/components/ui/card';
 
 function LoginUsuario() {
-
     const [usuarioLogin, setUsuarioLogin] = useState({
         email: '',
         senha: ''
     });
+
+    const [isLoading, setIsLoading] = useState(false);
 
     const handleChange = (e) => {
         const { id, value } = e.target;
@@ -28,22 +35,43 @@ function LoginUsuario() {
         }));
     }
 
-    const handSubmit = (e) => {
+    const handSubmit = async (e) => {
         e.preventDefault();
+        setIsLoading(true);
 
         if (!usuarioLogin.email || !usuarioLogin.senha) {
-            alert("Preencha todos os campos.");
-            console.log("Preencha todos os campos.");
-            return;
+            return toast.error("Preencha todos os campos.");
         }
 
-        //aqui ele manda as informações para o backend quandl ele estiver pronto
-        console.log("Usuário logado");
-        console.log(usuarioLogin);
-    }
+        try {
+            const response = await api.post('auth/usuario', {
+                email: usuarioLogin.email,
+                password: usuarioLogin.senha
+            });
+
+            const data = response.data;
+
+            Cookies.set('token', data.token, { expires: 1 / 24, secure: true, sameSite: 'strict' });
+            Cookies.set('refreshToken', data.refreshToken, { expires: 7, secure: true, sameSite: 'strict' });
+
+            toast.success("Login realizado com sucesso!");
+
+        } catch (error) {
+
+            if (error.response && error.response.data && error.response.data.message) {
+                alert(error.response.data.message);
+            } else {
+                alert("Erro ao conectar com o servidor.");
+            }
+            console.error(error);
+        } finally {
+            setIsLoading(false);
+        }
+    };
 
     return (
         <div className="min-h-screen flex items-center justify-center bg-gray-100">
+            <ToastContainer />
             <Card className="w-full max-w-sm">
                 <form onSubmit={handSubmit}>
                     <CardContent>
@@ -65,7 +93,8 @@ function LoginUsuario() {
                         </a>
                     </CardContent>
                     <CardFooter className="flex-col gap-2">
-                        <Button type="submit" className="w-full">
+                        <Button type="submit" className="w-full mt-5" disabled={isLoading}>
+                            {isLoading ? <Loader2Icon className="animate-spin" /> : null}
                             Acessar
                         </Button>
                         <CardAction>

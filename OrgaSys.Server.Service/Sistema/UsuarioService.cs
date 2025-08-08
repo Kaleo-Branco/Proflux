@@ -29,7 +29,7 @@ namespace OrgaSys.Server.Service.Sistema
             if (usuario == null)
                 throw new UnauthorizedAccessException("Usuário ou senha inválidos.");
 
-            var organizacao = _organizacaoService.GetById(usuario.OrganizacaoId);
+            var organizacao = _organizacaoService.GetById(usuario.EmpresaId);
 
             if (organizacao == null)
                 throw new UnauthorizedAccessException("Organização não encontrada.");
