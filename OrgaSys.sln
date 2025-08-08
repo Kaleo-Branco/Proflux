@@ -1,11 +1,17 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
-VisualStudioVersion = 17.12.35707.178 d17.12
+VisualStudioVersion = 17.12.35707.178
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OrgaSys.Server", "OrgaSys.Server\OrgaSys.Server.csproj", "{56E122BA-670E-4B5A-9736-DF72BB26C775}"
 EndProject
 Project("{54A90642-561A-4BB1-A94E-469ADEE60C69}") = "orgasys.client", "orgasys.client\orgasys.client.esproj", "{D1503F19-CED5-419F-BF0E-40CB0376C96E}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OrgaSys.Server.Repository", "OrgaSys.Server.Repository\OrgaSys.Server.Repository.csproj", "{531420DA-94E5-E0F9-3C59-DBCFE53A7BAE}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OrgaSys.Server.Service", "OrgaSys.Server.Service\OrgaSys.Server.Service.csproj", "{18D5EBD0-7002-4B5B-BC16-F39633F8449F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OrgaSys.Server.Core", "OrgaSys.Server.Core\OrgaSys.Server.Core.csproj", "{92C28DF4-4DF4-4061-A128-E55EEF1C343E}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -23,8 +29,23 @@ Global
 		{D1503F19-CED5-419F-BF0E-40CB0376C96E}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{D1503F19-CED5-419F-BF0E-40CB0376C96E}.Release|Any CPU.Build.0 = Release|Any CPU
 		{D1503F19-CED5-419F-BF0E-40CB0376C96E}.Release|Any CPU.Deploy.0 = Release|Any CPU
+		{531420DA-94E5-E0F9-3C59-DBCFE53A7BAE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{531420DA-94E5-E0F9-3C59-DBCFE53A7BAE}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{531420DA-94E5-E0F9-3C59-DBCFE53A7BAE}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{531420DA-94E5-E0F9-3C59-DBCFE53A7BAE}.Release|Any CPU.Build.0 = Release|Any CPU
+		{18D5EBD0-7002-4B5B-BC16-F39633F8449F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{18D5EBD0-7002-4B5B-BC16-F39633F8449F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{18D5EBD0-7002-4B5B-BC16-F39633F8449F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{18D5EBD0-7002-4B5B-BC16-F39633F8449F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{92C28DF4-4DF4-4061-A128-E55EEF1C343E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{92C28DF4-4DF4-4061-A128-E55EEF1C343E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{92C28DF4-4DF4-4061-A128-E55EEF1C343E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{92C28DF4-4DF4-4061-A128-E55EEF1C343E}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {AD744554-BC36-4004-ACCF-06E3F121AC6E}
 	EndGlobalSection
 EndGlobal
