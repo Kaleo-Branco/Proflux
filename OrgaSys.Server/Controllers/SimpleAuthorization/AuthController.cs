@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Service.Connection;
+using OrgaSys.Server.Service.Services.Movimentos;
 using OrgaSys.Server.Service.Sistema;
 using OrgaySys.Server.Core.Infra;
 
@@ -12,10 +13,12 @@ namespace OrgaSys.Server.Controllers.SimpleAuthorization
     public class AuthController : ControllerBase
     {
         private readonly IUsuarioService _usuarioService;
+        private readonly IProjetoService _projetoService;
 
-        public AuthController(IUsuarioService usuarioService)
+        public AuthController(IUsuarioService usuarioService, IProjetoService projetoService)
         {
             _usuarioService = usuarioService;
+            _projetoService = projetoService;
         }
 
         [HttpPost(Name = "login")]
@@ -24,13 +27,26 @@ namespace OrgaSys.Server.Controllers.SimpleAuthorization
             var loginModel = _usuarioService.Login(request.Email, request.Password);
 
             // Configure the tenant service
-            var currentTenantService = HttpContext.RequestServices.GetRequiredService<ICurrentTenantService>();
-            currentTenantService.TenantName = loginModel.TenantName;
-            currentTenantService.ConnectionString = loginModel.ConnectionString;
+            //var currentTenantService = HttpContext.RequestServices.GetRequiredService<ICurrentTenantService>();
+            //currentTenantService.TenantName = loginModel.TenantName;
+            //currentTenantService.ConnectionString = loginModel.ConnectionString;
 
             // Configure the SessionFactory for the tenant database
+            // Configure the SessionFactory for the tenant database
             if (!SessionFactoryContainer.Current.IsContain("tenant"))
-                SessionFactoryContainer.Current.Add("tenant", SessionFactoryCreator.BuildSessionFactory("tenant", loginModel.ConnectionString));
+            {
+                try
+                {
+                    var sessionFactoryTenant = SessionFactoryCreator.BuildSessionFactory("tenant", loginModel.ConnectionString);
+                    SessionFactoryContainer.Current.Add("tenant", sessionFactoryTenant);
+                }
+                catch (Exception ex)
+                {
+                    return BadRequest($"Erro ao criar SessionFactory do tenant: {ex.Message}");
+                }
+            }
+
+            var listaProjetos = _projetoService.GetAllProjetos();
 
             return Ok(new
             {
@@ -43,13 +59,15 @@ namespace OrgaSys.Server.Controllers.SimpleAuthorization
 
         private IActionResult Ok(object value)
         {
-            return new OkObjectResult(value);
+            return new OkObjectResult(new { value });
         }
 
         [HttpGet(Name = "teste")]
-        public string Test()
+        public IActionResult Test()
         {
-            return "API is working";
+            var listaProjetos = _projetoService.GetAllProjetos();
+
+            return Ok(listaProjetos);
         }
 
         //private string GenerateJwtToken(string username)
