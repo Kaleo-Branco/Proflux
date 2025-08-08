@@ -2,22 +2,23 @@
 using System;
 using System.Linq;
 using OrgaSys.Server.Core.Infra;
+using OrgaSys.Server.Core.Entidade.Sistema;
 
-namespace OrgaSys.Server.Repository.Sistema
+namespace OrgaSys.Server.Repository.Repositories.Sistema
 {
-    public class OrganizacaoRepository : IOrganizacaoRepository
+    public class EmpresaRepository : IEmpresaRepository
     {
-        public Organizacao GetById(int organizacaoId)
+        public Empresa GetById(int empresaId)
         {
             using (var session = SessionFactoryContainer.Current.GetByName("default").OpenSession())
             {
                 try
                 {
-                    var organizacao = session.Query<Organizacao>()
-                                                .Where(x => x.Id == organizacaoId)
+                    var empresa = session.Query<Empresa>()
+                                                .Where(x => x.Id == empresaId)
                                                 .FirstOrDefault();
 
-                    return organizacao;
+                    return empresa;
                 }
                 catch
                 {

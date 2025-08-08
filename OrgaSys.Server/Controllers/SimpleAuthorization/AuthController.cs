@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.AspNetCore.Mvc;
 using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Service.Connection;
+using OrgaSys.Server.Service.Services.Movimentos;
 using OrgaSys.Server.Service.Sistema;
 using OrgaySys.Server.Core.Infra;
 using System.Collections.Concurrent;
@@ -14,33 +15,45 @@ namespace OrgaSys.Server.Controllers.SimpleAuthorization
     public class AuthController : ControllerBase
     {
         private readonly IUsuarioService _usuarioService;
+        private readonly IProjetoService _projetoService;
         private readonly IConfiguration _configuration;
 
         private static ConcurrentDictionary<string, (string Email, DateTime Expiry)> _refreshTokens = new();
         private static readonly int RefreshTokenExpiryDays = 7;
 
-        public AuthController(IUsuarioService usuarioService, IConfiguration configuration)
+        public AuthController(IUsuarioService usuarioService, IConfiguration configuration, IProjetoService projetoService)
         {
             _usuarioService = usuarioService;
+            _projetoService = projetoService;
             _configuration = configuration;
         }
 
         [HttpPost("usuario")]
         public IActionResult Login([FromBody] LoginRequest request)
         {
-            if (request.Email == "teste@gmail.com" && request.Password == "1234")
+            var loginModel = _usuarioService.Login(request.Email, request.Password);
+
+            if (!SessionFactoryContainer.Current.IsContain("tenant"))
             {
-                var jwtGenerator = new GenerateJwtToken();
-                var token = jwtGenerator.GenerateJwtTokenMethod(request.Email, "teste@gmail.com", _configuration);
-
-                var refreshToken = Guid.NewGuid().ToString();
-                var expiry = DateTime.UtcNow.AddDays(RefreshTokenExpiryDays);
-                _refreshTokens[refreshToken] = (request.Email, expiry);
-
-                return Ok(new { token, refreshToken });
+                try
+                {
+                    var sessionFactoryTenant = SessionFactoryCreator.BuildSessionFactory("tenant", loginModel.ConnectionString);
+                    SessionFactoryContainer.Current.Add("tenant", sessionFactoryTenant);
+                }
+                catch (Exception ex)
+                {
+                    return BadRequest($"Erro ao criar SessionFactory do tenant: {ex.Message}");
+                }
             }
 
-            return Unauthorized(new { message = "Invalid credentials" });
+            var jwtGenerator = new GenerateJwtToken();
+            var token = jwtGenerator.GenerateJwtTokenMethod(loginModel.Usuario.Email, loginModel.Usuario.Email, _configuration);
+
+            var refreshToken = Guid.NewGuid().ToString();
+            var expiry = DateTime.UtcNow.AddDays(RefreshTokenExpiryDays);
+            _refreshTokens[refreshToken] = (loginModel.Usuario.Email, expiry);
+
+            return Ok(new { token, refreshToken });
         }
 
         [HttpPost("refresh")]
@@ -77,17 +90,10 @@ namespace OrgaSys.Server.Controllers.SimpleAuthorization
 
         private IActionResult Ok(object value)
         {
-            return new OkObjectResult(value);
-        }
-
-        [HttpGet("teste")]
-        public string Test()
-        {
-            return "API is working";
+            return new OkObjectResult(new { value });
         }
     }
 
-    // DTO para refresh
     public class RefreshRequest
     {
         public string RefreshToken { get; set; }

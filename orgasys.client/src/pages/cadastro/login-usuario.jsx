@@ -59,11 +59,12 @@ function LoginUsuario() {
         } catch (error) {
 
             if (error.response && error.response.data && error.response.data.message) {
-                alert(error.response.data.message);
+                toast.error(error.response.data.message);
             } else {
-                alert("Erro ao conectar com o servidor.");
+                toast.error("Erro ao conectar com o servidor.");
             }
-            console.error(error);
+
+            toast.error("Erro ao efetuar o login.");
         } finally {
             setIsLoading(false);
         }

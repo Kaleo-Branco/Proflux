@@ -1,4 +1,5 @@
-﻿using OrgaySys.Server.Core.Entidade.Sistema;
+﻿using OrgaSys.Server.Core.Entidade.Sistema;
+using OrgaySys.Server.Core.Entidade.Sistema;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -10,7 +11,7 @@ namespace OrgaySys.Server.Core.Model.Authorization
     public class LoginModel
     {
         public Usuario Usuario;
-        public Organizacao Organizacao;
+        public Empresa Empresa;
         public string ConnectionString;
         public string TenantName;
     }

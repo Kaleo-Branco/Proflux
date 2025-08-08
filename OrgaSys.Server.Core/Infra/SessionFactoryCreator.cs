@@ -25,14 +25,10 @@ namespace OrgaySys.Server.Core.Infra
                     .Database(MsSqlConfiguration.MsSql2012.ConnectionString(connectionString))
                     .Mappings(cfg =>
                     {
-                        if (sessionFactoringName.Equals("default"))
-                        {
-                            AddMappingByAttribute(cfg.FluentMappings, typeof(DefaultMappingAttribute));
-                        }
-                        else
-                        {
-                            AddMappingByAttribute(cfg.FluentMappings, typeof(TenantMappingAttribute));
-                        }
+                        if (sessionFactoringName.Equals("default"))       
+                            AddMappingByAttribute(cfg.FluentMappings, typeof(DefaultMappingAttribute));                        
+                        else                        
+                            AddMappingByAttribute(cfg.FluentMappings, typeof(TenantMappingAttribute));                        
 
                         cfg.FluentMappings
                             .Conventions.Add(typeof(CustomForeignKeyConvention))
@@ -72,14 +68,27 @@ namespace OrgaySys.Server.Core.Infra
 
         private static void AddMappingByAttribute(FluentMappingsContainer fluentMappingsContainer, Type attributeMapping)
         {
-            Assembly assembly = Assembly.Load("OrgaSys.Server");
-            var types = from type in assembly.GetTypes()
-                        where Attribute.IsDefined(type, attributeMapping)
-                        select type;
-
-            foreach (var type in types)
+            var assemblies = AppDomain.CurrentDomain.GetAssemblies();
+            foreach (var assembly in assemblies)
             {
-                fluentMappingsContainer.Add(type);
+                Type[] types;
+                try
+                {
+                    types = assembly.GetTypes();
+                }
+                catch (ReflectionTypeLoadException ex)
+                {
+                    // Usa apenas os tipos que foram carregados com sucesso
+                    types = ex.Types.Where(t => t != null).ToArray();
+                }
+
+                foreach (var type in types)
+                {
+                    if (Attribute.IsDefined(type, attributeMapping))
+                    {
+                        fluentMappingsContainer.Add(type);
+                    }
+                }
             }
         }
     }
