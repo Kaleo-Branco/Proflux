@@ -1,18 +1,33 @@
+using OrgaSys.Server.Core.Infra;
+using OrgaSys.Server.Infra;
+using OrgaSys.Server.Repository.Repositories.Sistema;
+using OrgaSys.Server.Service.Sistema;
+using OrgaySys.Server.Core.Infra;
+using System.Reflection;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+// Registra automaticamente todos os serviços e repositórios
+builder.Services.AddServicesAndRepositories(
+    Assembly.GetExecutingAssembly(), // Assembly atual
+    typeof(UsuarioService).Assembly, // Assembly do OrgaSys.Server.Service
+    typeof(UsuarioRepository).Assembly // Assembly do OrgaSys.Server.Repository
+);
 
+// Adicione serviços necessários
 builder.Services.AddControllers();
-// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
+builder.Services.AddScoped<NHibernate.ISession>(provider =>
+{
+    var sessionFactory = provider.GetRequiredService<NHibernate.ISessionFactory>();
+    return sessionFactory.OpenSession();
+});
+
 var app = builder.Build();
 
-app.UseDefaultFiles();
-app.UseStaticFiles();
-
-// Configure the HTTP request pipeline.
+// Configure o pipeline HTTP
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -20,11 +35,15 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
-
 app.UseAuthorization();
-
 app.MapControllers();
+app.UseDefaultFiles();
+app.UseStaticFiles();
 
-app.MapFallbackToFile("/index.html");
+// Configuração do banco de dados
+var defaultConnectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("DefaultConnection string is not configured.");
+
+SessionFactoryContainer.Current.Add("default", SessionFactoryCreator.BuildSessionFactory("default", defaultConnectionString));
 
 app.Run();
