@@ -14,6 +14,27 @@ import {
 } from '@/components/ui/card';
 
 function CadastroEmpresa() {
+    const [empresa, setEmpresa] = useState({
+        tipoPessoa: 'Juridica',
+        nomeRazao: '',
+        nomeFantasia: '',
+        documento: '',
+        inscricaoEstadual: '',
+        tipoEmpresa: '',
+        dataFundacaoNascimento: '',
+        email: '',
+        telefone: '',
+        celular: '',
+        endereco: {
+            cep: '',
+            numero: '',
+            complemento: '',
+            bairro: '',
+            cidade: '',
+            estado: ''
+        }
+    })
+
     return (
         <>
             <h1>Teste Cadastro</h1>
