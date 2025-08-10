@@ -51,7 +51,7 @@ function LoginUsuario() {
 
             const data = response.data.value;
 
-            Cookies.set('token', data.token, { expires: new Date(Date.now() + 60 * 1000), secure: true, sameSite: 'strict' });
+            Cookies.set('token', data.token, { expires: 1 / 24, secure: true, sameSite: 'strict' });
             Cookies.set('refreshToken', data.refreshToken, { expires: 7, secure: true, sameSite: 'strict' });
 
             toast.success("Login realizado com sucesso!");
@@ -69,20 +69,6 @@ function LoginUsuario() {
             setIsLoading(false);
         }
     };
-
-    const handleTesteRotaSegura = async (e) => {
-        e.preventDefault();
-        try {
-            await api.get('auth/dados-seguros');
-            toast.success("Acesso a rota segura realizado com sucesso!");
-        } catch (error) {
-            if (error.response && error.response.data && error.response.data.message) {
-                toast.error(error.response.data.message);
-            } else {
-                toast.error("Erro ao acessar a rota segura.");
-            }
-        }
-    }
 
     return (
         <div className="min-h-screen flex items-center justify-center bg-gray-100">
@@ -111,9 +97,6 @@ function LoginUsuario() {
                         <Button type="submit" className="w-full mt-5" disabled={isLoading}>
                             {isLoading ? <Loader2Icon className="animate-spin" /> : null}
                             Acessar
-                        </Button>
-                        <Button className="w-full mt-2" onClick={handleTesteRotaSegura}>
-                            Testar Rota Segura
                         </Button>
                         <CardAction>
                             <CardDescription>
