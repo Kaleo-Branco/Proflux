@@ -75,29 +75,13 @@ namespace OrgaSys.Server.Controllers.SimpleAuthorization
                 return Unauthorized(new { message = "Refresh token expirado" });
             }
 
-            // Gera novo JWT
             var jwtGenerator = new GenerateJwtToken();
             var token = jwtGenerator.GenerateJwtTokenMethod(info.UsuarioId, info.NomeUsuario, info.Email, info.EmpresaId, info.TenantName, _configuration);
 
-            // Gera novo refresh token
-            var newRefreshToken = Guid.NewGuid().ToString();
-            var expiry = DateTime.UtcNow.AddDays(RefreshTokenExpiryDays);
-
-            _refreshTokens[newRefreshToken] = (
-                info.UsuarioId,
-                info.NomeUsuario,
-                info.Email,
-                info.EmpresaId,
-                info.TenantName,
-                expiry
-            );
-
-            _refreshTokens.TryRemove(request.RefreshToken, out _);
-
-            return Ok(new { token, refreshToken = newRefreshToken });
+            return Ok(new { token, refreshToken = request.RefreshToken });
         }
 
-        [HttpGet("dados-seguros")]
+        [HttpGet("valida-token")]
         [Authorize]
         public IActionResult DadosSeguros()
         {
