@@ -18,7 +18,7 @@ api.interceptors.response.use(
   (response) => {
     const { token, refreshToken } = response.data || {};
     if (token) {
-      Cookies.set('token', token, { expires: new Date(Date.now() + 60 * 1000), secure: true, sameSite: 'strict' });
+      Cookies.set('token', token, { expires: 1 / 24, secure: true, sameSite: 'strict' });
     }
     if (refreshToken) {
       Cookies.set('refreshToken', refreshToken, { expires: 7, secure: true, sameSite: 'strict' });
@@ -35,7 +35,7 @@ api.interceptors.response.use(
           const refreshResponse = await axios.post('/auth/refresh', { refreshToken });
           const { token, refreshToken: newRefreshToken } = refreshResponse.data.value;
           if (token) {
-              Cookies.set('token', token, { expires: new Date(Date.now() + 60 * 1000), secure: true, sameSite: 'strict' });
+              Cookies.set('token', token, { expires: 1 / 24, secure: true, sameSite: 'strict' });
           }
           if (newRefreshToken) {
             Cookies.set('refreshToken', newRefreshToken, { expires: 7, secure: true, sameSite: 'strict' });
