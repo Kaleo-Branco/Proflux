@@ -22,11 +22,17 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
+// Configuração do NHibernate
 builder.Services.AddScoped<NHibernate.ISession>(provider =>
 {
     var sessionFactory = provider.GetRequiredService<NHibernate.ISessionFactory>();
     return sessionFactory.OpenSession();
 });
+
+// CurrentContextProvider
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentContextProvider, CurrentContextProvider>();
+builder.Services.AddScoped<ISessionProvider, SessionProvider>();
 
 // Configuração de autenticação JWT
 builder.Services.AddAuthentication(options =>

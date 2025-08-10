@@ -1,5 +1,4 @@
 ﻿using OrgaySys.Server.Core.Entidade.Sistema;
-using System;
 using Microsoft.Extensions.Configuration;
 using OrgaySys.Server.Core.Infra;
 using OrgaySys.Server.Core.Model.Authorization;
@@ -17,6 +16,11 @@ namespace OrgaSys.Server.Service.Sistema
             _usuarioRepository = usuarioRepository;
             _empresaService = empresaService;
             _configuration = configuration;
+        }
+
+        public Usuario GetById(int usuarioId)
+        {
+            return _usuarioRepository.ObterPorId(usuarioId);
         }
 
         public LoginModel Login(string email, string password)
