@@ -2,7 +2,6 @@
 using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.AspNetCore.Mvc;
 using OrgaSys.Server.Core.Infra;
-using OrgaSys.Server.Service.Connection;
 using OrgaSys.Server.Service.Services.Movimentos;
 using OrgaSys.Server.Service.Sistema;
 using OrgaySys.Server.Core.Infra;
@@ -12,23 +11,23 @@ namespace OrgaSys.Server.Controllers.SimpleAuthorization
 {
     [ApiController]
     [Route("[controller]")]
-    public class AuthController : ControllerBase
+    public class AuthController : BaseApiController
     {
         private readonly IUsuarioService _usuarioService;
         private readonly IProjetoService _projetoService;
         private readonly IConfiguration _configuration;
 
-        private static ConcurrentDictionary<string, (string Email, DateTime Expiry)> _refreshTokens = new();
+        private static ConcurrentDictionary<string, (int UsuarioId, string NomeUsuario, string Email, int EmpresaId, string TenantName, DateTime Expiry)> _refreshTokens = new();
         private static readonly int RefreshTokenExpiryDays = 7;
 
-        public AuthController(IUsuarioService usuarioService, IConfiguration configuration, IProjetoService projetoService)
+        public AuthController(IUsuarioService usuarioService, IConfiguration configuration, IProjetoService projetoService, ICurrentContextProvider contextProvider) : base(contextProvider)
         {
             _usuarioService = usuarioService;
             _projetoService = projetoService;
             _configuration = configuration;
         }
 
-        [HttpPost("usuario")]
+        [HttpPost("login")]
         public IActionResult Login([FromBody] LoginRequest request)
         {
             var loginModel = _usuarioService.Login(request.Email, request.Password);
@@ -47,11 +46,19 @@ namespace OrgaSys.Server.Controllers.SimpleAuthorization
             }
 
             var jwtGenerator = new GenerateJwtToken();
-            var token = jwtGenerator.GenerateJwtTokenMethod(loginModel.Usuario.Email, loginModel.Usuario.Email, _configuration);
+            var token = jwtGenerator.GenerateJwtTokenMethod(loginModel.Usuario.Id, loginModel.Usuario.Nome, loginModel.Usuario.Email, loginModel.Empresa.Id, loginModel.TenantName, _configuration);
 
             var refreshToken = Guid.NewGuid().ToString();
             var expiry = DateTime.UtcNow.AddDays(RefreshTokenExpiryDays);
-            _refreshTokens[refreshToken] = (loginModel.Usuario.Email, expiry);
+
+            _refreshTokens[refreshToken] = (
+                loginModel.Usuario.Id,
+                loginModel.Usuario.Nome,
+                loginModel.Usuario.Email,
+                loginModel.Empresa.Id,
+                loginModel.TenantName,
+                expiry
+            );
 
             return Ok(new { token, refreshToken });
         }
@@ -68,29 +75,17 @@ namespace OrgaSys.Server.Controllers.SimpleAuthorization
                 return Unauthorized(new { message = "Refresh token expirado" });
             }
 
-            // Gera novo JWT
             var jwtGenerator = new GenerateJwtToken();
-            var token = jwtGenerator.GenerateJwtTokenMethod(info.Email, info.Email, _configuration);
+            var token = jwtGenerator.GenerateJwtTokenMethod(info.UsuarioId, info.NomeUsuario, info.Email, info.EmpresaId, info.TenantName, _configuration);
 
-            // Gera novo refresh token
-            var newRefreshToken = Guid.NewGuid().ToString();
-            var expiry = DateTime.UtcNow.AddDays(RefreshTokenExpiryDays);
-            _refreshTokens[newRefreshToken] = (info.Email, expiry);
-            _refreshTokens.TryRemove(request.RefreshToken, out _);
-
-            return Ok(new { token, refreshToken = newRefreshToken });
+            return Ok(new { token, refreshToken = request.RefreshToken });
         }
 
-        [HttpGet("dados-seguros")]
+        [HttpGet("valida-token")]
         [Authorize]
         public IActionResult DadosSeguros()
         {
             return Ok(new { message = "Você acessou uma rota protegida!" });
-        }
-
-        private IActionResult Ok(object value)
-        {
-            return new OkObjectResult(new { value });
         }
     }
 

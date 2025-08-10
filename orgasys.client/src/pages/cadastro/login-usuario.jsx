@@ -5,7 +5,7 @@ import 'react-toastify/dist/ReactToastify.css';
 import { Loader2Icon } from 'lucide-react';
 
 import { ToastContainer, toast } from 'react-toastify';
-import { useState } from 'react';
+import { cache, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -44,12 +44,12 @@ function LoginUsuario() {
         }
 
         try {
-            const response = await api.post('auth/usuario', {
+            const response = await api.post('auth/login', {
                 email: usuarioLogin.email,
                 password: usuarioLogin.senha
             });
 
-            const data = response.data;
+            const data = response.data.value;
 
             Cookies.set('token', data.token, { expires: 1 / 24, secure: true, sameSite: 'strict' });
             Cookies.set('refreshToken', data.refreshToken, { expires: 7, secure: true, sameSite: 'strict' });
