@@ -1,42 +1,57 @@
-﻿//using Microsoft.AspNetCore.Components;
-//using OrgaSys.Server.Model;
-//using System.ComponentModel.DataAnnotations;
-//using System.Net;
-//using System.Web.Http;
-//using FluentValidation.Results;
-//using ValidationResult = FluentValidation.Results.ValidationResult;
+﻿using Microsoft.AspNetCore.Mvc;
+using OrgaSys.Server.Core.Infra;
+using OrgaSys.Server.Model;
+using System.ComponentModel.DataAnnotations;
 
-//namespace OrgaSys.Server.Controllers
-//{
-//    public class BaseApiController : ApiController
-//    {
-//        //[Inject]
-//        //public ICurrentContext CurrentContext { get; set; }
+namespace OrgaSys.Server.Controllers
+{
+    public class BaseApiController : ControllerBase
+    {
+        protected readonly CurrentContext CurrentContext;
 
-//        protected HttpResponseMessage ValidationError()
-//        {
-//            if (ModelState.IsValid)
-//                return Request.CreateResponse(HttpStatusCode.OK, new { success = true });
+        public BaseApiController(ICurrentContextProvider contextProvider)
+        {
+            CurrentContext = contextProvider.CurrentContext;
+        }
 
-//            return Request.CreateResponse(HttpStatusCode.BadRequest, new ValidationErrorModel { Type = "Validation", Errors = ModelState.ToListErrors().ToList() });
-//        }
+        protected IActionResult ValidationError()
+        {
+            if (ModelState.IsValid)
+                return Ok(new { success = true });
 
-//        protected HttpResponseMessage ValidationError(ValidationResult validationResult)
-//        {
-//            if (ModelState.IsValid)
-//                return Request.CreateResponse(HttpStatusCode.OK, new { success = true });
+            return BadRequest(new ValidationErrorModel
+            {
+                Type = "Validation",
+                Errors = ModelState.ToListErrors().ToList()
+            });
+        }
 
-//            return Request.CreateResponse(HttpStatusCode.BadRequest, new ValidationErrorModel { Type = "Validation", Errors = validationResult.Errors.Select(err => new JsonValidationError { Key = err.PropertyName, Message = err.ErrorMessage }).ToList() });
-//        }
+        protected IActionResult ValidationError(ValidationResult validationResult)
+        {
+            if (ModelState.IsValid)
+                return Ok(new { success = true });
 
-//        protected virtual IHttpActionResult OkSuccess()
-//        {
-//            return Ok(new { success = true });
-//        }
+            return BadRequest(new ValidationErrorModel
+            {
+                Type = "Validation",
+                Errors = validationResult.MemberNames
+                .Select(member => new JsonValidationError
+                {
+                    Key = member,
+                    Message = validationResult.ErrorMessage ?? ModelState[member]?.Errors.FirstOrDefault()?.ErrorMessage ?? "Invalid value"
+                })
+                .ToList()
+                    });
+        }
 
-//        protected virtual HttpResponseMessage OkSuccess(bool isSuccess)
-//        {
-//            return Request.CreateResponse(HttpStatusCode.OK, new { success = isSuccess });
-//        }
-//    }
-//}
+        protected virtual IActionResult OkSuccess()
+        {
+            return Ok(new { success = true });
+        }
+
+        protected virtual IActionResult OkSuccess(bool isSuccess)
+        {
+            return Ok(new { success = isSuccess });
+        }
+    }
+}

@@ -44,7 +44,7 @@ function LoginUsuario() {
         }
 
         try {
-            const response = await api.post('auth/usuario', {
+            const response = await api.post('auth/login', {
                 email: usuarioLogin.email,
                 password: usuarioLogin.senha
             });

@@ -1,13 +1,12 @@
 ﻿using OrgaySys.Server.Core.Entidade.Sistema;
-using System;
-using System.Linq;
 using OrgaSys.Server.Core.Infra;
+using OrgaSys.Server.Repository.Repositories.Infra;
 
 namespace OrgaSys.Server.Repository.Repositories.Sistema
 {
-    public class UsuarioRepository : IUsuarioRepository
+    public class UsuarioRepository : NHibernateRepositorio<Usuario>, IUsuarioRepository
     {
-        public UsuarioRepository() { }
+        public UsuarioRepository(ISessionProvider sessionProvider) : base(sessionProvider) { }
 
         public Usuario ValidaUsuarioEmailSenha(string email, string senha)
         {
@@ -27,5 +26,12 @@ namespace OrgaSys.Server.Repository.Repositories.Sistema
                 }
             }
         }
+
+        //public Usuario ValidaUsuarioEmailSenha(string email, string senha)
+        //{
+        //    // Aqui você pode usar a Session já resolvida pelo provider
+        //    return Session.Query<Usuario>()
+        //        .FirstOrDefault(u => u.Email == email && u.Senha == senha);
+        //}
     }
 }
