@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using OrgaSys.Server.Model;
 using OrgaSys.Server.Service.Sistema;
 using OrgaySys.Server.Core.Entidade.Sistema;
 
@@ -7,7 +9,7 @@ namespace OrgaSys.Server.Controllers.Sistema
 
     [ApiController]
     [Route("[controller]")]
-    //[Authorize]
+    [Authorize]
     public class UsuarioController : BaseApiController
     {
         private readonly IUsuarioService _usuarioService;
@@ -28,10 +30,15 @@ namespace OrgaSys.Server.Controllers.Sistema
         }
 
         [HttpPost]
-        public ActionResult<Usuario> Create([FromBody] Usuario usuario)
+        public IActionResult CreateNew([FromBody] UsuarioRequest usuarioRequest)
         {
-            return BadRequest("Operação não implementada. Por favor, implemente o método Create no serviço IUsuarioService.");
-            // return CreatedAtAction(nameof(GetById), new { usuarioId = novoUsuario.Id }, novoUsuario);
+            if (usuarioRequest == null)
+                return BadRequest();
+
+            _usuarioService.CadastrarUsuario(CurrentContext.CurrentEmpresaId, usuarioRequest.Nome, usuarioRequest.Apelido, usuarioRequest.Documento, usuarioRequest.Funcao, usuarioRequest.Email, usuarioRequest.Telefone, usuarioRequest.Celular,
+                usuarioRequest.Endereco, usuarioRequest.Cep, usuarioRequest.Numero, usuarioRequest.Cidade, usuarioRequest.Uf, usuarioRequest.Bairro, usuarioRequest.Observacao, usuarioRequest.Senha, false);
+
+            return OkSuccess();
         }
     }
 }

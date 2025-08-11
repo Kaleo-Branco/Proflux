@@ -15,14 +15,34 @@ namespace OrgaSys.Server.Repository.Repositories.Sistema
                 try
                 {
                     var usuario = session.Query<Usuario>()
-                                            .Where(u => u.Email == email && u.Senha == senha)
-                                            .FirstOrDefault();
+                                         .FirstOrDefault(u => u.Email == email && u.Empresa != null && u.Empresa.IsAtivo);
 
-                    return usuario;
+                    if (usuario != null && PasswordHasher.VerifyPassword(senha, usuario.Senha, usuario.SaltSenha))
+                        return usuario;
+
+                    return null;
                 }
                 catch (Exception ex)
                 {
                     throw new Exception("Erro ao obter usuário", ex);
+                }
+            }
+        }
+
+        public void Salvar(Usuario usuario)
+        {
+            using (var session = SessionFactoryContainer.Current.GetByName("default").OpenSession())
+            using (var transaction = session.BeginTransaction())
+            {
+                try
+                {
+                    session.Save(usuario);
+                    transaction.Commit();
+                }
+                catch (Exception ex)
+                {
+                    transaction.Rollback();
+                    throw new Exception("Erro ao salvar usuário", ex);
                 }
             }
         }

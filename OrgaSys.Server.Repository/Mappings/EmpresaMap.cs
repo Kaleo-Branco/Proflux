@@ -14,6 +14,9 @@ namespace OrgaSys.Server.Repository.Mappings
             Map(x => x.TipoPessoa)
                 .Length(20)
                 .Not.Nullable();
+            Map(x => x.NaturezaJuridica)
+                .Length(50)
+                .Not.Nullable();
             Map(x => x.RazaoSocial)
                 .Length(255)
                 .Not.Nullable();

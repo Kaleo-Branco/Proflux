@@ -10,6 +10,22 @@ using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Configurações de email
+var emailSettings = builder.Configuration.GetSection("EmailSettings");
+
+builder.Services.AddScoped<IEmailRepository>(provider =>
+{
+    var configuration = provider.GetRequiredService<IConfiguration>();
+    var emailSettings = configuration.GetSection("EmailSettings");
+    return new EmailRepository(
+        emailSettings["SmtpServer"],
+        int.Parse(emailSettings["SmtpPort"]),
+        emailSettings["SmtpUser"],
+        emailSettings["SmtpPass"],
+        emailSettings["From"]
+    );
+});
+
 // Registra automaticamente todos os serviços e repositórios
 builder.Services.AddServicesAndRepositories(
     Assembly.GetExecutingAssembly(), // Assembly atual

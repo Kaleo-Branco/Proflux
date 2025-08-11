@@ -6,5 +6,7 @@ namespace OrgaSys.Server.Repository.Repositories.Sistema
     public interface IUsuarioRepository : IRepository<Usuario>
     {
         Usuario ValidaUsuarioEmailSenha(string email, string password);
+
+        void Salvar(Usuario usuario);
     }
 }
