@@ -72,6 +72,9 @@ namespace OrgaSys.Server.Repository.Mappings
             Map(x => x.IsAtivo)
                 .Not.Nullable()
                 .Default("1");
+            Map(x => x.IsSolicitarNovaSenha)
+                .Not.Nullable()
+                .Default("0");
             Version(x => x.Versao);
             Where($"{nameof(Usuario.IsDeletado)} = 0");
         }

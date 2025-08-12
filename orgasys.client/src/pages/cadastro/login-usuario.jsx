@@ -49,7 +49,7 @@ function LoginUsuario() {
                 password: usuarioLogin.senha
             });
 
-            const data = response.data.value;
+            const data = response.data;
 
             Cookies.set('token', data.token, { expires: 1 / 24, secure: true, sameSite: 'strict' });
             Cookies.set('refreshToken', data.refreshToken, { expires: 7, secure: true, sameSite: 'strict' });
