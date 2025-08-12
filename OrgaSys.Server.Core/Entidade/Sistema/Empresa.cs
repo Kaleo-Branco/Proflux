@@ -5,6 +5,7 @@ namespace OrgaSys.Server.Core.Entidade.Sistema
     public class Empresa : EntidadeBase<int>
     {
         public virtual string TipoPessoa { get; set; }
+        public virtual string NaturezaJuridica { get; set; }
         public virtual string RazaoSocial { get; set; }
         public virtual string NomeFantasia { get; set; }
         public virtual string Documento { get; set; }

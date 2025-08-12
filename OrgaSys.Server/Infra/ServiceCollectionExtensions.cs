@@ -20,7 +20,7 @@ namespace OrgaSys.Server.Infra
                 foreach (var type in serviceTypes)
                 {
                     var interfaceType = type.GetInterfaces().FirstOrDefault(i => i.Name == $"I{type.Name}");
-                    if (interfaceType != null)
+                    if (interfaceType != null && !services.Any(s => s.ServiceType == interfaceType))
                     {
                         services.AddScoped(interfaceType, type);
                     }
@@ -34,7 +34,7 @@ namespace OrgaSys.Server.Infra
                 foreach (var type in repositoryTypes)
                 {
                     var interfaceType = type.GetInterfaces().FirstOrDefault(i => i.Name == $"I{type.Name}");
-                    if (interfaceType != null)
+                    if (interfaceType != null && !services.Any(s => s.ServiceType == interfaceType))
                     {
                         services.AddScoped(interfaceType, type);
                     }

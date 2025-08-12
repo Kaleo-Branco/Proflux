@@ -26,5 +26,6 @@ namespace OrgaySys.Server.Core.Entidade.Sistema
         public virtual string SaltSenha { get; set; }
         public virtual int Versao { get; set; }
         public virtual bool IsAtivo { get; set; }
+        public virtual bool IsSolicitarNovaSenha { get; set; }
     }
 }
