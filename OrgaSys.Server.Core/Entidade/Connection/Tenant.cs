@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace OrgaySys.Server.Core.Entidade.Connection
+namespace OrgaSys.Server.Core.Entidade.Connection
 {
     public class Tenant
     {

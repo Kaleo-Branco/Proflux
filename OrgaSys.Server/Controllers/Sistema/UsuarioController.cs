@@ -2,7 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using OrgaSys.Server.Model;
 using OrgaSys.Server.Service.Sistema;
-using OrgaySys.Server.Core.Entidade.Sistema;
+using OrgaSys.Server.Core.Entidade.Sistema;
 
 namespace OrgaSys.Server.Controllers.Sistema
 {

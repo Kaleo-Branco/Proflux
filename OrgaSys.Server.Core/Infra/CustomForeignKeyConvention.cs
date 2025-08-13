@@ -4,7 +4,7 @@ using FluentNHibernate;
 using System;
 using System.Collections.Generic;
 
-namespace OrgaySys.Server.Core.Infra
+namespace OrgaSys.Server.Core.Infra
 {
     public class CustomForeignKeyConvention : ForeignKeyConvention
     {

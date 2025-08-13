@@ -12,6 +12,9 @@
     <CodeAnalysisRuleSet>MinimumRecommendedRules.ruleset</CodeAnalysisRuleSet>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="6.0.2" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\OrgaSys.Server.Core\OrgaSys.Server.Core.csproj">
       <Project>{92c28df4-4df4-4061-a128-e55eef1c343e}</Project>
       <Name>OrgaSys.Server.Core</Name>

@@ -1,5 +1,5 @@
 ﻿using NHibernate;
-using OrgaySys.Server.Core.Entidade.Utility;
+using OrgaSys.Server.Core.Entidade.Utility;
 
 namespace OrgaSys.Server.Repository.Repositories.Infra
 {

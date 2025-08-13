@@ -5,28 +5,27 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace OrgaySys.Server.Core.Domain.ValueObject
+namespace OrgaSys.Server.Core.Domain.ValueObject
 {
-    class CustomEnums
+    public enum TipoPessoa
     {
-        public enum TipoPessoa
-        {
-            Fisica,
-            Juridica
-        }
+        [Description("Pessoa Fisíca")]
+        Fisica,
+        [Description("Pessoa Jurídica")]
+        Juridica
+    }
 
-        public enum TipoEmpresa
-        {
-            MEI,
-            EI,
-            EIRLI,
-            SLU,
-            LTDA,
-            SA,
-            SS,
-            Cooperativa,
-            [Description("Associação / ONG")]
-            AssociacaoONG,
-        }
+    public enum TipoNaturezaJuricia
+    {
+        MEI,
+        EI,
+        EIRLI,
+        SLU,
+        LTDA,
+        SA,
+        SS,
+        Cooperativa,
+        [Description("Associação / ONG")]
+        AssociacaoONG,
     }
 }

@@ -1,0 +1,118 @@
+﻿using OrgaSys.Server.Core.Domain.ValueObject;
+using OrgaSys.Server.Core.Entidade.Sistema;
+using OrgaSys.Server.Core.Infra;
+using OrgaSys.Server.Core.Model.Sistema;
+using OrgaSys.Server.Repository.Repositories.Sistema;
+
+namespace OrgaSys.Server.Service.Services.Sistema
+{
+    public class AuthService : IAuthService
+    {
+        private readonly IAuthRepository _authRepository;
+        private readonly IEmpresaRepository _empresaRepository;
+        private readonly IUsuarioRepository _usuarioRepository;
+        public AuthService(IAuthRepository authRepository, IEmpresaRepository empresaRepository, IUsuarioRepository usuarioRepository) 
+        {
+            _authRepository = authRepository;
+            _empresaRepository = empresaRepository;
+            _usuarioRepository = usuarioRepository;
+        }
+
+        public void NovoAcessoSistema(NovoCadastroRequestModel novoCadastroRequestModel)
+        {
+            Usuario usuario = new Usuario();
+            Empresa empresa = new Empresa();
+
+            // Mapear dados do modelo para a entidade Usuario
+            usuario.Nome = novoCadastroRequestModel.Usuario.Nome;
+            usuario.Apelido = novoCadastroRequestModel.Usuario.Apelido;
+            usuario.Documento = novoCadastroRequestModel.Usuario.Documento;
+            usuario.Funcao = novoCadastroRequestModel.Usuario.Funcao ?? string.Empty;
+            usuario.Email = novoCadastroRequestModel.Usuario.Email;
+            usuario.Telefone = novoCadastroRequestModel.Usuario.Telefone ?? string.Empty;
+            usuario.Celular = novoCadastroRequestModel.Usuario.Celular ?? string.Empty;
+            usuario.Endereco = novoCadastroRequestModel.Usuario.Endereco ?? string.Empty;
+            usuario.Cep = novoCadastroRequestModel.Usuario.Cep ?? string.Empty;
+            usuario.Numero = novoCadastroRequestModel.Usuario.Numero ?? string.Empty;
+            usuario.Cidade = novoCadastroRequestModel.Usuario.Cidade ?? string.Empty;
+            usuario.Uf = novoCadastroRequestModel.Usuario.Uf ?? string.Empty;
+            usuario.Bairro = novoCadastroRequestModel.Usuario.Bairro ?? string.Empty;
+            usuario.Observacao = novoCadastroRequestModel.Usuario.Observacao ?? string.Empty;
+            usuario.DataCadastro = DateTime.UtcNow;
+            usuario.IsAtivo = true;
+            usuario.IsDeletado = false;
+            usuario.Senha = novoCadastroRequestModel.Usuario.Senha;
+
+            if (!usuario.ValidarSenha())
+                throw new ArgumentException("A senha deve conter pelo menos 8 caracteres, incluindo uma letra maiúscula, uma minúscula e um número.");
+
+            var (hash, salt) = PasswordHasher.HashPassword(usuario.Senha);
+
+            usuario.Senha = hash;
+            usuario.SaltSenha = salt;
+
+            usuario.ValidarDados();
+
+            if (novoCadastroRequestModel.Empresa != null)
+            {
+                // Mapear dados do modelo para a entidade Empresa
+                empresa.TipoPessoa = novoCadastroRequestModel.Empresa.TipoPessoa;
+                empresa.NaturezaJuridica = novoCadastroRequestModel.Empresa.NaturezaJuridica;
+                empresa.RazaoSocial = novoCadastroRequestModel.Empresa.RazaoSocial;
+                empresa.NomeFantasia = novoCadastroRequestModel.Empresa.NomeFantasia ?? novoCadastroRequestModel.Empresa.RazaoSocial;
+                empresa.Documento = novoCadastroRequestModel.Empresa.Documento;
+                empresa.EmailEmpresa = novoCadastroRequestModel.Empresa.EmailEmpresa;
+                empresa.Telefone = novoCadastroRequestModel.Empresa.Telefone ?? string.Empty;
+                empresa.Celular = novoCadastroRequestModel.Empresa.Celular ?? string.Empty;
+                empresa.Endereco = novoCadastroRequestModel.Empresa.Endereco ?? string.Empty;
+                empresa.Cep = novoCadastroRequestModel.Empresa.Cep ?? string.Empty;
+                empresa.Numero = novoCadastroRequestModel.Empresa.Numero ?? string.Empty;
+                empresa.Cidade = novoCadastroRequestModel.Empresa.Cidade ?? string.Empty;
+                empresa.Uf = novoCadastroRequestModel.Empresa.Uf ?? string.Empty;
+                empresa.Bairro = novoCadastroRequestModel.Empresa.Bairro ?? string.Empty;
+                empresa.Observacao = novoCadastroRequestModel.Empresa.Observacao ?? string.Empty;
+                empresa.DataCadastro = DateTime.UtcNow;
+                empresa.IsAtivo = true;
+                empresa.IsDeletado = false;
+            }
+            else
+            {
+                // Mapear dados do modelo para a entidade Empresa
+                empresa.TipoPessoa = TipoPessoa.Fisica;
+                empresa.NaturezaJuridica = null;
+                empresa.RazaoSocial = novoCadastroRequestModel.Usuario.Nome;
+                empresa.NomeFantasia = novoCadastroRequestModel.Usuario.Nome;
+                empresa.Documento = novoCadastroRequestModel.Usuario.Documento;
+                empresa.EmailEmpresa = novoCadastroRequestModel.Usuario.Email;
+                empresa.Telefone = novoCadastroRequestModel.Usuario.Telefone ?? string.Empty;
+                empresa.Celular = novoCadastroRequestModel.Usuario.Celular ?? string.Empty;
+                empresa.Endereco = novoCadastroRequestModel.Usuario.Endereco ?? string.Empty;
+                empresa.Cep = novoCadastroRequestModel.Usuario.Cep ?? string.Empty;
+                empresa.Numero = novoCadastroRequestModel.Usuario.Numero ?? string.Empty;
+                empresa.Cidade = novoCadastroRequestModel.Usuario.Cidade ?? string.Empty;
+                empresa.Uf = novoCadastroRequestModel.Usuario.Uf ?? string.Empty;
+                empresa.Bairro = novoCadastroRequestModel.Usuario.Bairro ?? string.Empty;
+                empresa.Observacao = novoCadastroRequestModel.Usuario.Observacao ?? string.Empty;
+                empresa.DataCadastro = DateTime.UtcNow;
+                empresa.IsAtivo = true;
+                empresa.IsDeletado = false;
+            }
+
+            empresa.ValidarDados();
+
+            var empresaIgual = _empresaRepository.GetEmpresaByDocumento(empresa.Documento);
+
+            if (empresaIgual != null)
+                throw new ArgumentException("Já existe uma empresa cadastrada com o mesmo documento.");
+
+            var usuarioIgual = _usuarioRepository.GetUsuarioByEmail(usuario.Email);
+
+            if (usuarioIgual != null)
+                throw new ArgumentException("Já existe um usuário cadastrado com o mesmo email.");
+
+            _authRepository.SalvarNovoCadastro(usuario, empresa);
+
+            _authRepository.CreateTenantDatabase(empresa.TenantName);
+        }
+    }
+}

@@ -1,4 +1,4 @@
-﻿using OrgaySys.Server.Core.Entidade.Sistema;
+﻿using OrgaSys.Server.Core.Entidade.Sistema;
 using System;
 using System.Linq;
 using OrgaSys.Server.Core.Infra;
@@ -16,6 +16,25 @@ namespace OrgaSys.Server.Repository.Repositories.Sistema
                 {
                     var empresa = session.Query<Empresa>()
                                                 .Where(x => x.Id == empresaId)
+                                                .FirstOrDefault();
+
+                    return empresa;
+                }
+                catch
+                {
+                    throw new Exception("Erro ao obter organização");
+                }
+            }
+        }
+
+        public Empresa GetEmpresaByDocumento(string documento)
+        {
+            using (var session = SessionFactoryContainer.Current.GetByName("default").OpenSession())
+            {
+                try
+                {
+                    var empresa = session.Query<Empresa>()
+                                                .Where(x => x.Documento == documento)
                                                 .FirstOrDefault();
 
                     return empresa;

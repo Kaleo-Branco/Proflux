@@ -1,4 +1,4 @@
-﻿using OrgaySys.Server.Core.Entidade.Utility;
+﻿using OrgaSys.Server.Core.Entidade.Utility;
 using System;
 using System.Collections.Generic;
 using System.Linq;

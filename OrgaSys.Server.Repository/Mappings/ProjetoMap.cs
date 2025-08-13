@@ -1,6 +1,6 @@
 ﻿using FluentNHibernate.Mapping;
 using OrgaSys.Server.Core.Entidade.Movimentos;
-using OrgaySys.Server.Core.Infra;
+using OrgaSys.Server.Core.Infra;
 using System;
 using System.Collections.Generic;
 using System.Linq;
