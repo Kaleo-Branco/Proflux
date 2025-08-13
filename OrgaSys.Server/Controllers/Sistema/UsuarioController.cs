@@ -8,8 +8,8 @@ namespace OrgaSys.Server.Controllers.Sistema
 {
 
     [ApiController]
-    [Route("[controller]")]
-    [Authorize]
+    [Route("api/usuario")]
+    //[Authorize]
     public class UsuarioController : BaseApiController
     {
         private readonly IUsuarioService _usuarioService;
