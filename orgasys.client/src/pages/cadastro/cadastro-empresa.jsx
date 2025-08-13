@@ -53,6 +53,12 @@ function CadastroEmpresa() {
         }
     });
 
+    useEffect(() => {
+        if (form.watch('tipoPessoa') === 'Juridica') {
+            form.setValue('naturezaJuridica', '')
+        }
+    }, [form.watch('tipoPessoa')]);
+
     const handleLogoChange = (e) => {
         const file = e.target.files[0];
         form.setValue('logo', file);
