@@ -2,9 +2,9 @@
 using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Repository.Repositories.Sistema;
 using OrgaSys.Server.Service.Services.Sistema;
-using OrgaySys.Server.Core.Entidade.Sistema;
-using OrgaySys.Server.Core.Infra;
-using OrgaySys.Server.Core.Model.Authorization;
+using OrgaSys.Server.Core.Entidade.Sistema;
+using OrgaSys.Server.Core.Infra;
+using OrgaSys.Server.Core.Model.Authorization;
 
 namespace OrgaSys.Server.Service.Sistema
 {
@@ -92,19 +92,20 @@ namespace OrgaSys.Server.Service.Sistema
 
             if (isNovoUsuarioDoSistema)
             {
-                ValidarUsuario(usuario);
+                usuario.Senha = senha;
 
-                if (!ValidarSenha(senha))
+                if (!usuario.ValidarSenha())
                     throw new ArgumentException("A senha deve conter pelo menos 8 caracteres, incluindo uma letra maiúscula, uma minúscula e um número.");
 
                 var (hash, salt) = PasswordHasher.HashPassword(senha);
 
                 usuario.Senha = hash;
                 usuario.SaltSenha = salt;
-                
+                usuario.ValidarDados();
+
             } else
             {
-                var senhaAleatoria = GerarSenhaAleatoria();
+                var senhaAleatoria = usuario.GerarSenhaAleatoria();
                 var (hash, salt) = PasswordHasher.HashPassword(senhaAleatoria);
                 usuario.Senha = hash;
                 usuario.SaltSenha = salt;
@@ -115,66 +116,6 @@ namespace OrgaSys.Server.Service.Sistema
             }
 
             _usuarioRepository.Salvar(usuario);
-        }
-
-        private bool ValidarSenha(string senha)
-        {
-            if (string.IsNullOrWhiteSpace(senha) || senha.Length < 8)
-                return false;
-
-            bool temMaiuscula = false;
-            bool temMinuscula = false;
-            bool temNumero = false;
-
-            foreach (char c in senha)
-            {
-                if (char.IsUpper(c)) temMaiuscula = true;
-                else if (char.IsLower(c)) temMinuscula = true;
-                else if (char.IsDigit(c)) temNumero = true;
-
-                if (temMaiuscula && temMinuscula && temNumero)
-                    return true;
-            }
-
-            return false;
-        }
-
-        private void ValidarUsuario(Usuario usuario)
-        {
-            if (string.IsNullOrWhiteSpace(usuario.Nome))
-                throw new ArgumentException("Nome do usuário é obrigatório.");
-
-            if (string.IsNullOrWhiteSpace(usuario.Email))
-                throw new ArgumentException("Email do usuário é obrigatório.");
-
-            if (!string.IsNullOrWhiteSpace(usuario.Email))
-                if (!usuario.Email.ValidaEmail())
-                    throw new ArgumentException("E-mail inválido.");
-
-            if (!string.IsNullOrWhiteSpace(usuario.Telefone))
-                if (!usuario.Telefone.ValidaTelefone())
-                    throw new ArgumentException("Telefone inválido.");
-
-            if (!string.IsNullOrWhiteSpace(usuario.Celular))
-                if (!usuario.Celular.ValidaCelular())
-                    throw new ArgumentException("Celular inválido.");
-        }
-
-        private string GerarSenhaAleatoria(int tamanho = 12)
-        {
-            const string valid = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890!@#$%&*";
-            var res = new char[tamanho];
-            using (var rng = new System.Security.Cryptography.RNGCryptoServiceProvider())
-            {
-                var uintBuffer = new byte[sizeof(uint)];
-                for (int i = 0; i < tamanho; i++)
-                {
-                    rng.GetBytes(uintBuffer);
-                    uint num = BitConverter.ToUInt32(uintBuffer, 0);
-                    res[i] = valid[(int)(num % (uint)valid.Length)];
-                }
-            }
-            return new string(res);
         }
     }
 }

@@ -4,7 +4,7 @@ using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Infra;
 using OrgaSys.Server.Repository.Repositories.Sistema;
 using OrgaSys.Server.Service.Sistema;
-using OrgaySys.Server.Core.Infra;
+using OrgaSys.Server.Core.Infra;
 using System.Reflection;
 using System.Text;
 

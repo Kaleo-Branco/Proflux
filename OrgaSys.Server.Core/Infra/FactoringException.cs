@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace OrgaySys.Server.Core.Infra
+namespace OrgaSys.Server.Core.Infra
 {
     public class FactoringException : Exception
     {

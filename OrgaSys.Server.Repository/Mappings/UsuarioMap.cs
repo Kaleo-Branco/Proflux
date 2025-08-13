@@ -1,6 +1,6 @@
 ﻿using FluentNHibernate.Mapping;
-using OrgaySys.Server.Core.Entidade.Sistema;
-using OrgaySys.Server.Core.Infra;
+using OrgaSys.Server.Core.Entidade.Sistema;
+using OrgaSys.Server.Core.Infra;
 
 namespace OrgaSys.Server.Repository.Mappings
 {

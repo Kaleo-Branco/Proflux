@@ -2,9 +2,10 @@
 using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.AspNetCore.Mvc;
 using OrgaSys.Server.Core.Infra;
+using OrgaSys.Server.Core.Model.Sistema;
 using OrgaSys.Server.Service.Services.Movimentos;
+using OrgaSys.Server.Service.Services.Sistema;
 using OrgaSys.Server.Service.Sistema;
-using OrgaySys.Server.Core.Infra;
 using System.Collections.Concurrent;
 
 namespace OrgaSys.Server.Controllers.SimpleAuthorization
@@ -14,17 +15,17 @@ namespace OrgaSys.Server.Controllers.SimpleAuthorization
     public class AuthController : BaseApiController
     {
         private readonly IUsuarioService _usuarioService;
-        private readonly IProjetoService _projetoService;
         private readonly IConfiguration _configuration;
+        private readonly IAuthService _authService;
 
         private static ConcurrentDictionary<string, (int UsuarioId, string NomeUsuario, string Email, int EmpresaId, string TenantName, DateTime Expiry)> _refreshTokens = new();
         private static readonly int RefreshTokenExpiryDays = 7;
 
-        public AuthController(IUsuarioService usuarioService, IConfiguration configuration, IProjetoService projetoService, ICurrentContextProvider contextProvider) : base(contextProvider)
+        public AuthController(IUsuarioService usuarioService, IConfiguration configuration, ICurrentContextProvider contextProvider, IAuthService authService) : base(contextProvider)
         {
             _usuarioService = usuarioService;
-            _projetoService = projetoService;
             _configuration = configuration;
+            _authService = authService;
         }
 
         [HttpPost("login")]
@@ -81,11 +82,18 @@ namespace OrgaSys.Server.Controllers.SimpleAuthorization
             return Ok(new { token, refreshToken = request.RefreshToken });
         }
 
-        [HttpGet("valida-token")]
-        [Authorize]
-        public IActionResult DadosSeguros()
+        [HttpPost("novo-acesso")]
+        public IActionResult PostNovoAcessoSistema([FromBody] NovoCadastroRequestModel novoCadastroRequestModel)
         {
-            return Ok(new { message = "Você acessou uma rota protegida!" });
+            if (novoCadastroRequestModel == null)
+                return NotFound();
+
+            if (novoCadastroRequestModel.Usuario == null || novoCadastroRequestModel.Empresa == null)
+                return NotFound();
+
+            _authService.NovoAcessoSistema(novoCadastroRequestModel);
+
+            return OkSuccess();
         }
     }
 

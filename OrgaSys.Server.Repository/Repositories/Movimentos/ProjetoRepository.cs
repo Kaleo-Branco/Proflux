@@ -1,6 +1,6 @@
 ﻿using OrgaSys.Server.Core.Entidade.Movimentos;
 using OrgaSys.Server.Core.Infra;
-using OrgaySys.Server.Core.Entidade.Sistema;
+using OrgaSys.Server.Core.Entidade.Sistema;
 using System;
 using System.Collections.Generic;
 using System.Linq;

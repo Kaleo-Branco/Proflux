@@ -1,0 +1,1 @@
+ALTER TABLE dbo.Empresa ADD IsDeletado BIT NOT NULL DEFAULT (0);

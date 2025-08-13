@@ -6,9 +6,9 @@ using System.Reflection;
 using FluentNHibernate.Cfg;
 using FluentNHibernate.Cfg.Db;
 using NHibernate.Tool.hbm2ddl;
-using static OrgaySys.Server.Core.Infra.CustomForeignKeyConvention;
+using static OrgaSys.Server.Core.Infra.CustomForeignKeyConvention;
 
-namespace OrgaySys.Server.Core.Infra
+namespace OrgaSys.Server.Core.Infra
 {
     public class SessionFactoryCreator
     {
