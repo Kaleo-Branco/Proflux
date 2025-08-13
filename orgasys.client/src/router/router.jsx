@@ -23,7 +23,7 @@ const router = createBrowserRouter([
             {
                 path: '/pagina-principal',
                 Component: PaginaPrincipal,
-            }
+            },
         ]
     }
 ]);

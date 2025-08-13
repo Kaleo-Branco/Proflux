@@ -6,7 +6,7 @@ namespace OrgaSys.Server.Controllers.Sistema
 {
 
     [ApiController]
-    [Route("[controller]")]
+    [Route("api/usuario")]
     //[Authorize]
     public class UsuarioController : BaseApiController
     {
