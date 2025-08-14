@@ -1,6 +1,8 @@
 ﻿using FluentNHibernate.Mapping;
+using NHibernate.Type;
+using OrgaSys.Server.Core.Domain.ValueObject;
 using OrgaSys.Server.Core.Entidade.Sistema;
-using OrgaySys.Server.Core.Infra;
+using OrgaSys.Server.Core.Infra;
 
 namespace OrgaSys.Server.Repository.Mappings
 {
@@ -13,10 +15,12 @@ namespace OrgaSys.Server.Repository.Mappings
                 .GeneratedBy.Identity();
             Map(x => x.TipoPessoa)
                 .Length(20)
-                .Not.Nullable();
+                .Not.Nullable()
+                .CustomType<EnumStringType<TipoPessoa>>();
             Map(x => x.NaturezaJuridica)
                 .Length(50)
-                .Not.Nullable();
+                .Nullable()
+                .CustomType<EnumStringType<NaturezaJuridica>>();
             Map(x => x.RazaoSocial)
                 .Length(255)
                 .Not.Nullable();
@@ -63,7 +67,10 @@ namespace OrgaSys.Server.Repository.Mappings
                 .Nullable();
             Map(x => x.TenantName)
                 .CustomSqlType("VARCHAR(MAX)")
-                .Not.Nullable();
+                .Nullable();
+            Map(x => x.IsDeletado)
+                .Not.Nullable()
+                .Default("0");
             Map(x => x.IsAtivo)
                 .Not.Nullable()
                 .Default("1");

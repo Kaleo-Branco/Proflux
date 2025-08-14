@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace OrgaySys.Server.Core.Entidade.Utility
+namespace OrgaSys.Server.Core.Entidade.Utility
 {
     public abstract class EntidadeBase<TId> : IEntidadeBase
     {
