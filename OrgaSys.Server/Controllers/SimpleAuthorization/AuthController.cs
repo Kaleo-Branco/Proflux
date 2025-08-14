@@ -11,7 +11,7 @@ using System.Collections.Concurrent;
 namespace OrgaSys.Server.Controllers.SimpleAuthorization
 {
     [ApiController]
-    [Route("[controller]")]
+    [Route("api/auth")]
     public class AuthController : BaseApiController
     {
         private readonly IUsuarioService _usuarioService;
@@ -29,7 +29,7 @@ namespace OrgaSys.Server.Controllers.SimpleAuthorization
         }
 
         [HttpPost("login")]
-        public IActionResult Login([FromBody] LoginRequest request)
+        public IActionResult Login([FromBody] LoginRequest request) 
         {
             var loginModel = _usuarioService.Login(request.Email, request.Password);
 
