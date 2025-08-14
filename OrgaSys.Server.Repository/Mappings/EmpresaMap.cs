@@ -20,7 +20,7 @@ namespace OrgaSys.Server.Repository.Mappings
             Map(x => x.NaturezaJuridica)
                 .Length(50)
                 .Nullable()
-                .CustomType<EnumStringType<TipoNaturezaJuricia>>();
+                .CustomType<EnumStringType<NaturezaJuridica>>();
             Map(x => x.RazaoSocial)
                 .Length(255)
                 .Not.Nullable();

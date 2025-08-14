@@ -1,16 +1,11 @@
 ﻿using OrgaSys.Server.Core.Domain.ValueObject;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace OrgaSys.Server.Core.Model.Sistema
 {
     public class EmpresaRequestModel
     {
         public TipoPessoa TipoPessoa { get; set; }
-        public TipoNaturezaJuricia? NaturezaJuridica { get; set; }
+        public NaturezaJuridica? NaturezaJuridica { get; set; }
         public string RazaoSocial { get; set; }
         public string NomeFantasia { get; set; }
         public string Documento { get; set; }
