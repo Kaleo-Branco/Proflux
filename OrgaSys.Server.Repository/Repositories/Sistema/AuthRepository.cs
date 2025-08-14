@@ -1,5 +1,5 @@
 ﻿using Microsoft.Data.SqlClient;
-using NHibernate.SqlCommand;
+using Microsoft.Extensions.Configuration;
 using OrgaSys.Server.Core.Entidade.Sistema;
 using OrgaSys.Server.Core.Infra;
 
@@ -7,6 +7,13 @@ namespace OrgaSys.Server.Repository.Repositories.Sistema
 {
     public class AuthRepository : IAuthRepository
     {
+        private readonly IConfiguration _configuration;
+
+        public AuthRepository(IConfiguration configuration)
+        {
+            _configuration = configuration;
+        }
+
         public void SalvarNovoCadastro(Usuario usuario, Empresa empresa)
         {
             using (var session = SessionFactoryContainer.Current.GetByName("default").OpenSession())
@@ -47,7 +54,10 @@ namespace OrgaSys.Server.Repository.Repositories.Sistema
             string backupPath = Path.Combine(modelDir, "Tenant_Modelo.bak");
             string dataPath = Path.Combine(modelDir, $"{novoBanco}.mdf");
             string logPath = Path.Combine(modelDir, $"{novoBanco}_log.ldf");
-            string adminConnectionString = "Server=localhost;Database=master;User Id=sa;Password=sql2025;TrustServerCertificate=True;";
+
+            // Obtém a string de conexão do appsettings.json e troca o banco para master
+            string adminConnectionString = _configuration.GetConnectionString("TenantConnection")
+                .Replace("{TenantDB}", "master");
 
             string logicalDataName = null;
             string logicalLogName = null;
