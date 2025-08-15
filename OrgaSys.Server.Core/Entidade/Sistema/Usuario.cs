@@ -11,6 +11,7 @@ namespace OrgaSys.Server.Core.Entidade.Sistema
         public virtual string Documento { get; set; }
         public virtual string Funcao { get; set; }
         public virtual string Email { get; set; }
+        public virtual DateTime DataNascimento { get; set; }
         public virtual string Telefone { get; set; }
         public virtual string Celular { get; set; }
         public virtual string Endereco { get; set; }

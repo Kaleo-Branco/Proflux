@@ -88,7 +88,7 @@ namespace OrgaSys.Server.Controllers.SimpleAuthorization
             if (novoCadastroRequestModel == null)
                 return NotFound();
 
-            if (novoCadastroRequestModel.Usuario == null || novoCadastroRequestModel.Empresa == null)
+            if (novoCadastroRequestModel.Usuario == null)
                 return NotFound();
 
             _authService.NovoAcessoSistema(novoCadastroRequestModel);
