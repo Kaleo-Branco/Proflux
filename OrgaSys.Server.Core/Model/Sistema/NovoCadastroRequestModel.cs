@@ -9,7 +9,7 @@ namespace OrgaSys.Server.Core.Model.Sistema
 {
     public class NovoCadastroRequestModel
     {
-        public EmpresaRequestModel Empresa { get; set; }
+        public EmpresaRequestModel? Empresa { get; set; }
         public UsuarioRequestModel Usuario { get; set; }
     }
 }

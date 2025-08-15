@@ -1,5 +1,5 @@
 import Cookies from 'js-cookie';
-import usuarioService from '../../service/cadastro/usuarioService.';
+import authService from '../../service/cadastro/authService';
 import { useForm } from 'react-hook-form';
 import { ToastContainer, toast } from 'react-toastify';
 import { useState } from 'react';
@@ -38,7 +38,7 @@ function LoginUsuario() {
     const onSubmit = async (data) => {
         setIsLoading(true);
 
-        await usuarioService.login(data.email, data.senha)
+        await authService.login(data.email, data.senha)
                 .then(response => {
                     Cookies.set('token', response.token, { expires: 1 / 24, secure: true, sameSite: 'strict' });
                     Cookies.set('refreshToken', response.refreshToken, { expires: 7, secure: true, sameSite: 'strict' });

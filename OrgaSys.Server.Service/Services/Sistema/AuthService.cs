@@ -29,6 +29,7 @@ namespace OrgaSys.Server.Service.Services.Sistema
             usuario.Documento = novoCadastroRequestModel.Usuario.Documento;
             usuario.Funcao = novoCadastroRequestModel.Usuario.Funcao ?? string.Empty;
             usuario.Email = novoCadastroRequestModel.Usuario.Email;
+            usuario.DataNascimento = DateTime.TryParse(novoCadastroRequestModel.Usuario.DataNascimento, out var dataNascimento) ? dataNascimento : DateTime.MinValue;
             usuario.Telefone = novoCadastroRequestModel.Usuario.Telefone ?? string.Empty;
             usuario.Celular = novoCadastroRequestModel.Usuario.Celular ?? string.Empty;
             usuario.Endereco = novoCadastroRequestModel.Usuario.Endereco ?? string.Empty;
@@ -62,6 +63,7 @@ namespace OrgaSys.Server.Service.Services.Sistema
                 empresa.NomeFantasia = novoCadastroRequestModel.Empresa.NomeFantasia ?? novoCadastroRequestModel.Empresa.RazaoSocial;
                 empresa.Documento = novoCadastroRequestModel.Empresa.Documento;
                 empresa.EmailEmpresa = novoCadastroRequestModel.Empresa.EmailEmpresa;
+                empresa.DataFundacao = novoCadastroRequestModel.Empresa.DataFundacao;
                 empresa.Telefone = novoCadastroRequestModel.Empresa.Telefone ?? string.Empty;
                 empresa.Celular = novoCadastroRequestModel.Empresa.Celular ?? string.Empty;
                 empresa.Endereco = novoCadastroRequestModel.Empresa.Endereco ?? string.Empty;
@@ -84,6 +86,7 @@ namespace OrgaSys.Server.Service.Services.Sistema
                 empresa.NomeFantasia = novoCadastroRequestModel.Usuario.Nome;
                 empresa.Documento = novoCadastroRequestModel.Usuario.Documento;
                 empresa.EmailEmpresa = novoCadastroRequestModel.Usuario.Email;
+                empresa.DataFundacao = DateTime.TryParse(novoCadastroRequestModel.Usuario.DataNascimento, out var dataFundacao) ? dataFundacao : DateTime.MinValue;
                 empresa.Telefone = novoCadastroRequestModel.Usuario.Telefone ?? string.Empty;
                 empresa.Celular = novoCadastroRequestModel.Usuario.Celular ?? string.Empty;
                 empresa.Endereco = novoCadastroRequestModel.Usuario.Endereco ?? string.Empty;

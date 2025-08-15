@@ -2,7 +2,7 @@ import api from '@/utils/api';
 
 const API_BASE_URL = 'api/auth';
 
-const usuarioService = {
+const authService = {
     login: async (email, password) => {
         const response = await api.post(`${API_BASE_URL}/login`, {
             Email: email,
@@ -10,6 +10,10 @@ const usuarioService = {
         });
         return response.data;
     },
+    novoCadastro: async (data) => {
+        const response = await api.post(`${API_BASE_URL}/novo-acesso`, data);
+        return response.data;
+    }
 };
 
-export default usuarioService;
+export default authService;

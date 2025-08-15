@@ -12,11 +12,11 @@ import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from '
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Checkbox } from '@/components/ui/checkbox';
+import authService from '../../service/cadastro/authService';
 
 function CadastroEmpresa() {
     const navigate = useNavigate();
     const [isLoading, setIsLoading] = useState(false);
-    const [logoFileName, setLogoFileName] = useState('');
     const [naturezaJuridica, setNaturezaJuridica] = useState([]);
     const [estadosBrasil, setEstadosBrasil] = useState([]);
 
@@ -27,7 +27,7 @@ function CadastroEmpresa() {
         helperService.getEstadosBrasil().then(setEstadosBrasil);
     }, []);
 
-    const form = useForm({
+    const formEmpresa = useForm({
         defaultValues: {
             tipoPessoa: 'Juridica',
             nomeRazao: '',
@@ -37,9 +37,9 @@ function CadastroEmpresa() {
             naturezaJuridica: '',
             dataFundacaoNascimento: '',
             email: '',
+            senha: '',
             telefone: '',
             celular: '',
-            logo: null,
             endereco: {
                 logradouro: '',
                 cep: '',
@@ -54,19 +54,55 @@ function CadastroEmpresa() {
     });
 
     useEffect(() => {
-        if (form.watch('tipoPessoa') === 'Juridica') {
-            form.setValue('naturezaJuridica', '')
+        if (formEmpresa.watch('tipoPessoa') === 'Juridica') {
+            formEmpresa.setValue('naturezaJuridica', '')
         }
-    }, [form.watch('tipoPessoa')]);
-
-    const handleLogoChange = (e) => {
-        const file = e.target.files[0];
-        form.setValue('logo', file);
-        setLogoFileName(file ? file.name : '');
-    };
+    }, [formEmpresa.watch('tipoPessoa')]);
 
     const onSubmit = async (data) => {
         setIsLoading(true);
+
+        if (data.tipoPessoa === 'Fisica') {
+
+            await authService.novoCadastro({
+                Usuario: {
+                    Nome: data.nomeRazao,
+                    Apelido: data.nomeFantasia,
+                    Documento: data.documento,
+                    Funcao: "",
+                    Email: data.email,
+                    DataNascimento: data.dataFundacaoNascimento,
+                    Telefone: data.telefone,
+                    Celular: data.celular,
+                    Endereco: data.endereco.logradouro,
+                    Cep: data.endereco.cep,
+                    Numero: data.endereco.numero,
+                    Cidade: data.endereco.cidade,
+                    Uf: data.endereco.estado,
+                    Bairro: data.endereco.bairro,
+                    Observacao: "",
+                    Senha: data.senha
+                }
+            })
+                .then(response => {
+                    toast.success("Cadastro realizado com sucesso!");
+                    navigate('/');
+                })
+                .catch(error => {
+                    if (error.response && error.response.data && error.response.data.message) {
+                        toast.error(error.response.data.message);
+                    } else {
+                        toast.error("Erro ao conectar com o servidor.");
+                    }
+                })
+                .finally(() => {
+                    setIsLoading(false);
+                });
+
+        } else if (formEmpresa.tipoPessoa === 'Juridica') {
+
+        }
+
         setIsLoading(false);
     };
 
@@ -74,8 +110,8 @@ function CadastroEmpresa() {
         <div className="min-h-screen flex items-center justify-center bg-gray-100">
             <ToastContainer />
             <Card className="w-full max-w-4xl p-8 bg-[#f5f5f5]">
-                <Form {...form}>
-                    <form onSubmit={form.handleSubmit(onSubmit)}>
+                <Form {...formEmpresa}>
+                    <form onSubmit={formEmpresa.handleSubmit(onSubmit)}>
                         <div className="flex flex-col md:flex-row gap-8">
                             <div className="flex-1 space-y-4">
                                 <CardTitle className="text-center mb-2">Quem é você?</CardTitle>
@@ -83,7 +119,7 @@ function CadastroEmpresa() {
                                     Campos obrigatórios o preenchimento <span className="text-red-500">*</span>
                                 </div>
                                 <FormField
-                                    control={form.control}
+                                    control={formEmpresa.control}
                                     name="tipoPessoa"
                                     render={({ field }) => (
                                         <FormItem className="mb-4">
@@ -109,13 +145,13 @@ function CadastroEmpresa() {
                                     )}
                                 />
                                 <FormField
-                                    control={form.control}
+                                    control={formEmpresa.control}
                                     name="nomeRazao"
-                                    rules={{ required: form.watch('tipoPessoa') === 'Juridica' ? 'Razão Social é obrigatória' : 'Nome Completo é obrigatório' }}
+                                    rules={{ required: formEmpresa.watch('tipoPessoa') === 'Juridica' ? 'Razão Social é obrigatória' : 'Nome Completo é obrigatório' }}
                                     render={({ field }) => (
                                         <FormItem>
                                             <FormLabel>
-                                                {form.watch('tipoPessoa') === 'Juridica' ? 'Razão Social' : 'Nome Completo'}
+                                                {formEmpresa.watch('tipoPessoa') === 'Juridica' ? 'Razão Social' : 'Nome Completo'}
                                                 <span className="text-red-500">*</span>
                                             </FormLabel>
                                             <FormControl>
@@ -126,17 +162,17 @@ function CadastroEmpresa() {
                                     )}
                                 />
                                 <FormField
-                                    control={form.control}
+                                    control={formEmpresa.control}
                                     name="nomeFantasia"
-                                    rules={{ required: form.watch('tipoPessoa') === 'Juridica' ? 'Nome Fantasia é obrigatória' : 'Sobrenome é obrigatório' }}
+                                    rules={{ required: formEmpresa.watch('tipoPessoa') === 'Juridica' ? 'Nome Fantasia é obrigatória' : 'Apelido é obrigatório' }}
                                     render={({ field }) => (
                                         <FormItem>
                                             <FormLabel>
-                                                {form.watch('tipoPessoa') === 'Juridica' ? 'Nome Fantasia' : 'Sorenome'}
+                                                {formEmpresa.watch('tipoPessoa') === 'Juridica' ? 'Nome Fantasia' : 'Apelido'}
                                                 <span className="text-red-500">*</span>
                                             </FormLabel>
                                             <FormControl>
-                                                <Input placeholder="Digite o nome fantasia da sua empresa" {...field} />
+                                                <Input placeholder={formEmpresa.watch('tipoPessoa') === 'Juridica' ? 'Digite o Nome Fantasia' : 'Digite o Apelido'} {...field} />
                                             </FormControl>
                                             <FormMessage />
                                         </FormItem>
@@ -144,28 +180,28 @@ function CadastroEmpresa() {
                                 />
                                 <div className="flex gap-4">
                                     <FormField
-                                        control={form.control}
+                                        control={formEmpresa.control}
                                         name="documento"
                                         rules={{ required: 'CNPJ é obrigatório' }}
                                         render={({ field }) => (
                                             <FormItem className="flex-1">
                                                 <FormLabel>
-                                                    {form.watch('tipoPessoa') === 'Juridica' ? 'CNPJ' : 'CPF'}
+                                                    {formEmpresa.watch('tipoPessoa') === 'Juridica' ? 'CNPJ' : 'CPF'}
                                                     <span className="text-red-500">*</span>
                                                 </FormLabel>
                                                 <FormControl>
-                                                    <Input placeholder={form.watch('tipoPessoa') === 'Juridica' ? 'XX.XXX.XXX/0001-XX' : 'XXX.XXX.XXX-XX'} {...field} />
+                                                    <Input placeholder={formEmpresa.watch('tipoPessoa') === 'Juridica' ? 'XX.XXX.XXX/0001-XX' : 'XXX.XXX.XXX-XX'} {...field} />
                                                 </FormControl>
                                                 <FormMessage />
                                             </FormItem>
                                         )}
                                     />
                                     <FormField
-                                        control={form.control}
+                                        control={formEmpresa.control}
                                         name="dataFundacaoNascimento"
                                         render={({ field }) => (
                                             <FormItem className="flex-1">
-                                                <FormLabel>{form.watch('tipoPessoa') === 'Juridica' ? 'Data Fundação' : 'Data de Nascimento'}</FormLabel>
+                                                <FormLabel>{formEmpresa.watch('tipoPessoa') === 'Juridica' ? 'Data Fundação' : 'Data de Nascimento'}</FormLabel>
                                                 <FormControl>
                                                     <Input type="date" {...field} />
                                                 </FormControl>
@@ -173,10 +209,10 @@ function CadastroEmpresa() {
                                         )}
                                     />
                                 </div>
-                                {form.watch('tipoPessoa') === 'Juridica' && (
+                                {formEmpresa.watch('tipoPessoa') === 'Juridica' && (
                                     <div className="flex gap-4">
                                         <FormField
-                                            control={form.control}
+                                            control={formEmpresa.control}
                                             name="naturezaJuridica"
                                             render={({ field }) => (
                                                 <FormItem className="flex-1">
@@ -199,7 +235,7 @@ function CadastroEmpresa() {
                                             )}
                                         />
                                         <FormField
-                                            control={form.control}
+                                            control={formEmpresa.control}
                                             name="inscricaoEstadual"
                                             render={({ field }) => (
                                                 <FormItem className="flex-1">
@@ -212,33 +248,41 @@ function CadastroEmpresa() {
                                         />
                                     </div>
                                 )}
-                                <FormItem>
-                                    <FormLabel>Logo da empresa</FormLabel>
-                                    <div className="flex items-center gap-2">
-                                        <label className="w-full">
-                                            <input type="file" accept="image/*" className="hidden" onChange={handleLogoChange} />
-                                            <Button type="button" className="w-full">Selecionar imagem</Button>
-                                        </label>
-                                        <span className="text-xs truncate max-w-[120px]">{logoFileName}</span>
-                                    </div>
-                                </FormItem>
                                 <FormField
-                                    control={form.control}
+                                    control={formEmpresa.control}
                                     name="email"
                                     rules={{ required: 'Email é obrigatório' }}
                                     render={({ field }) => (
                                         <FormItem>
                                             <FormLabel>Email <span className="text-red-500">*</span></FormLabel>
                                             <FormControl>
-                                                <Input placeholder="Digite o email da empresa ou contato" {...field} />
+                                                <Input placeholder={formEmpresa.watch('tipoPessoa') === 'juridica' ? 'Digite o email da empresa ou contato' : 'Digite seu email'} {...field} />
                                             </FormControl>
                                             <FormMessage />
                                         </FormItem>
                                     )}
                                 />
+                                {formEmpresa.watch('tipoPessoa') === 'Fisica' && (
+                                    <FormField
+                                        control={formEmpresa.control}
+                                        name="senha"
+                                        rules={{ required: 'Senha é obrigatório' }}
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Senha <span className="text-red-500">*</span></FormLabel>
+                                                <FormControl>
+                                                    <Input type="password" placeholder="Digite sua senha" {...field} />
+                                                </FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                )}
+                            </div>
+                            <div className="flex-1 space-y-4">
                                 <div className="flex gap-4">
                                     <FormField
-                                        control={form.control}
+                                        control={formEmpresa.control}
                                         name="telefone"
                                         render={({ field }) => (
                                             <FormItem className="flex-1">
@@ -250,7 +294,7 @@ function CadastroEmpresa() {
                                         )}
                                     />
                                     <FormField
-                                        control={form.control}
+                                        control={formEmpresa.control}
                                         name="celular"
                                         render={({ field }) => (
                                             <FormItem className="flex-1">
@@ -262,10 +306,8 @@ function CadastroEmpresa() {
                                         )}
                                     />
                                 </div>
-                            </div>
-                            <div className="flex-1 space-y-4">
                                 <FormField
-                                    control={form.control}
+                                    control={formEmpresa.control}
                                     name="endereco.logradouro"
                                     render={({ field }) => (
                                         <FormItem>
@@ -278,7 +320,7 @@ function CadastroEmpresa() {
                                 />
                                 <div className="flex gap-4">
                                     <FormField
-                                        control={form.control}
+                                        control={formEmpresa.control}
                                         name="endereco.cep"
                                         render={({ field }) => (
                                             <FormItem className="flex-1">
@@ -290,7 +332,7 @@ function CadastroEmpresa() {
                                         )}
                                     />
                                     <FormField
-                                        control={form.control}
+                                        control={formEmpresa.control}
                                         name="endereco.numero"
                                         render={({ field }) => (
                                             <FormItem className="flex-1">
@@ -304,7 +346,7 @@ function CadastroEmpresa() {
                                 </div>
                                 <div className="flex gap-4">
                                     <FormField
-                                        control={form.control}
+                                        control={formEmpresa.control}
                                         name="endereco.cidade"
                                         render={({ field }) => (
                                             <FormItem className="flex-1">
@@ -316,7 +358,7 @@ function CadastroEmpresa() {
                                         )}
                                     />
                                     <FormField
-                                        control={form.control}
+                                        control={formEmpresa.control}
                                         name="endereco.estado"
                                         render={({ field }) => (
                                             <FormItem className="flex-1">
@@ -340,7 +382,7 @@ function CadastroEmpresa() {
                                     />
                                 </div>
                                 <FormField
-                                    control={form.control}
+                                    control={formEmpresa.control}
                                     name="endereco.bairro"
                                     render={({ field }) => (
                                         <FormItem>
@@ -352,7 +394,7 @@ function CadastroEmpresa() {
                                     )}
                                 />
                                 <FormField
-                                    control={form.control}
+                                    control={formEmpresa.control}
                                     name="endereco.complemento"
                                     render={({ field }) => (
                                         <FormItem>
@@ -364,7 +406,7 @@ function CadastroEmpresa() {
                                     )}
                                 />
                                 <FormField
-                                    control={form.control}
+                                    control={formEmpresa.control}
                                     name="aceite"
                                     rules={{ required: 'Você deve aceitar os termos' }}
                                     render={({ field }) => (
