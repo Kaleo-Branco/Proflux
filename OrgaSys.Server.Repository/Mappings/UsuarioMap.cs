@@ -60,6 +60,9 @@ namespace OrgaSys.Server.Repository.Mappings
                 .Default("GETDATE()")
                 .Not.Insert()
                 .Not.Update();
+            Map(x => x.DataNascimento)
+                .Not.Nullable()
+                .CustomSqlType("DATE");
             Map(x => x.Senha)
                 .CustomSqlType("VARCHAR(MAX)")
                 .Not.Nullable();
