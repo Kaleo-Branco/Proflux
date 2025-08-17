@@ -1,0 +1,30 @@
+﻿using AutoMapper;
+using OrgaSys.Server.Core.Entidade.Sistema;
+using OrgaSys.Server.Core.Infra;
+using OrgaSys.Server.Core.Model.Sistema;
+using OrgaSys.Server.Model;
+
+namespace OrgaSys.Server.AutoMapper
+{
+    public class SistemaMapper : Profile
+    {
+        public SistemaMapper()
+        {
+            // Mapeamentos de entidades do Sistema
+            CreateMap<Grupo, GrupoModel>()
+                .ForMember(dest => dest.TipoGrupo, opt => opt.MapFrom(src => src.TipoGrupo.GetDescription()))
+                .ReverseMap()
+                .ForMember(dest => dest.TipoGrupo, opt => opt.Ignore());
+
+            CreateMap<GrupoRequest, Grupo>();
+
+            CreateMap<Usuario, UsuarioModel>()
+               .ForMember(dest => dest.Empresa, scr => scr.MapFrom(u => $"{u.Empresa.Id} - {u.Empresa.RazaoSocial}"))
+               .ForMember(dest => dest.Status, scr => scr.MapFrom(u => u.Status.ToString()))
+               .ForMember(dest => dest.StatusDescription, scr => scr.MapFrom(u => u.Status.GetDescription()))
+               .ReverseMap()
+               .ForMember(dest => dest.Empresa, scr => scr.Ignore())
+               .ForMember(dest => dest.Status, scr => scr.Ignore());
+        }
+    }
+}

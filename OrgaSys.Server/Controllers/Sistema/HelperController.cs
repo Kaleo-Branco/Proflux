@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using OrgaSys.Server.Core.Infra;
 using System.ComponentModel;
 
 namespace OrgaSys.Server.Controllers.Sistema

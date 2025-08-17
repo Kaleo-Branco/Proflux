@@ -4,7 +4,7 @@ using OrgaSys.Server.Core.Domain.ValueObject;
 using OrgaSys.Server.Core.Entidade.Sistema;
 using OrgaSys.Server.Core.Infra;
 
-namespace OrgaSys.Server.Repository.Mappings
+namespace OrgaSys.Server.Repository.Mappings.Sistema
 {
     [DefaultMapping]
     public class EmpresaMap : ClassMap<Empresa>

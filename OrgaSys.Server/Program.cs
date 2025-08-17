@@ -1,10 +1,11 @@
+using AutoMapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Infra;
 using OrgaSys.Server.Repository.Repositories.Sistema;
 using OrgaSys.Server.Service.Sistema;
-using OrgaSys.Server.Core.Infra;
 using System.Reflection;
 using System.Text;
 
@@ -49,6 +50,8 @@ builder.Services.AddScoped<NHibernate.ISession>(provider =>
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentContextProvider, CurrentContextProvider>();
 builder.Services.AddScoped<ISessionProvider, SessionProvider>();
+builder.Services.AddAutoMapper(AppDomain.CurrentDomain.GetAssemblies());
+builder.Services.AddScoped<IAutoMapperToMapperMethods, AutoMapperToMapperMethods>();
 
 // Configuração de autenticação JWT
 builder.Services.AddAuthentication(options =>

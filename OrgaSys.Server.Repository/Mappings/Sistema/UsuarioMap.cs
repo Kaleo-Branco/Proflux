@@ -1,8 +1,10 @@
 ﻿using FluentNHibernate.Mapping;
+using NHibernate.Type;
+using OrgaSys.Server.Core.Domain.ValueObject;
 using OrgaSys.Server.Core.Entidade.Sistema;
 using OrgaSys.Server.Core.Infra;
 
-namespace OrgaSys.Server.Repository.Mappings
+namespace OrgaSys.Server.Repository.Mappings.Sistema
 {
     [DefaultMapping]
     public class UsuarioMap : ClassMap<Usuario>
@@ -26,6 +28,10 @@ namespace OrgaSys.Server.Repository.Mappings
             Map(x => x.Email)
                 .Length(150)
                 .Not.Nullable();
+            HasManyToMany(x => x.Grupos)
+                .Table("UsuarioGrupo")
+                .Fetch.Select()
+                .LazyLoad();
             Map(x => x.Telefone)
                 .Length(20)
                 .Nullable();
@@ -75,6 +81,10 @@ namespace OrgaSys.Server.Repository.Mappings
             Map(x => x.IsAtivo)
                 .Not.Nullable()
                 .Default("1");
+            Map(x => x.Status)
+                .CustomType<EnumStringType<StatusUsuario>>()
+                .Not.Nullable()
+                .Default("Ativo");
             Map(x => x.IsSolicitarNovaSenha)
                 .Not.Nullable()
                 .Default("0");

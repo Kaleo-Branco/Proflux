@@ -7,7 +7,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace OrgaSys.Server.Repository.Mappings
+namespace OrgaSys.Server.Repository.Mappings.Sistema
 {
     [TenantMapping]
     public class ProjetoMap : ClassMap<Projeto>
