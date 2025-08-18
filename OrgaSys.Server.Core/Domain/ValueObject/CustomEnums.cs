@@ -81,4 +81,30 @@ namespace OrgaSys.Server.Core.Domain.ValueObject
         [Description("Tocantins")]
         TO
     }
+
+    public enum TipoUsuario
+    {
+        [Description("Usuário")]
+        Usuario
+    }
+
+    public enum TipoPermissao
+    {
+        Modulo,
+        Submenu,
+        Cadastro,
+        Relatorio,
+        Outros,
+        Crud,
+    }
+
+    public enum StatusUsuario
+    {
+        [Description("Bloqueado")]
+        Bloqueado,
+        [Description("Inativo")]
+        Inativo,
+        [Description("Ativo")]
+        Ativo
+    }
 }

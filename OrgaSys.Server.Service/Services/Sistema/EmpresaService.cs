@@ -13,6 +13,9 @@ namespace OrgaSys.Server.Service.Sistema
         }
         public Empresa GetById(int empresaId)
         {
+            if (empresaId <= 0)
+                throw new Exception("O ID da empresa deve ser maior que zero.");
+
             return _empresaRepository.GetById(empresaId);
         }
     }

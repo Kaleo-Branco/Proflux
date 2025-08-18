@@ -4,40 +4,34 @@ using OrgaSys.Server.Core.Domain.ValueObject;
 using OrgaSys.Server.Core.Entidade.Sistema;
 using OrgaSys.Server.Core.Infra;
 
-namespace OrgaSys.Server.Repository.Mappings
+namespace OrgaSys.Server.Repository.Mappings.Sistema
 {
     [DefaultMapping]
-    public class EmpresaMap : ClassMap<Empresa>
+    public class UsuarioMap : ClassMap<Usuario>
     {
-        public EmpresaMap()
+        public UsuarioMap()
         {
             Id(x => x.Id)
                 .GeneratedBy.Identity();
-            Map(x => x.TipoPessoa)
-                .Length(20)
-                .Not.Nullable()
-                .CustomType<EnumStringType<TipoPessoa>>();
-            Map(x => x.NaturezaJuridica)
-                .Length(50)
-                .Nullable()
-                .CustomType<EnumStringType<NaturezaJuridica>>();
-            Map(x => x.RazaoSocial)
+            Map(x => x.Nome)
                 .Length(255)
                 .Not.Nullable();
-            Map(x => x.NomeFantasia)
-                .Length(255)
+            Map(x => x.Apelido)
+                .Length(50)
                 .Not.Nullable();
             Map(x => x.Documento)
                 .Length(50)
                 .Not.Nullable();
-            Map(x => x.InscricaoEstadual)
-                .Length(50)
+            Map(x => x.Funcao)
+                .Length(70)
                 .Nullable();
-            Map(x => x.DataFundacao)
-                .Nullable();
-            Map(x => x.EmailEmpresa)
+            Map(x => x.Email)
                 .Length(150)
-                .Nullable();
+                .Not.Nullable();
+            HasManyToMany(x => x.Grupos)
+                .Table("UsuarioGrupo")
+                .Fetch.Select()
+                .LazyLoad();
             Map(x => x.Telefone)
                 .Length(20)
                 .Nullable();
@@ -65,20 +59,37 @@ namespace OrgaSys.Server.Repository.Mappings
             Map(x => x.Observacao)
                 .CustomSqlType("VARCHAR(MAX)")
                 .Nullable();
-            Map(x => x.TenantName)
+            References(x => x.Empresa)
+                .Column("EmpresaId")
+                .LazyLoad();
+            Map(x => x.DataCadastro)
+                .Default("GETDATE()")
+                .Not.Insert()
+                .Not.Update();
+            Map(x => x.DataNascimento)
+                .Not.Nullable()
+                .CustomSqlType("DATE");
+            Map(x => x.Senha)
                 .CustomSqlType("VARCHAR(MAX)")
-                .Nullable();
+                .Not.Nullable();
+            Map(x => x.SaltSenha)
+                .CustomSqlType("VARCHAR(MAX)")
+                .Not.Nullable();
             Map(x => x.IsDeletado)
                 .Not.Nullable()
                 .Default("0");
             Map(x => x.IsAtivo)
                 .Not.Nullable()
                 .Default("1");
-            Map(x => x.DataCadastro)
-                .Default("GETDATE()")
-                .Not.Insert()
-                .Not.Update();
+            Map(x => x.Status)
+                .CustomType<EnumStringType<StatusUsuario>>()
+                .Not.Nullable()
+                .Default("Ativo");
+            Map(x => x.IsSolicitarNovaSenha)
+                .Not.Nullable()
+                .Default("0");
             Version(x => x.Versao);
+            Where($"{nameof(Usuario.IsDeletado)} = 0");
         }
     }
 }

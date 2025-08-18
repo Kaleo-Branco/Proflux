@@ -1,10 +1,11 @@
 ﻿using Microsoft.Extensions.Configuration;
-using OrgaSys.Server.Core.Infra;
-using OrgaSys.Server.Repository.Repositories.Sistema;
-using OrgaSys.Server.Service.Services.Sistema;
+using OrgaSys.Server.Core.Domain.ValueObject;
 using OrgaSys.Server.Core.Entidade.Sistema;
 using OrgaSys.Server.Core.Infra;
+using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Core.Model.Authorization;
+using OrgaSys.Server.Repository.Repositories.Sistema;
+using OrgaSys.Server.Service.Services.Sistema;
 
 namespace OrgaSys.Server.Service.Sistema
 {
@@ -116,6 +117,14 @@ namespace OrgaSys.Server.Service.Sistema
             }
 
             _usuarioRepository.Salvar(usuario);
+        }
+
+        public IList<Usuario> ObterTodosPorGrupoId(int grupoId)
+        {
+            if (grupoId == 0)
+                throw new ArgumentException(KeyMessages.Utils.IdNãoInformado);
+
+            return _usuarioRepository.ObterTodosPorGrupoId(grupoId);
         }
     }
 }

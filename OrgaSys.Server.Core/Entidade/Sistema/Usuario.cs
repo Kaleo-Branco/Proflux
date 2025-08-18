@@ -1,4 +1,5 @@
-﻿using OrgaSys.Server.Core.Entidade.Sistema;
+﻿using OrgaSys.Server.Core.Domain.ValueObject;
+using OrgaSys.Server.Core.Entidade.Sistema;
 using OrgaSys.Server.Core.Entidade.Utility;
 using OrgaSys.Server.Core.Infra;
 
@@ -11,6 +12,8 @@ namespace OrgaSys.Server.Core.Entidade.Sistema
         public virtual string Documento { get; set; }
         public virtual string Funcao { get; set; }
         public virtual string Email { get; set; }
+        public virtual IList<Grupo> Grupos { get; set; }
+        public virtual DateTime DataNascimento { get; set; }
         public virtual string Telefone { get; set; }
         public virtual string Celular { get; set; }
         public virtual string Endereco { get; set; }
@@ -28,6 +31,7 @@ namespace OrgaSys.Server.Core.Entidade.Sistema
         public virtual int Versao { get; set; }
         public virtual bool IsAtivo { get; set; }
         public virtual bool IsSolicitarNovaSenha { get; set; }
+        public virtual StatusUsuario Status { get; set; }
 
         public virtual void ValidarDados()
         {

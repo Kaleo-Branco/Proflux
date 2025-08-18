@@ -1,4 +1,5 @@
-﻿using OrgaSys.Server.Core.Entidade.Sistema;
+﻿using OrgaSys.Server.Core.Domain.ValueObject;
+using OrgaSys.Server.Core.Entidade.Sistema;
 using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Repository.Repositories.Infra;
 using static NHibernate.Engine.Query.CallableParser;
@@ -62,6 +63,28 @@ namespace OrgaSys.Server.Repository.Repositories.Sistema
                 catch (Exception ex)
                 {
                     throw new Exception("Erro ao obter usuário", ex);
+                }
+            }
+        }
+
+        public IList<Usuario> ObterTodosPorGrupoId(int grupoId)
+        {
+            using (var session = SessionFactoryContainer.Current.GetByName("default").OpenSession())
+            {
+                try
+                {
+                    Grupo grupoAlias = null;
+
+                    var query = session.QueryOver<Usuario>()
+                        .JoinAlias(x => x.Grupos, () => grupoAlias)
+                        .Where(() => grupoAlias.Id == grupoId);
+
+                    return query.List<Usuario>();
+
+                }
+                catch (Exception ex)
+                {
+                    throw new Exception(KeyMessages.Usuario.ErroObterUsuario);
                 }
             }
         }

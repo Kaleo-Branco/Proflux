@@ -8,6 +8,7 @@ namespace OrgaSys.Server.Controllers
     public class BaseApiController : ControllerBase
     {
         protected readonly CurrentContext CurrentContext;
+        protected readonly IAutoMapperToMapperMethods Mapper;
 
         public BaseApiController(ICurrentContextProvider contextProvider)
         {
