@@ -57,13 +57,13 @@ namespace OrgaSys.Server.Service.Services.Sistema
             if (novoCadastroRequestModel.Empresa != null)
             {
                 // Mapear dados do modelo para a entidade Empresa
-                empresa.TipoPessoa = novoCadastroRequestModel.Empresa.TipoPessoa;
-                empresa.NaturezaJuridica = novoCadastroRequestModel.Empresa.NaturezaJuridica;
+                empresa.TipoPessoa = Enum.TryParse<TipoPessoa>(novoCadastroRequestModel.Empresa.TipoPessoa, out var tipoPessoa) ? tipoPessoa : TipoPessoa.Fisica;
+                empresa.NaturezaJuridica = Enum.TryParse<NaturezaJuridica>(novoCadastroRequestModel.Empresa.NaturezaJuridica, out var naturezaJuridica) ? naturezaJuridica : NaturezaJuridica.MEI;
                 empresa.RazaoSocial = novoCadastroRequestModel.Empresa.RazaoSocial;
                 empresa.NomeFantasia = novoCadastroRequestModel.Empresa.NomeFantasia ?? novoCadastroRequestModel.Empresa.RazaoSocial;
                 empresa.Documento = novoCadastroRequestModel.Empresa.Documento;
                 empresa.EmailEmpresa = novoCadastroRequestModel.Empresa.EmailEmpresa;
-                empresa.DataFundacao = novoCadastroRequestModel.Empresa.DataFundacao;
+                empresa.DataFundacao = DateTime.TryParse(novoCadastroRequestModel.Empresa.DataFundacao, out var dataFundacao) ? dataFundacao : DateTime.MinValue;
                 empresa.Telefone = novoCadastroRequestModel.Empresa.Telefone ?? string.Empty;
                 empresa.Celular = novoCadastroRequestModel.Empresa.Celular ?? string.Empty;
                 empresa.Endereco = novoCadastroRequestModel.Empresa.Endereco ?? string.Empty;

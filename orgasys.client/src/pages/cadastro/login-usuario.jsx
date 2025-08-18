@@ -1,10 +1,8 @@
 import Cookies from 'js-cookie';
 import authService from '../../service/cadastro/authService';
 import { useForm } from 'react-hook-form';
-import { ToastContainer, toast } from 'react-toastify';
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import 'react-toastify/dist/ReactToastify.css';
 import { Loader2Icon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,35 +21,37 @@ import {
     FormControl,
     FormMessage
 } from '@/components/ui/form';
+import { useToast } from '@/context/ToastContext';
 
 function LoginUsuario() {
     const navigate = useNavigate();
     const [isLoading, setIsLoading] = useState(false);
+    const { showToast } = useToast();
 
     const form = useForm({
         defaultValues: {
             email: '',
-            senha: ''
+            password: ''
         }
     });
 
     const onSubmit = async (data) => {
         setIsLoading(true);
 
-        await authService.login(data.email, data.senha)
+        await authService.login(data)
                 .then(response => {
                     Cookies.set('token', response.token, { expires: 1 / 24, secure: true, sameSite: 'strict' });
                     Cookies.set('refreshToken', response.refreshToken, { expires: 7, secure: true, sameSite: 'strict' });
-                    toast.success("Login realizado com sucesso!");
+                    showToast('success', 'Login realizado com sucesso!');
                     navigate('/pagina-principal');
                 })
                 .catch(error => {
                     if (error.response && error.response.data && error.response.data.message) {
-                        toast.error(error.response.data.message);
+                        showToast('error', error.response.data.message);
                     } else {
-                        toast.error("Erro ao conectar com o servidor.");
+                        showToast('error', 'Erro ao conectar com o servidor.');
                     }
-                    toast.error("Erro ao efetuar o login.");
+                    showToast('error', 'Erro ao efetuar o login.');
                 })
                 .finally(() => {
                     setIsLoading(false);
@@ -60,7 +60,6 @@ function LoginUsuario() {
 
     return (
         <div className="min-h-screen flex items-center justify-center bg-gray-100">
-            <ToastContainer />
             <Card className="w-full max-w-sm">
                 <Form {...form}>
                     <form onSubmit={form.handleSubmit(onSubmit)}>
@@ -82,7 +81,7 @@ function LoginUsuario() {
                                 />
                                 <FormField
                                     control={form.control}
-                                    name="senha"
+                                    name="password"
                                     rules={{ required: 'Senha é obrigatória' }}
                                     render={({ field }) => (
                                         <FormItem>
