@@ -1,0 +1,36 @@
+﻿namespace OrgaSys.Server.Core.Infra
+{
+    public static class KeyMessages
+    {
+        #region Utils
+        public static class Utils
+        {
+            public const string IdNãoInformado = "É obrigatório informar o ID.";
+        }
+
+        #endregion
+
+        #region Usuario
+
+        public static class  Usuario
+        {
+            public const string ErroObterUsuario = "Erro ao obter o usuário.";
+        }
+
+        #endregion
+
+        #region Grupo
+        public static class Grupo
+        {
+            public const string GrupoNaoEncontrado = "Grupo não encontrado.";
+            public const string GrupoInativo = "Grupo inativo.";
+            public const string GrupoObrigatorioInformar = "É obrigatório informar o grupo.";
+            public const string GrupoSemNomeInformado = "É obrigatório informar o nome do grupo.";
+            public const string GrupoErroAoCriar = "Erro ao criar o grupo.";
+            public const string GrupoErroAoObterGrupo = "Erro ao obter o grupo.";
+            public const string GrupoErroAoAtualizar = "Erro ao atualizar o grupo.";
+        }
+
+        #endregion
+    }
+}

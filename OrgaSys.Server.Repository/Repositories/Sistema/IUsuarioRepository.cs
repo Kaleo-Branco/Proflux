@@ -1,5 +1,6 @@
 ﻿using OrgaSys.Server.Repository.Repositories.Infra;
 using OrgaSys.Server.Core.Entidade.Sistema;
+using OrgaSys.Server.Core.Domain.ValueObject;
 
 namespace OrgaSys.Server.Repository.Repositories.Sistema
 {
@@ -8,5 +9,6 @@ namespace OrgaSys.Server.Repository.Repositories.Sistema
         Usuario ValidaUsuarioEmailSenha(string email, string password);
         void Salvar(Usuario usuario);
         Usuario GetUsuarioByEmail(string email);
+        IList<Usuario> ObterTodosPorGrupoId(int grupoId);
     }
 }
