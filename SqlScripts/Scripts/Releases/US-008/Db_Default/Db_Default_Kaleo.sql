@@ -1,3 +1,5 @@
+USE [OrgaSys]
+GO
 -- Tabela Permissao
 CREATE TABLE Permissao (
     Id INT IDENTITY(1,1) PRIMARY KEY,
@@ -43,3 +45,34 @@ GO
 
 -- Adicionar coluna Status na tabela Usuario
 ALTER TABLE Usuario ADD [Status] VARCHAR(50) NULL
+GO
+
+-- ====================================================
+-- Adicionando tabela de vinculo entre Usuario e Grupo
+-- ====================================================
+
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+CREATE TABLE [dbo].[UsuarioGrupo](
+	[UsuarioId] [int] NOT NULL,
+	[GrupoId] [int] NOT NULL
+) ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[UsuarioGrupo]  WITH CHECK ADD  CONSTRAINT [FKF76CEC097110A019] FOREIGN KEY([UsuarioId])
+REFERENCES [dbo].[Usuario] ([Id])
+GO
+
+ALTER TABLE [dbo].[UsuarioGrupo] CHECK CONSTRAINT [FKF76CEC097110A019]
+GO
+
+ALTER TABLE [dbo].[UsuarioGrupo]  WITH CHECK ADD  CONSTRAINT [FKF76CEC09F745F807] FOREIGN KEY([GrupoId])
+REFERENCES [dbo].[Grupo] ([Id])
+GO
+
+ALTER TABLE [dbo].[UsuarioGrupo] CHECK CONSTRAINT [FKF76CEC09F745F807]
+GO
