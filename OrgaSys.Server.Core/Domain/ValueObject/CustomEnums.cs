@@ -96,6 +96,7 @@ namespace OrgaSys.Server.Core.Domain.ValueObject
         Relatorio,
         Outros,
         Crud,
+        Campo
     }
 
     public enum StatusUsuario
