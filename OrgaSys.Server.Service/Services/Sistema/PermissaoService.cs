@@ -27,5 +27,16 @@ namespace OrgaSys.Server.Service.Services.Sistema
 
             return permissoes;
         }
+
+        public IList<Permissao> BuscaPermissaoDistinctPorUsuario(Usuario usuario, int idEmpresa)
+        {
+            var permissoes = _permissaoRepositorio.BuscaPermissaoDistinctPorUsuario(
+                usuario.Id,
+                idEmpresa,
+                usuario.IsAdmin
+            );
+
+            return permissoes;
+        }
     }
 }

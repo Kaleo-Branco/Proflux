@@ -53,3 +53,9 @@ SELECT E.Id as EmpresaId, G.Id as GrupoId, P.Id as PermissaoId
    and P.IsApenasAdmin = 0
 ORDER BY E.Id, G.Id, P.Codigo
 GO
+
+-- ===================================================
+-- Adicionando campo IsAdmin para permissões de Admin
+-- ===================================================
+ALTER TABLE Usuario ADD IsAdmin BIT DEFAULT(0)
+GO
