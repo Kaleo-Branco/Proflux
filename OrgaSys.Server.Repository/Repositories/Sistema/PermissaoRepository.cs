@@ -39,5 +39,46 @@ namespace OrgaSys.Server.Repository.Repositories.Sistema
                 }
             }
         }
+
+        public IList<Permissao> BuscaPermissaoDistinctPorUsuario(int usuarioId, int empresaId, bool isAdmin)
+        {
+            using (var session = SessionFactoryContainer.Current.GetByName("default").OpenSession())
+            {
+                try
+                {
+                    // 1) Obter os IDs dos grupos do usuário
+                    var grupoIds = session.Query<Usuario>()
+                                          .Where(u => u.Id == usuarioId)
+                                          .SelectMany(u => u.Grupos.Select(g => g.Id))
+                                          .Distinct()
+                                          .ToList();
+
+                    if (grupoIds.Count == 0)
+                        return new List<Permissao>();
+
+                    // 2) Buscar permissões via PermissaoGrupo filtrando por empresa e grupos do usuário
+                    var permissoesQuery = session.Query<PermissaoGrupo>()
+                                                 .Where(pg => pg.Empresa.Id == empresaId && grupoIds.Contains(pg.Grupo.Id))
+                                                 .Select(pg => pg.Permissao);
+
+                    if (!isAdmin)
+                        permissoesQuery = permissoesQuery.Where(p => !p.IsApenasAdmin);
+
+                    // 3) Distinct por Id e ordenar
+                    var permissoes = permissoesQuery
+                        .ToList()
+                        .GroupBy(p => p.Id)
+                        .Select(g => g.First())
+                        .OrderBy(p => p.Ordem)
+                        .ToList();
+
+                    return permissoes;
+                }
+                catch (Exception ex)
+                {
+                    throw new Exception("Erro ao buscar permissões do menu (distinct por usuário)", ex);
+                }
+            }
+        }
     }
 }

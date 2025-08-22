@@ -15,15 +15,17 @@ namespace OrgaSys.Server.Controllers.SimpleAuthorization
         private readonly IUsuarioService _usuarioService;
         private readonly IConfiguration _configuration;
         private readonly IAuthService _authService;
+        private readonly IPermissaoService _permissaoService;
 
         private static ConcurrentDictionary<string, (int UsuarioId, string NomeUsuario, string Email, int EmpresaId, string TenantName, DateTime Expiry)> _refreshTokens = new();
         private static readonly int RefreshTokenExpiryDays = 7;
 
-        public AuthController(IUsuarioService usuarioService, IConfiguration configuration, ICurrentContextProvider contextProvider, IAuthService authService) : base(contextProvider)
+        public AuthController(IUsuarioService usuarioService, IConfiguration configuration, ICurrentContextProvider contextProvider, IAuthService authService, IPermissaoService permissaoService) : base(contextProvider)
         {
             _usuarioService = usuarioService;
             _configuration = configuration;
             _authService = authService;
+            _permissaoService = permissaoService;
         }
 
         [HttpPost("login")]
@@ -45,7 +47,24 @@ namespace OrgaSys.Server.Controllers.SimpleAuthorization
             }
 
             var jwtGenerator = new GenerateJwtToken();
-            var token = jwtGenerator.GenerateJwtTokenMethod(loginModel.Usuario.Id, loginModel.Usuario.Nome, loginModel.Usuario.Email, loginModel.Empresa.Id, loginModel.TenantName, _configuration);
+
+            var roles = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "USER" };
+            if (loginModel.Usuario.IsAdmin) roles.Add("ADMIN");
+
+            var permissoesUsuario = _permissaoService.BuscaPermissaoDistinctPorUsuario(loginModel.Usuario, loginModel.Empresa.Id);
+            foreach (var permissao in permissoesUsuario)
+                if (!string.IsNullOrWhiteSpace(permissao.Codigo))
+                    roles.Add(permissao.Codigo);
+
+            var token = jwtGenerator.GenerateJwtTokenMethod(
+                loginModel.Usuario.Id,
+                loginModel.Usuario.Nome,
+                loginModel.Usuario.Email,
+                loginModel.Empresa.Id,
+                loginModel.TenantName,
+                roles,
+                _configuration
+            );
 
             var refreshToken = Guid.NewGuid().ToString();
             var expiry = DateTime.UtcNow.AddDays(RefreshTokenExpiryDays);
@@ -74,8 +93,27 @@ namespace OrgaSys.Server.Controllers.SimpleAuthorization
                 return Unauthorized(new { message = "Refresh token expirado" });
             }
 
+            // Recalcula roles no refresh
+            var usuario = _usuarioService.GetById(info.UsuarioId);
+
+            var roles = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "User" };
+            if (usuario.IsAdmin) roles.Add("Admin");
+
+            var permissoesUsuario = _permissaoService.BuscaPermissaoDistinctPorUsuario(usuario, usuario.Empresa.Id);
+            foreach (var permissao in permissoesUsuario)
+                if (!string.IsNullOrWhiteSpace(permissao.Codigo))
+                    roles.Add(permissao.Codigo);
+
             var jwtGenerator = new GenerateJwtToken();
-            var token = jwtGenerator.GenerateJwtTokenMethod(info.UsuarioId, info.NomeUsuario, info.Email, info.EmpresaId, info.TenantName, _configuration);
+            var token = jwtGenerator.GenerateJwtTokenMethod(
+                info.UsuarioId,
+                info.NomeUsuario,
+                info.Email,
+                info.EmpresaId,
+                info.TenantName,
+                roles,
+                _configuration
+            );
 
             return Ok(new { token, refreshToken = request.RefreshToken });
         }

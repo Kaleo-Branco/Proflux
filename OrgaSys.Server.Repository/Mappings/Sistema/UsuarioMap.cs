@@ -85,6 +85,8 @@ namespace OrgaSys.Server.Repository.Mappings.Sistema
                 .CustomType<EnumStringType<StatusUsuario>>()
                 .Not.Nullable()
                 .Default("Ativo");
+            Map(x => x.IsAdmin)
+                .ReadOnly();
             Map(x => x.IsSolicitarNovaSenha)
                 .Not.Nullable()
                 .Default("0");
