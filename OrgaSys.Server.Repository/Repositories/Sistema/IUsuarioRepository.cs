@@ -1,6 +1,6 @@
 ﻿using OrgaSys.Server.Repository.Repositories.Infra;
 using OrgaSys.Server.Core.Entidade.Sistema;
-using OrgaSys.Server.Core.Domain.ValueObject;
+using NHibernate.Criterion;
 
 namespace OrgaSys.Server.Repository.Repositories.Sistema
 {
@@ -10,5 +10,6 @@ namespace OrgaSys.Server.Repository.Repositories.Sistema
         void Salvar(Usuario usuario);
         Usuario GetUsuarioByEmail(string email);
         IList<Usuario> ObterTodosPorGrupoId(int grupoId);
+        DetachedCriteria VerificaUsuarioPermissao(Usuario usuario, int idEmpresa);
     }
 }

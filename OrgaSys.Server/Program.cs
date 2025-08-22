@@ -1,6 +1,5 @@
 using AutoMapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Infra;
@@ -8,6 +7,7 @@ using OrgaSys.Server.Repository.Repositories.Sistema;
 using OrgaSys.Server.Service.Sistema;
 using System.Reflection;
 using System.Text;
+using System.Security.Claims;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -65,6 +65,7 @@ builder.Services.AddAuthentication(options =>
 {
     var key = builder.Configuration["Jwt:Key"];
     var issuer = builder.Configuration["Jwt:Issuer"];
+    var audience = builder.Configuration["Jwt:Audience"];
 
     options.TokenValidationParameters = new TokenValidationParameters
     {
@@ -73,9 +74,14 @@ builder.Services.AddAuthentication(options =>
         ValidateLifetime = true,
         ValidateIssuerSigningKey = true,
         ValidIssuer = issuer,
-        ValidAudience = issuer,
-        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key))
+        ValidAudience = audience,
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key)),
+        RoleClaimType = ClaimTypes.Role,
+        NameClaimType = ClaimTypes.Name,
+        ClockSkew = TimeSpan.Zero
     };
+
+    options.SaveToken = true;
 });
 
 builder.Services.AddAuthorization();

@@ -1,8 +1,7 @@
-﻿using OrgaSys.Server.Core.Domain.ValueObject;
+﻿using NHibernate.Criterion;
 using OrgaSys.Server.Core.Entidade.Sistema;
 using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Repository.Repositories.Infra;
-using static NHibernate.Engine.Query.CallableParser;
 
 namespace OrgaSys.Server.Repository.Repositories.Sistema
 {
@@ -85,6 +84,37 @@ namespace OrgaSys.Server.Repository.Repositories.Sistema
                 catch (Exception ex)
                 {
                     throw new Exception(KeyMessages.Usuario.ErroObterUsuario);
+                }
+            }
+        }
+
+        public DetachedCriteria VerificaUsuarioPermissao(Usuario usuario, int idEmpresa)
+        {
+            Permissao permissaoAlias = null;
+            Grupo grupoAlias = null;
+            PermissaoGrupo permissaoGrupoAlias = null;
+
+            using (var session = SessionFactoryContainer.Current.GetByName("default").OpenSession())
+            {
+                try
+                {
+                    // Subquery: verifica se o usuário tem permissão via grupo
+                    var permissaoGrupoSubquery = QueryOver.Of<Usuario>()
+                    .JoinAlias(x => x.Grupos, () => grupoAlias)
+                    .JoinAlias(() => grupoAlias.Permissoes, () => permissaoGrupoAlias)
+                    .Where(() => permissaoGrupoAlias.Permissao.Id == permissaoAlias.Id)
+                    .And(u => u.Id == usuario.Id)
+                    .And(u => permissaoGrupoAlias.Empresa.Id == idEmpresa)
+                    .SelectList(list => 
+                        list.Select(Projections.Property(() => permissaoGrupoAlias.Permissao.Id))
+                    )
+                    .DetachedCriteria;
+
+                    return permissaoGrupoSubquery;
+                }
+                catch (Exception ex)
+                {
+                    throw new Exception("Erro ao verificar permissão do usuário", ex);
                 }
             }
         }
