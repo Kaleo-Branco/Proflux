@@ -1,12 +1,12 @@
-import React from 'react';
+ï»¿import React from 'react';
 import { createBrowserRouter } from 'react-router-dom';
+import ProtectedRoute from './ProtectedRoute';
 
-//importação das paginas
+import SidebarLayout from '../components/layout/sidebar-layout';
+
 import LoginUsuario from '../pages/cadastro/login-usuario';
 import CadastroEmpresa from '../pages/cadastro/cadastro-empresa';
 import PaginaPrincipal from '../pages/pagina-principal';
-
-import ProtectedRoute from './ProtectedRoute';
 
 const router = createBrowserRouter([
     {
@@ -21,8 +21,13 @@ const router = createBrowserRouter([
         element: <ProtectedRoute />,
         children: [
             {
-                path: '/pagina-principal',
-                Component: PaginaPrincipal,
+                element: <SidebarLayout />,
+                children: [
+                    {
+                        path: '/pagina-principal',
+                        Component: PaginaPrincipal,
+                    }
+                ]
             },
         ]
     }

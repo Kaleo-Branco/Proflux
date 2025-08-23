@@ -22,6 +22,12 @@ namespace OrgaSys.Server.Repository.Mappings.Sistema
             Map(x => x.Descricao)
                 .Length(200)
                 .Not.Nullable();
+            Map(x => x.ViewUrl)
+                .Length(200)
+                .Nullable();
+            Map(x => x.Icone)
+                .Length(200)
+                .Nullable();
             Map(x => x.TipoPermissao)
                 .CustomType<EnumStringType<TipoPermissao>>();
             References(x => x.Empresa)

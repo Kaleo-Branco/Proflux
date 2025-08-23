@@ -9,8 +9,7 @@ namespace OrgaSys.Server.Core.Model.Sistema
         public int Id { get; set; }
         public string Codigo { get; set; }
         public string Descricao { get; set; }
-        //public string ViewUrl { get; set; }
-        //public string ViewUrlPai { get; set; }
+        public string ViewUrl { get; set; }
         public string Icone { get; set; }
         public bool IsMenuRelatorio { get; set; }
         public int Ordem { get; set; }
@@ -27,11 +26,8 @@ namespace OrgaSys.Server.Core.Model.Sistema
             Id = permissao.Id;
             Codigo = permissao.Codigo;
             Descricao = permissao.Descricao;
-            //ViewUrl = permissao.ViewUrl;
-            //ViewUrlPai = permissao.PaiPermissao == null
-            //    ? string.Empty
-            //    : permissoes.FirstOrDefault(x => x.Id == permissao.PaiPermissao.Id)?.ViewUrl ?? string.Empty;
-            //Icone = permissao.Icone;
+            ViewUrl = permissao.ViewUrl;
+            Icone = permissao.Icone;
             Ordem = permissao.Ordem;
             IsMenuRelatorio = permissao.TipoPermissao == TipoPermissao.Relatorio;
             FilhosPermissao = permissoes

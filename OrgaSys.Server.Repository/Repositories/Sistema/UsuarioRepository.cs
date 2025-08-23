@@ -1,4 +1,5 @@
-﻿using NHibernate.Criterion;
+﻿using FluentNHibernate.Data;
+using NHibernate.Criterion;
 using OrgaSys.Server.Core.Entidade.Sistema;
 using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Repository.Repositories.Infra;
@@ -115,6 +116,23 @@ namespace OrgaSys.Server.Repository.Repositories.Sistema
                 catch (Exception ex)
                 {
                     throw new Exception("Erro ao verificar permissão do usuário", ex);
+                }
+            }
+        }
+
+        public Usuario GetById(int id, bool isProxy = true)
+        {
+            using (var session = SessionFactoryContainer.Current.GetByName("default").OpenSession())
+            {
+                try
+                {
+                    return isProxy
+                        ? session.Load<Usuario>(id)
+                        : session.Get<Usuario>(id);
+                }
+                catch (Exception ex)
+                {
+                    throw new Exception("Erro ao obter usuário por ID", ex);
                 }
             }
         }
