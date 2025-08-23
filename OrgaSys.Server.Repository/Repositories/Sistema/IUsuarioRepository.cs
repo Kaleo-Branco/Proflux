@@ -9,6 +9,7 @@ namespace OrgaSys.Server.Repository.Repositories.Sistema
         Usuario ValidaUsuarioEmailSenha(string email, string password);
         void Salvar(Usuario usuario);
         Usuario GetUsuarioByEmail(string email);
+        Usuario GetById(int id, bool isProxy = true); 
         IList<Usuario> ObterTodosPorGrupoId(int grupoId);
         DetachedCriteria VerificaUsuarioPermissao(Usuario usuario, int idEmpresa);
     }

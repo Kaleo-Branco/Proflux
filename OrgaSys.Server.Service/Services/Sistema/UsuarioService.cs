@@ -1,7 +1,5 @@
 ﻿using Microsoft.Extensions.Configuration;
-using OrgaSys.Server.Core.Domain.ValueObject;
 using OrgaSys.Server.Core.Entidade.Sistema;
-using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Core.Model.Authorization;
 using OrgaSys.Server.Repository.Repositories.Sistema;
@@ -25,7 +23,7 @@ namespace OrgaSys.Server.Service.Sistema
 
         public Usuario GetById(int usuarioId)
         {
-            return _usuarioRepository.ObterPorId(usuarioId);
+            return _usuarioRepository.GetById(usuarioId);
         }
 
         public LoginModel Login(string email, string password)
