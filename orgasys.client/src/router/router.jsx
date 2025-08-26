@@ -7,6 +7,7 @@ import SidebarLayout from '../components/layout/sidebar-layout';
 import LoginUsuario from '../pages/cadastro/login-usuario';
 import CadastroEmpresa from '../pages/cadastro/cadastro-empresa';
 import PaginaPrincipal from '../pages/pagina-principal';
+import DadosEmpresa from '../pages/empresa/dados-empresa';
 
 const router = createBrowserRouter([
     {
@@ -24,8 +25,12 @@ const router = createBrowserRouter([
                 element: <SidebarLayout />,
                 children: [
                     {
-                        path: '/pagina-principal',
+                        path: '/home',
                         Component: PaginaPrincipal,
+                    },
+                    {
+                        path: '/empresa',
+                        Component: DadosEmpresa,
                     }
                 ]
             },

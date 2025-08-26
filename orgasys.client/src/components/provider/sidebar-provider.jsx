@@ -1,6 +1,8 @@
 ﻿//import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import React from 'react';
 import { useState, useEffect, createElement } from 'react';
+import { NavUser } from "@/components/layout/nav-user";
+import userService from '@/service/infra/userService';
 import {
 	Sidebar,
 	SidebarHeader,
@@ -58,6 +60,8 @@ export default function SidebarComponent() {
 		menuService.getMenuConfig().then(setMenuItems);
 	}, []);
 
+	const user = userService.getUserForNav();
+
 	return (
 		<Sidebar className="bg-[#3b5d50] text-white w-64 min-h-screen flex flex-col">
 			<SidebarHeader className="flex items-center h-16 px-6 font-bold text-lg tracking-tight border-b border-white/10">
@@ -110,6 +114,9 @@ export default function SidebarComponent() {
                     </Collapsible>
 				</SidebarMenu>
 			</SidebarContent>
+			<SidebarFooter>
+				<NavUser user={user} />
+			</SidebarFooter>
 		</Sidebar>
 	);
 }

@@ -52,6 +52,13 @@ namespace OrgaSys.Server.Controllers.SimpleAuthorization
             if (loginModel.Usuario.IsAdmin) roles.Add("ADMIN");
 
             var permissoesUsuario = _permissaoService.BuscaPermissaoDistinctPorUsuario(loginModel.Usuario, loginModel.Empresa.Id);
+
+            var permissoes = permissoesUsuario
+                .Where(p => !string.IsNullOrWhiteSpace(p.Codigo))
+                .Select(p => p.Codigo)
+                .Distinct()
+                .ToList();
+
             foreach (var permissao in permissoesUsuario)
                 if (!string.IsNullOrWhiteSpace(permissao.Codigo))
                     roles.Add(permissao.Codigo);
@@ -78,7 +85,16 @@ namespace OrgaSys.Server.Controllers.SimpleAuthorization
                 expiry
             );
 
-            return Ok(new { token, refreshToken });
+            var usuario = new
+            {
+                id = loginModel.Usuario.Id,
+                nome = loginModel.Usuario.Nome,
+                email = loginModel.Usuario.Email,
+                empresaId = loginModel.Empresa.Id,
+                apelido = loginModel.Usuario.Apelido
+            };
+
+            return Ok(new { token, refreshToken, permissoes, usuario });
         }
 
         [HttpPost("refresh")]
@@ -130,6 +146,16 @@ namespace OrgaSys.Server.Controllers.SimpleAuthorization
             _authService.NovoAcessoSistema(novoCadastroRequestModel);
 
             return OkSuccess();
+        }
+
+        [HttpPost("logout")]
+        public IActionResult Logout([FromBody] RefreshRequest request)
+        {
+            if (string.IsNullOrEmpty(request.RefreshToken))
+                return BadRequest(new { message = "Refresh token não informado" });
+
+            _refreshTokens.TryRemove(request.RefreshToken, out _);
+            return Ok(new { success = true });
         }
     }
 

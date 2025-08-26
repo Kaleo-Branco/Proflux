@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using OrgaSys.Server.Core.Entidade.Sistema;
 using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Core.Model.Sistema;
@@ -10,6 +11,7 @@ namespace OrgaSys.Server.Controllers.Sistema
 {
     [ApiController]
     [Route("api/grupo")]
+    [Authorize]
     public class GrupoController : BaseApiController
     {
         private readonly IGrupoService _grupoService;
