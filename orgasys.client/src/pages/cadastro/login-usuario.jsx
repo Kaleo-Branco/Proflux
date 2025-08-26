@@ -1,4 +1,4 @@
-import Cookies from 'js-cookie';
+ï»¿import Cookies from 'js-cookie';
 import authService from '../../service/cadastro/authService';
 import { useForm } from 'react-hook-form';
 import { useState } from 'react';
@@ -43,7 +43,7 @@ function LoginUsuario() {
                     Cookies.set('token', response.token, { expires: 1 / 24, secure: true, sameSite: 'strict' });
                     Cookies.set('refreshToken', response.refreshToken, { expires: 7, secure: true, sameSite: 'strict' });
                     showToast('success', 'Login realizado com sucesso!');
-                    navigate('/pagina-principal');
+                    navigate('/home');
                 })
                 .catch(error => {
                     if (error.response && error.response.data && error.response.data.message) {
@@ -68,7 +68,7 @@ function LoginUsuario() {
                                 <FormField
                                     control={form.control}
                                     name="email"
-                                    rules={{ required: 'Email é obrigatório' }}
+                                    rules={{ required: 'Email Ã© obrigatÃ³rio' }}
                                     render={({ field }) => (
                                         <FormItem>
                                             <FormLabel>Email</FormLabel>
@@ -82,7 +82,7 @@ function LoginUsuario() {
                                 <FormField
                                     control={form.control}
                                     name="password"
-                                    rules={{ required: 'Senha é obrigatória' }}
+                                    rules={{ required: 'Senha Ã© obrigatÃ³ria' }}
                                     render={({ field }) => (
                                         <FormItem>
                                             <FormLabel>Senha</FormLabel>

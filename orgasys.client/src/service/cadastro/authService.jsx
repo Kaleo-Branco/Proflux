@@ -1,4 +1,4 @@
-import api from '@/utils/api';
+﻿import api from '@/utils/api';
 
 const API_BASE_URL = 'api/auth';
 
@@ -10,6 +10,9 @@ const authService = {
     novoCadastro: async (data) => {
         const response = await api.post(`${API_BASE_URL}/novo-acesso`, data);
         return response.data;
+    },
+    logout: async (refreshToken) => {
+        return api.post(`${API_BASE_URL}/logout`, { refreshToken });
     }
 };
 

@@ -8,6 +8,7 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 import { Checkbox } from '@/components/ui/checkbox';
 import { useEffect, useState } from 'react'
 import helperService from '@/utils/helperService';
+import { IMaskInput } from "react-imask";
 
 function UsuarioForm({ onSubmit, onBack }) {
     const [estadosBrasil, setEstadosBrasil] = useState([]);
@@ -105,7 +106,15 @@ function UsuarioForm({ onSubmit, onBack }) {
                                                     <span className="text-red-500">*</span>
                                                 </FormLabel>
                                                 <FormControl>
-                                                    <Input placeholder="XXX.XXX.XXX-XX" {...field} />
+                                                    <IMaskInput
+                                                        mask="000.000.000-00"
+                                                        value={field.value || ""}
+                                                        onAccept={(value) => field.onChange(value)}
+                                                        className="file:text-foreground placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground dark:bg-input/30 border-input flex h-9 w-full min-w-0 rounded-md border bg-transparent px-3 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive"
+                                                        placeholder="999.999.999-99"
+                                                        as={Input}
+                                                        unmask={true}
+                                                    />
                                                 </FormControl>
                                                 <FormMessage />
                                             </FormItem>
@@ -151,7 +160,15 @@ function UsuarioForm({ onSubmit, onBack }) {
                                             <FormItem className="flex-1">
                                                 <FormLabel>Telefone</FormLabel>
                                                 <FormControl>
-                                                    <Input placeholder="+55 (99) 99999-9999" {...field} />
+                                                    <IMaskInput
+                                                        mask="(00) 0000-0000"
+                                                        value={field.value || ""}
+                                                        onAccept={(value) => field.onChange(value)}
+                                                        className="file:text-foreground placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground dark:bg-input/30 border-input flex h-9 w-full min-w-0 rounded-md border bg-transparent px-3 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive"
+                                                        placeholder="(99) 9999-9999"
+                                                        as={Input}
+                                                        unmask={true}
+                                                    />
                                                 </FormControl>
                                             </FormItem>
                                         )}
@@ -163,7 +180,15 @@ function UsuarioForm({ onSubmit, onBack }) {
                                             <FormItem className="flex-1">
                                                 <FormLabel>Celular</FormLabel>
                                                 <FormControl>
-                                                    <Input placeholder="+55 (99) 99999-9999" {...field} />
+                                                    <IMaskInput
+                                                        mask="(00) 00000-0000"
+                                                        value={field.value || ""}
+                                                        onAccept={(value) => field.onChange(value)}
+                                                        className="file:text-foreground placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground dark:bg-input/30 border-input flex h-9 w-full min-w-0 rounded-md border bg-transparent px-3 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive"
+                                                        placeholder="(99) 99999-9999"
+                                                        as={Input}
+                                                        unmask={true}
+                                                    />
                                                 </FormControl>
                                             </FormItem>
                                         )}
@@ -191,7 +216,15 @@ function UsuarioForm({ onSubmit, onBack }) {
                                             <FormItem className="flex-1">
                                                 <FormLabel>CEP</FormLabel>
                                                 <FormControl>
-                                                    <Input placeholder="00000-000" {...field} />
+                                                    <IMaskInput
+                                                        mask="00000-000"
+                                                        value={field.value || ""}
+                                                        onAccept={(value) => field.onChange(value)}
+                                                        className="file:text-foreground placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground dark:bg-input/30 border-input flex h-9 w-full min-w-0 rounded-md border bg-transparent px-3 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive"
+                                                        placeholder="99999-999"
+                                                        as={Input}
+                                                        unmask={true}
+                                                    />
                                                 </FormControl>
                                             </FormItem>
                                         )}

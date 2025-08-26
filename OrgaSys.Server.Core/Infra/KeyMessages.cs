@@ -32,5 +32,15 @@
         }
 
         #endregion
+
+        #region Empresa
+
+        public static class Empresa
+        {
+            public const string EmpresaErroAoObterEmpresa = "Erro ao obter a empresa.";
+            public const string EmpresaErroAoSalvarEmpresa = "Erro ao salvar a empresa.";
+        }
+
+        #endregion
     }
 }
