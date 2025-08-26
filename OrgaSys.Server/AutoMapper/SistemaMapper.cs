@@ -25,6 +25,16 @@ namespace OrgaSys.Server.AutoMapper
                .ReverseMap()
                .ForMember(dest => dest.Empresa, scr => scr.Ignore())
                .ForMember(dest => dest.Status, scr => scr.Ignore());
+
+            CreateMap<Empresa, EmpresaModel>()
+                .ForMember(dest => dest.TipoPessoa, opt => opt.MapFrom(src => src.TipoPessoa.ToString()))
+                .ForMember(dest => dest.TipoPessoaDescription, opt => opt.MapFrom(src => src.TipoPessoa.GetDescription()))
+                .ForMember(dest => dest.NaturezaJuridica, opt => opt.MapFrom(src => src.NaturezaJuridica.ToString()))
+                .ForMember(dest => dest.NaturezaJuridicaDescription, opt => opt.MapFrom(src => src.NaturezaJuridica.HasValue ? src.NaturezaJuridica.Value.GetDescription() : string.Empty))
+                .ForMember(dest => dest.DataFundacao, opt => opt.MapFrom(src => src.DataFundacao.HasValue ? src.DataFundacao.Value.ToString("yyyy-MM-dd") : null))
+                .ReverseMap()
+                .ForMember(dest => dest.TipoPessoa, opt => opt.Ignore())
+                .ForMember(dest => dest.NaturezaJuridica, opt => opt.Ignore());
         }
     }
 }

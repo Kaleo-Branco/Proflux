@@ -16,13 +16,19 @@ api.interceptors.request.use(
 
 api.interceptors.response.use(
   (response) => {
-    const { token, refreshToken } = response.data || {};
-    if (token) {
-      Cookies.set('token', token, { expires: 1 / 24, secure: true, sameSite: 'strict' });
-    }
-    if (refreshToken) {
-      Cookies.set('refreshToken', refreshToken, { expires: 7, secure: true, sameSite: 'strict' });
-    }
+        const { token, refreshToken, permissoes, usuario } = response.data || {};
+        if (token) {
+            Cookies.set('token', token, { expires: 1 / 24, secure: true, sameSite: 'strict' });
+        }
+        if (refreshToken) {
+            Cookies.set('refreshToken', refreshToken, { expires: 7, secure: true, sameSite: 'strict' });
+        }
+        if (permissoes) {
+            localStorage.setItem('permissoes', JSON.stringify(permissoes));
+        }
+        if (usuario) {
+            localStorage.setItem('usuario', JSON.stringify(usuario));
+        }
     return response;
   },
   async (error) => {
@@ -33,23 +39,33 @@ api.interceptors.response.use(
       if (refreshToken) {
         try {
           const refreshResponse = await axios.post('/auth/refresh', { refreshToken });
-          const { token, refreshToken: newRefreshToken } = refreshResponse.data.value;
-          if (token) {
-              Cookies.set('token', token, { expires: 1 / 24, secure: true, sameSite: 'strict' });
-          }
-          if (newRefreshToken) {
-            Cookies.set('refreshToken', newRefreshToken, { expires: 7, secure: true, sameSite: 'strict' });
-          }
+            const { token, refreshToken: newRefreshToken, permissoes, usuario } = refreshResponse.data.value;
+            if (token) {
+                Cookies.set('token', token, { expires: 1 / 24, secure: true, sameSite: 'strict' });
+            }
+            if (newRefreshToken) {
+                Cookies.set('refreshToken', newRefreshToken, { expires: 7, secure: true, sameSite: 'strict' });
+            }
+            if (permissoes) {
+                localStorage.setItem('permissoes', JSON.stringify(permissoes));
+            }
+            if (usuario) {
+                localStorage.setItem('usuario', JSON.stringify(usuario));
+            }
           originalRequest.headers.Authorization = `Bearer ${token}`;
           return api(originalRequest);
         } catch (refreshError) {
           Cookies.remove('token');
           Cookies.remove('refreshToken');
+          localStorage.removeItem('permissoes');
+          localStorage.removeItem('usuario');
           window.location.href = '/login';
           return Promise.reject(refreshError);
         }
       } else {
         Cookies.remove('token');
+        localStorage.removeItem('permissoes');
+        localStorage.removeItem('usuario');
         window.location.href = '/login';
       }
     }
