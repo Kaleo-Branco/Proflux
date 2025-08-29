@@ -124,5 +124,13 @@ namespace OrgaSys.Server.Service.Sistema
 
             return _usuarioRepository.ObterTodosPorGrupoId(grupoId);
         }
+
+        public IList<Usuario> GetAllUsuarios(int empresaId)
+        {
+            if (empresaId <= 0)
+                throw new ArgumentException(KeyMessages.Utils.IdNãoInformado);
+
+            return _usuarioRepository.GetAllUsuarios(empresaId);
+        }
     }
 }

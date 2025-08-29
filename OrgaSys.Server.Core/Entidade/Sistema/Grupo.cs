@@ -18,5 +18,6 @@ namespace OrgaSys.Server.Core.Entidade.Sistema
             get { return Nome == KeySistema.KeyUtils.GrupoAdministrador && IsGrupoSistema; }
         }
         public virtual TipoUsuario TipoGrupo { get; set; }
+        public virtual int? UsuarioResponsavelId { get; set; }
     }
 }

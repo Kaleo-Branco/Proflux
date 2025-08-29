@@ -1,0 +1,274 @@
+﻿"use client"
+
+import React, { useEffect, useState } from 'react';
+import { flexRender, getCoreRowModel, getFilteredRowModel, getPaginationRowModel, getSortedRowModel, useReactTable } from "@tanstack/react-table";
+import { ArrowUpDown, ChevronDown, MoreHorizontal } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Trash, ShieldCheck, ShieldMinus, Pencil } from 'lucide-react';
+import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
+import grupoService from '@/service/cadastro/grupoService';
+import { useToast } from '@/context/ToastContext';
+import { AdicionarGrupoSheet } from '@/pages/empresa/components/adicionar-grupo-sheet';
+import { GrupoFormModal } from '@/pages/empresa/components/form-dados-grupo';
+
+export function DataTableGrupo() {
+    const [data, setData] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const { showToast } = useToast();
+    const [grupoIdParaEditar, setGrupoIdParaEditar] = useState(null);
+    const [abrirModalGrupo, setAbrirModalGrupo] = useState(false);
+
+    useEffect(() => {
+        async function fetchGrupo() {
+            try {
+                await grupoService.getAll()
+                    .then(response => {
+                        setData(response.data);
+                    })
+                    .catch(error => {
+                        if (error.response && error.response.data && error.response.data.message) {
+                            showToast('error', error.response.data.message);
+                        } else {
+                            showToast('error', 'Erro ao conectar com o servidor.');
+                        }
+                        showToast('error', 'Erro ao consultar dados dos grupos.');
+                    })
+                    .finally(() => {
+                        setLoading(false);
+                    });
+            } catch (e) {
+                showToast('error', 'Erro ao consultar dados dos grupos.');
+            };
+        }
+        fetchGrupo();
+        // eslint-disable-next-line
+    }, []);
+
+    // Função para atualizar a tabela após criar grupo
+    const handleGrupoCriado = async (novoGrupoId) => {
+        try {
+            setLoading(true);
+            const response = await grupoService.getAll();
+            setData(response.data);
+            setGrupoIdParaEditar(novoGrupoId);
+            setAbrirModalGrupo(true);
+        } catch (e) {
+            showToast('error', 'Erro ao atualizar lista de grupos.');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    // Defina columns DENTRO do componente para acessar o estado
+    const columns = [
+        {
+            accessorKey: "nome",
+            header: () => <div className="w-full text-left">Nome do Grupo</div>,
+            cell: ({ row }) => (
+                <div className="w-full capitalize">{row.getValue("nome")}</div>
+            ),
+        },
+        {
+            accessorKey: "isAtivo",
+            header: ({ column }) => {
+                return (
+                    <div className="w-full text-center">
+                        <Button
+                            variant="ghost"
+                            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+                        >
+                            Situação
+                            <ArrowUpDown />
+                        </Button>
+                    </div>
+                )
+            },
+            cell: ({ row }) => {
+                const ativo = row.getValue("isAtivo");
+                return (
+                    <div className="w-full flex justify-center">
+                        {ativo ? <Badge variant="default">Ativo</Badge> : <Badge variant="destructive">Inativo</Badge>}
+                    </div>
+                );
+            },
+        },
+        {
+            id: "actions",
+            enableHiding: false,
+            cell: ({ row }) => {
+                const grupo = row.original;
+
+                return (
+                    <div className="text-right">
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button variant="outline">Opções</Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                                <DropdownMenuLabel>Detalhes do Grupo</DropdownMenuLabel>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                    onClick={() => {
+                                        setGrupoIdParaEditar(grupo.id);
+                                        setAbrirModalGrupo(true);
+                                    }}
+                                >
+                                    <Pencil /> Editar
+                                </DropdownMenuItem>
+                                <DropdownMenuItem>
+                                    {grupo.isAtivo ? <><ShieldMinus /> Inativar</> : <><ShieldCheck /> Ativar</>}
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem><Trash /> Excluir</DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    </div>
+                )
+            },
+        },
+    ];
+
+    const [sorting, setSorting] = React.useState([])
+    const [columnFilters, setColumnFilters] = React.useState([])
+    const [columnVisibility, setColumnVisibility] = React.useState({})
+    const [rowSelection, setRowSelection] = React.useState({})
+
+    const table = useReactTable({
+        data,
+        columns,
+        onSortingChange: setSorting,
+        onColumnFiltersChange: setColumnFilters,
+        getCoreRowModel: getCoreRowModel(),
+        getPaginationRowModel: getPaginationRowModel(),
+        getSortedRowModel: getSortedRowModel(),
+        getFilteredRowModel: getFilteredRowModel(),
+        onColumnVisibilityChange: setColumnVisibility,
+        onRowSelectionChange: setRowSelection,
+        state: {
+            sorting,
+            columnFilters,
+            columnVisibility,
+            rowSelection,
+        },
+    })
+
+    return (
+        <div className="w-full">
+            <div className="flex items-center justify-between py-4">
+                <Input
+                    placeholder="Filtrar por nome..."
+                    value={table.getColumn("nome")?.getFilterValue() ?? ""}
+                    onChange={(event) =>
+                        table.getColumn("nome")?.setFilterValue(event.target.value)
+                    }
+                    className="max-w-sm"
+                />
+                <AdicionarGrupoSheet onGrupoCriado={handleGrupoCriado} />
+                {abrirModalGrupo && (
+                    <GrupoFormModal
+                        grupoId={grupoIdParaEditar}
+                        onClose={() => setAbrirModalGrupo(false)}
+                    />
+                )}
+            </div>
+            <div className="overflow-hidden rounded-md border">
+                <Table>
+                    <TableHeader>
+                        {table.getHeaderGroups().map((headerGroup) => (
+                            <TableRow key={headerGroup.id}>
+                                {headerGroup.headers.map((header) => {
+                                    return (
+                                        <TableHead key={header.id}>
+                                            {header.isPlaceholder
+                                                ? null
+                                                : flexRender(
+                                                    header.column.columnDef.header,
+                                                    header.getContext()
+                                                )}
+                                        </TableHead>
+                                    )
+                                })}
+                            </TableRow>
+                        ))}
+                    </TableHeader>
+                    <TableBody>
+                        {table.getRowModel().rows?.length ? (
+                            table.getRowModel().rows.map((row) => (
+                                <TableRow
+                                    key={row.id}
+                                    data-state={row.getIsSelected() && "selected"}
+                                >
+                                    {row.getVisibleCells().map((cell) => (
+                                        <TableCell key={cell.id}>
+                                            {flexRender(
+                                                cell.column.columnDef.cell,
+                                                cell.getContext()
+                                            )}
+                                        </TableCell>
+                                    ))}
+                                </TableRow>
+                            ))
+                        ) : (
+                            <TableRow>
+                                <TableCell
+                                    colSpan={columns.length}
+                                    className="h-24 text-center"
+                                >
+                                    No results.
+                                </TableCell>
+                            </TableRow>
+                        )}
+                    </TableBody>
+                </Table>
+            </div>
+            <div className="flex items-center justify-end space-x-2 py-4">
+                <div className="space-x-2">
+                    <Pagination>
+                        <PaginationContent>
+                            <PaginationItem>
+                                <PaginationPrevious
+                                    href="#"
+                                    onClick={e => {
+                                        e.preventDefault();
+                                        table.previousPage();
+                                    }}
+                                    aria-disabled={!table.getCanPreviousPage()}
+                                    className={!table.getCanPreviousPage() ? "pointer-events-none opacity-50" : ""}
+                                />
+                            </PaginationItem>
+                            {Array.from({ length: table.getPageCount() }).map((_, idx) => (
+                                <PaginationItem key={idx}>
+                                    <PaginationLink
+                                        href="#"
+                                        isActive={table.getState().pagination.pageIndex === idx}
+                                        onClick={e => {
+                                            e.preventDefault();
+                                            table.setPageIndex(idx);
+                                        }}
+                                    >
+                                        {idx + 1}
+                                    </PaginationLink>
+                                </PaginationItem>
+                            ))}
+                            <PaginationItem>
+                                <PaginationNext
+                                    href="#"
+                                    onClick={e => {
+                                        e.preventDefault();
+                                        table.nextPage();
+                                    }}
+                                    aria-disabled={!table.getCanNextPage()}
+                                    className={!table.getCanNextPage() ? "pointer-events-none opacity-50" : ""}
+                                />
+                            </PaginationItem>
+                        </PaginationContent>
+                    </Pagination>
+                </div>
+            </div>
+        </div>
+    )
+}

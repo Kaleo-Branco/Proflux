@@ -7,16 +7,9 @@ import empresaService from '../../service/cadastro/empresaService';
 import { useToast } from '@/context/ToastContext';
 import helperService from '@/utils/helperService';
 import EmpresaFormFields from '../cadastro/empresa-form-fields';
-import {
-    Card,
-    CardAction,
-    CardContent,
-    CardDescription,
-    CardFooter,
-    CardHeader,
-    CardTitle,
-} from "@/components/ui/card"
+import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle} from "@/components/ui/card";
 import { Button } from '@/components/ui/button';
+import { DataTableGrupo } from '@/pages/empresa/components/tabela-grupo';
 
 function DadosEmpresa() {
     const [empresa, setEmpresa] = useState(null);
@@ -90,8 +83,7 @@ function DadosEmpresa() {
         }
 
         empresaService.update(data)
-            .then(response => {
-
+            .then(() => {
                 showToast('success', 'Dados da empresa salvos com sucesso!');
             })
             .catch(error => {
@@ -126,7 +118,7 @@ function DadosEmpresa() {
                             <TabsList>
                                 <TabsTrigger value="dados-basicos">Dados Básicos</TabsTrigger>
                                 <TabsTrigger value="configuracao">Configurações</TabsTrigger>
-                                <TabsTrigger value="grupo">Grupo</TabsTrigger>
+                                <TabsTrigger value="grupo">Grupos</TabsTrigger>
                             </TabsList>
                             <TabsContent value="dados-basicos">
                                 <Card className="w-full pl-6 pr-6">
@@ -146,10 +138,14 @@ function DadosEmpresa() {
                                 </Card>
                             </TabsContent>
                             <TabsContent value="configuracao">
-                                Lista de configurações aqui.
+                                <Card className="w-full pl-6 pr-6">
+                                    
+                                </Card>
                             </TabsContent>
                             <TabsContent value="grupo">
-                                Lista de Grupos aqui.
+                                <Card className="w-full pl-6 pr-6">
+                                    <DataTableGrupo />
+                                </Card>
                             </TabsContent>
                         </Tabs>
                     </CardContent>

@@ -2,6 +2,11 @@
 
 namespace OrgaSys.Server.Core.Domain.ValueObject
 {
+    public enum DatabaseType
+    {
+        Default,
+        Tenant
+    }
     public enum TipoPessoa
     {
         [Description("Pessoa Fisíca")]
