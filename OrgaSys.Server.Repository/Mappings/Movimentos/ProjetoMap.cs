@@ -33,19 +33,16 @@ namespace OrgaSys.Server.Repository.Mappings.Movimentos
                 .Nullable();
             Map(x => x.DataInicio)
                 .Nullable();
-            References(x => x.Empresa)
-                .Not.Nullable()
-                .LazyLoad();
-            References(x => x.UsuarioCriacao)
-                .Not.Nullable()
-                .LazyLoad();
+            Map(x => x.Empresa)
+                .Not.Nullable();
+            Map(x => x.UsuarioCriacao)
+                .Not.Nullable();
             Map(x => x.IsDeletado)
                 .Not.Nullable();
             Map(x => x.DataDelecao)
                 .Nullable();
-            References(x => x.UsuarioDelecao)
-                .Nullable()
-                .LazyLoad();
+            Map(x => x.UsuarioDelecao)
+                .Nullable();
             HasMany(x => x.Colunas)
                 .KeyColumn("Projeto")
                 .Cascade.AllDeleteOrphan()

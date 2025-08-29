@@ -7,6 +7,7 @@ using FluentNHibernate.Cfg;
 using FluentNHibernate.Cfg.Db;
 using NHibernate.Tool.hbm2ddl;
 using static OrgaSys.Server.Core.Infra.CustomForeignKeyConvention;
+using OrgaSys.Server.Repository.Repositories.Infra;
 
 namespace OrgaSys.Server.Core.Infra
 {
@@ -23,6 +24,7 @@ namespace OrgaSys.Server.Core.Infra
 
                 var sessionFactory = Fluently.Configure()
                     .Database(MsSqlConfiguration.MsSql2012.ConnectionString(connectionString))
+                    .CurrentSessionContext<LazySessionContext>() // <-- ADICIONE ESTA LINHA!
                     .Mappings(cfg =>
                     {
                         if (sessionFactoringName.Equals("default"))       

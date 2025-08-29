@@ -1,4 +1,4 @@
-using AutoMapper;
+Ôªøusing AutoMapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using OrgaSys.Server.Core.Infra;
@@ -8,10 +8,15 @@ using OrgaSys.Server.Service.Sistema;
 using System.Reflection;
 using System.Text;
 using System.Security.Claims;
+using FluentNHibernate.Cfg;
+using FluentNHibernate.Cfg.Db;
+using NHibernate;
+using NHibernate.Context;
+using OrgaSys.Server.Repository.Repositories.Infra;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// ConfiguraÁıes de email
+// Configura√ß√µes de email
 var emailSettings = builder.Configuration.GetSection("EmailSettings");
 
 builder.Services.AddScoped<IEmailRepository>(provider =>
@@ -27,36 +32,46 @@ builder.Services.AddScoped<IEmailRepository>(provider =>
     );
 });
 
-// Registra automaticamente todos os serviÁos e repositÛrios
+// Registra automaticamente todos os servi√ßos e reposit√≥rios
 builder.Services.AddServicesAndRepositories(
     Assembly.GetExecutingAssembly(), // Assembly atual
     typeof(UsuarioService).Assembly, // Assembly do OrgaSys.Server.Service
     typeof(UsuarioRepository).Assembly // Assembly do OrgaSys.Server.Repository
 );
 
-// Adicione serviÁos necess·rios
+// Adicione servi√ßos necess√°rios
 builder.Services.AddControllers().AddJsonOptions(options =>
 {
-    options.JsonSerializerOptions.PropertyNameCaseInsensitive = true; // j· È true por padr„o
+    options.JsonSerializerOptions.PropertyNameCaseInsensitive = true; // j√° √© true por padr√£o
 });
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// ConfiguraÁ„o do NHibernate
+// Configura√ß√£o do banco de dados
+var defaultConnectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("DefaultConnection string is not configured.");
+
+// Registro do ISessionFactory como singleton
+builder.Services.AddSingleton<NHibernate.ISessionFactory>(provider =>
+{
+    return SessionFactoryCreator.BuildSessionFactory("default", defaultConnectionString);
+});
+
+// Registro do ISession como scoped
 builder.Services.AddScoped<NHibernate.ISession>(provider =>
 {
     var sessionFactory = provider.GetRequiredService<NHibernate.ISessionFactory>();
     return sessionFactory.OpenSession();
 });
 
-// CurrentContextProvider
+// CurrentContextProvider e outros servi√ßos
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentContextProvider, CurrentContextProvider>();
 builder.Services.AddScoped<ISessionProvider, SessionProvider>();
 builder.Services.AddAutoMapper(AppDomain.CurrentDomain.GetAssemblies());
 builder.Services.AddScoped<IAutoMapperToMapperMethods, AutoMapperToMapperMethods>();
 
-// ConfiguraÁ„o de autenticaÁ„o JWT
+// Configura√ß√£o de autentica√ß√£o JWT
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -96,16 +111,21 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseAuthentication();
+app.UseMiddleware<NHibernateSessionMiddleware>();
 app.UseHttpsRedirection();
 app.UseAuthorization();
 app.MapControllers();
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
-// ConfiguraÁ„o do banco de dados
-var defaultConnectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? throw new InvalidOperationException("DefaultConnection string is not configured.");
-
+// Configura√ß√£o do banco de dados para uso global (SessionFactoryContainer)
 SessionFactoryContainer.Current.Add("default", SessionFactoryCreator.BuildSessionFactory("default", defaultConnectionString));
+
+// Exemplo de configura√ß√£o FluentNHibernate (ajuste conforme necess√°rio)
+Fluently.Configure()
+    .Database(MsSqlConfiguration.MsSql2012.ConnectionString(defaultConnectionString))
+    .CurrentSessionContext<LazySessionContext>() // Adicione esta linha!
+    // ...restante da configura√ß√£o
+;
 
 app.Run();

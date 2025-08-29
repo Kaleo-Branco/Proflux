@@ -1,4 +1,5 @@
-﻿using OrgaSys.Server.Core.Entidade.Sistema;
+﻿using NHibernate;
+using OrgaSys.Server.Core.Entidade.Sistema;
 using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Repository.Repositories.Infra;
 
@@ -46,17 +47,16 @@ namespace OrgaSys.Server.Repository.Repositories.Sistema
 
         public void Create(Grupo grupo)
         {
-            using (var session = SessionFactoryContainer.Current.GetByName("default").OpenSession())
-            using (var transaction = session.BeginTransaction())
+            using (var transaction = Session.GetCurrentTransaction()?.IsActive == true ? null : Session.BeginTransaction())
             {
                 try
                 {
-                    session.Save(grupo);
-                    transaction.Commit();
+                    Session.Save(grupo);
+                    transaction?.Commit();
                 }
                 catch
                 {
-                    transaction.Rollback();
+                    transaction?.Rollback();
                     throw new FactoringException(KeyMessages.Grupo.GrupoErroAoCriar);
                 }
             }

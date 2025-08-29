@@ -28,12 +28,9 @@ namespace OrgaSys.Server.Controllers.Sistema
 
         [HttpGet]
         [Route("all")]
-        public ActionResult GetAllGrupos(int empresaId)
+        public ActionResult GetAllGrupos()
         {
-            if (empresaId <= 0)
-                return NotFound();
-
-            var grupos = _grupoService.GetAllGrupos(empresaId);
+            var grupos = _grupoService.GetAllGrupos(CurrentContext.CurrentEmpresaId);
 
             var grupoModels = _mapper.ToMapper<List<GrupoModel>>(grupos);
 
@@ -41,6 +38,7 @@ namespace OrgaSys.Server.Controllers.Sistema
         }
 
         [HttpGet]
+        [Route("{id}")]
         public IActionResult GetGrupoById(int id)
         {
             if (id <= 0)

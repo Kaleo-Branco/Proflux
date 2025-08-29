@@ -42,5 +42,15 @@
         }
 
         #endregion
+
+        #region Permissao
+        public static class Permissao
+        {
+            public const string PermissaoErroAoObterPermissoes = "Erro ao obter as permissões.";
+            public const string PermissaoErroAoSalvarPermissoes = "Erro ao salvar as permissões.";
+            public const string PermissaoErroAoExcluirPermissoes = "Erro ao excluir as permissões.";
+        }
+
+        #endregion
     }
 }

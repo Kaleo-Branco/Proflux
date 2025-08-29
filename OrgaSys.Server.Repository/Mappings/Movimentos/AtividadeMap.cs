@@ -35,19 +35,16 @@ namespace OrgaSys.Server.Repository.Mappings.Movimentos
             References(x => x.Projeto)
                 .Not.Nullable()
                 .LazyLoad();
-            References(x => x.Empresa)
-                .Not.Nullable()
-                .LazyLoad();
-            References(x => x.UsuarioCriacao)
-                .Not.Nullable()
-                .LazyLoad();
+            Map(x => x.Empresa)
+                .Not.Nullable();
+            Map(x => x.UsuarioCriacao)
+                .Not.Nullable();
             Map(x => x.DataCriacao)
                 .Not.Nullable();
             Map(x => x.DataDelecao)
                 .Nullable();
-            References(x => x.UsuarioDelecao)
-                .Nullable()
-                .LazyLoad();
+            Map(x => x.UsuarioDelecao)
+                .Nullable();
             Version(x => x.Versao);
             Where($"{nameof(Atividade.IsDeletado)} = 0");
 

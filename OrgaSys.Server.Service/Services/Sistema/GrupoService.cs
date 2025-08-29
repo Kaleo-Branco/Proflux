@@ -8,18 +8,22 @@ namespace OrgaSys.Server.Service.Services.Sistema
     public class GrupoService : IGrupoService
     {
         private readonly IGrupoRepository _grupoRepository;
+        private readonly IPermissaoRepository _permissaoRepository;
+        private readonly IPermissaoService _permissaoService;
 
-        public GrupoService(IGrupoRepository grupoRepository)
+        public GrupoService(IGrupoRepository grupoRepository, IPermissaoRepository permissaoRepository, IPermissaoService permissaoService)
         {
             _grupoRepository = grupoRepository;
+            _permissaoRepository = permissaoRepository;
+            _permissaoService = permissaoService;
         }
 
-        public Grupo GetGrupoById(int empresaId)
+        public Grupo GetGrupoById(int empresaId, bool isProxy = true)
         {
             if (empresaId <= 0)
                 throw new Exception("Id da empresa é obrigatório!");
 
-            return _grupoRepository.GetGrupobyId(empresaId);
+            return _grupoRepository.GetGrupobyId(empresaId, isProxy);
         }
 
         public IList<Grupo> GetAllGrupos(int empresaId)
@@ -34,11 +38,11 @@ namespace OrgaSys.Server.Service.Services.Sistema
 
         public void Create(Grupo grupo)
         {
-            if (grupo.Id >= 0)
-                throw new Exception(KeyMessages.Grupo.GrupoErroAoCriar);
-
             if (grupo == null)
                 throw new Exception(KeyMessages.Grupo.GrupoObrigatorioInformar);
+
+            if (grupo.Id > 0)
+                throw new Exception(KeyMessages.Grupo.GrupoErroAoCriar);
 
             if (string.IsNullOrWhiteSpace(grupo.Nome))
                 throw new Exception(KeyMessages.Grupo.GrupoSemNomeInformado);
@@ -46,6 +50,8 @@ namespace OrgaSys.Server.Service.Services.Sistema
             grupo.IsAtivo = true;
 
             _grupoRepository.Create(grupo);
+
+            _permissaoService.AtribuiPermissoesAoGrupo(grupo, grupo.Empresa);
         }
 
         public void Update(Grupo grupo)

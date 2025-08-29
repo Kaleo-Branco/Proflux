@@ -42,7 +42,7 @@ namespace OrgaSys.Server.Controllers
                     Message = validationResult.ErrorMessage ?? ModelState[member]?.Errors.FirstOrDefault()?.ErrorMessage ?? "Invalid value"
                 })
                 .ToList()
-                    });
+            });
         }
 
         protected virtual IActionResult OkSuccess()
@@ -53,6 +53,31 @@ namespace OrgaSys.Server.Controllers
         protected virtual IActionResult OkSuccess(bool isSuccess)
         {
             return Ok(new { success = isSuccess });
+        }
+
+        protected virtual IActionResult Erro(string message)
+        {
+            return BadRequest(new { success = false, message });
+        }
+
+        protected virtual IActionResult Erro(string message, object data)
+        {
+            return BadRequest(new { success = false, message, data });
+        }
+
+        protected virtual IActionResult OkResult(object data)
+        {
+            return Ok(new { success = true, data });
+        }
+
+        protected virtual IActionResult OkResult(object data, string message)
+        {
+            return Ok(new { success = true, message, data });
+        }
+
+        protected virtual IActionResult Erro()
+        {
+            return BadRequest();
         }
     }
 }

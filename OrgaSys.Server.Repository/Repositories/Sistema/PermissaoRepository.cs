@@ -1,13 +1,21 @@
 ﻿using NHibernate;
 using NHibernate.Criterion;
+using NHibernate.Transform;
 using OrgaSys.Server.Core.Domain.ValueObject;
 using OrgaSys.Server.Core.Entidade.Sistema;
 using OrgaSys.Server.Core.Infra;
+using OrgaSys.Server.Core.Model.Sistema;
 
 namespace OrgaSys.Server.Repository.Repositories.Sistema
 {
     public class PermissaoRepository : IPermissaoRepository
     {
+        private readonly IEmpresaRepository _empresaRepositorio;
+
+        public PermissaoRepository(IEmpresaRepository empresaRepositorio)
+        {
+            _empresaRepositorio = empresaRepositorio;
+        }
         public IList<Permissao> BuscaPermissaoMenu(DetachedCriteria permissaoGrupoSubquery, int idEmpresa)
         {
             using (var session = SessionFactoryContainer.Current.GetByName("default").OpenSession())
@@ -78,6 +86,106 @@ namespace OrgaSys.Server.Repository.Repositories.Sistema
                 {
                     throw new Exception("Erro ao buscar permissões do menu (distinct por usuário)", ex);
                 }
+            }
+        }
+
+        public IEnumerable<Permissao> GetAllPermissoes()
+        {
+            using (var session = SessionFactoryContainer.Current.GetByName("default").OpenSession())
+            {
+                try
+                {
+                    var queryOver = session.QueryOver<Permissao>()
+                                    .Where(Restrictions.Disjunction()
+                                        .Add(Restrictions.IsNull(Projections.Property<Permissao>(p => p.Empresa.Id))));
+
+                    queryOver.And(p => !p.IsApenasAdmin);
+
+                    return queryOver.OrderBy(p => p.Ordem).Asc
+                                    .List();
+                }
+                catch (Exception ex)
+                {
+                    throw new Exception("Erro ao buscar todas as permissões para novo grupo", ex);
+                }
+            }
+        }
+
+        public IList<PermissaoGrupo> GetPermissoesByGrupoId(int grupoId, int empresaId)
+        {
+            using (var session = SessionFactoryContainer.Current.GetByName("default").OpenSession())
+            {
+                try
+                {
+                    return session.QueryOver<PermissaoGrupo>()
+                                            .Fetch(SelectMode.Fetch, x => x.Permissao)
+                                            .Where(x => x.Empresa.Id == empresaId && x.Grupo.Id == grupoId)
+                                            .TransformUsing(Transformers.DistinctRootEntity)
+                                            .List();
+                }
+                catch (Exception ex)
+                {
+                    throw new Exception("Erro ao buscar permissões por grupo", ex);
+                }
+            }
+        }
+
+        public Permissao ObterPorId(int id, bool isProxy = true)
+        {
+            using (var session = SessionFactoryContainer.Current.GetByName("default").OpenSession())
+            {
+                try
+                {
+                    if (isProxy)
+                        return session.Load<Permissao>(id);
+                    else
+                        return session.Get<Permissao>(id);
+                }
+                catch (Exception ex)
+                {
+                    throw new Exception("Erro ao buscar permissão por ID", ex);
+                }
+            }
+        }
+
+        public IEnumerable<PermissaoSelectModel> ObterPermissoesPorGrupo(int empresaId, int grupoId)
+        {
+            using (var session = SessionFactoryContainer.Current.GetByName("default").OpenSession())
+            {
+                try
+                {
+                    PermissaoSelectModel permissaoSelectModelAlias = null;
+
+                    return session.QueryOver<PermissaoGrupo>()
+                                .Where(x => x.Empresa.Id == empresaId)
+                                .And(x => x.Grupo.Id == grupoId)
+                                .SelectList(list => list
+                                    .Select(pu => pu.Permissao.Id).WithAlias(() => permissaoSelectModelAlias.IdPermissao)
+                                    .Select(pu => pu.Valor).WithAlias(() => permissaoSelectModelAlias.Valor)
+                                )
+                                .TransformUsing(Transformers.AliasToBean<PermissaoSelectModel>())
+                                .List<PermissaoSelectModel>();
+                }
+                catch (Exception ex)
+                {
+                    throw new Exception("Erro ao buscar permissões por grupo", ex);
+                }
+            }
+        }
+
+        public IEnumerable<Permissao> ObterTodasPermissoesPorEmpresa(int empresaId)
+        {
+            using (var session = SessionFactoryContainer.Current.GetByName("default").OpenSession())
+            {
+                var queryOver = session.QueryOver<Permissao>()
+                .Where(Restrictions.Disjunction()
+                            .Add(Restrictions.IsNull(Projections.Property<Permissao>(p => p.Empresa.Id)))
+                            .Add(Restrictions.Eq(Projections.Property<Permissao>(p => p.Empresa.Id), empresaId)));
+
+                var empresa = _empresaRepositorio.GetById(empresaId);
+
+                return queryOver.OrderBy(p => p.Ordem).Asc
+                                .List();
             }
         }
     }

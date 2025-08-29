@@ -137,6 +137,23 @@ namespace OrgaSys.Server.Repository.Repositories.Sistema
             }
         }
 
+        public IList<Usuario> GetAllUsuarios(int empresaId)
+        {
+            using (var session = SessionFactoryContainer.Current.GetByName("default").OpenSession())
+            {
+                try
+                {
+                    return session.Query<Usuario>()
+                                  .Where(u => u.Empresa.Id == empresaId && u.IsAtivo)
+                                  .ToList();
+                }
+                catch (Exception ex)
+                {
+                    throw new Exception("Erro ao obter todos os usuários", ex);
+                }
+            }
+        }
+
         //public Usuario ValidaUsuarioEmailSenha(string email, string senha)
         //{
         //    // Aqui você pode usar a Session já resolvida pelo provider

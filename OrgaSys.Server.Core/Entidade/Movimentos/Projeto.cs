@@ -13,13 +13,13 @@ namespace OrgaSys.Server.Core.Entidade.Movimentos
         public virtual DateTime DataCriacao { get; set; }
         public virtual DateTime? DataConclusao { get; set; }
         public virtual DateTime? DataInicio { get; set; }
-        public virtual Empresa Empresa { get; set; }
+        public virtual int Empresa { get; set; }
         public virtual TipoEntidade? EntidadeGerente { get; set; }
         public virtual int? Gerente { get; set; }
-        public virtual Usuario UsuarioCriacao { get; set; }
+        public virtual int UsuarioCriacao { get; set; }
         public virtual bool IsDeletado { get; set; }
         public virtual DateTime? DataDelecao { get; set; }
-        public virtual Usuario? UsuarioDelecao { get; set; }
+        public virtual int? UsuarioDelecao { get; set; }
         public virtual int Versao { get; set; }
         public virtual IList<Coluna>? Colunas { get; set; }
         public virtual IList<Atividade>? Atividades { get; set; }

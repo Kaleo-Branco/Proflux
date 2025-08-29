@@ -19,12 +19,10 @@ namespace OrgaSys.Server.Repository.Mappings.Movimentos
             References(x => x.Projeto)
                 .Not.Nullable()
                 .LazyLoad();
-            References(x => x.Empresa)
-                .Not.Nullable()
-                .LazyLoad();
-            References(x => x.UsuarioCriacao)
-                .Not.Nullable()
-                .LazyLoad();
+            Map(x => x.Empresa)
+                .Not.Nullable();
+            Map(x => x.UsuarioCriacao)
+                .Not.Nullable();
             HasMany(x => x.Atividades)
                 .KeyColumn("Coluna")
                 .Cascade.AllDeleteOrphan()
@@ -35,9 +33,8 @@ namespace OrgaSys.Server.Repository.Mappings.Movimentos
                 .Not.Nullable();
             Map(x => x.DataDelecao)
                 .Nullable();
-            References(x => x.UsuarioDelecao)
-                .Nullable()
-                .LazyLoad();
+            Map(x => x.UsuarioDelecao)
+                .Nullable();
             Version(x => x.Versao);
             Where($"{nameof(Coluna.IsDeletado)} = 0");
         }

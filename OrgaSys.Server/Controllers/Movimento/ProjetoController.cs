@@ -38,7 +38,7 @@ namespace OrgaSys.Server.Controllers.Movimento
         [Authorize]
         public IActionResult Post([FromBody] ProjetoRequestModel model)
         {
-
+            return Ok("ProjetoController::Post");
         }
 
         [HttpPut]
