@@ -108,4 +108,31 @@ namespace OrgaSys.Server.Core.Domain.ValueObject
         [Description("Ativo")]
         Ativo
     }
+
+    public enum SituacaoProjeto
+    {
+        [Description("Em Andamento")]
+        EmAndamento,
+        [Description("Concluído")]
+        Concluido,
+        Pausado,
+        Cancelado
+    }
+
+    public enum SituacaoAtividade
+    {
+        [Description("A Fazer")]
+        AFazer,
+        [Description("Em Progresso")]
+        EmProgresso,
+        [Description("Concluído")]
+        Concluido,
+        Bloqueado
+    }
+
+    public enum  TipoEntidade
+    {
+        Usuario,
+        GrupoPermissa,
+    }
 }

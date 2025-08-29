@@ -1,4 +1,5 @@
 ﻿using OrgaSys.Server.Core.Entidade.Movimentos;
+using OrgaSys.Server.Repository.Repositories.Infra;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -7,8 +8,8 @@ using System.Threading.Tasks;
 
 namespace OrgaSys.Server.Repository.Repositories.Movimentos
 {
-    public interface IProjetoRepository
+    public interface IProjetoRepository : IRepository<Projeto>
     {
-        IList<Projeto> GetAllProjetos();
+        void Salvar(Projeto projeto);
     }
 }

@@ -1,4 +1,5 @@
 ﻿using OrgaSys.Server.Core.Entidade.Movimentos;
+using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Repository.Repositories.Movimentos;
 using System;
 using System.Collections.Generic;
@@ -12,14 +13,12 @@ namespace OrgaSys.Server.Service.Services.Movimentos
     {
         private readonly IProjetoRepository _projetoRepository;
 
-        public ProjetoService(IProjetoRepository projetoRepository)
+        public void Salvar(Projeto projeto)
         {
-            _projetoRepository = projetoRepository;
-        }
+            if (projeto == null)
+                throw new ArgumentNullException(nameof(projeto));
 
-        public IList<Projeto> GetAllProjetos()
-        {
-            return _projetoRepository.GetAllProjetos();
+            _projetoRepository.Salvar(projeto);
         }
     }
 }

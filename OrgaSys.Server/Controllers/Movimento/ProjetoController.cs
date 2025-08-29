@@ -1,0 +1,59 @@
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using OrgaSys.Server.Core.Model.Movimentos;
+using OrgaSys.Server.Service.Services.Movimentos;
+
+namespace OrgaSys.Server.Controllers.Movimento
+{
+    [ApiController]
+    [Route("api/projeto")]
+    [Authorize]
+    public class ProjetoController : BaseApiController
+    {
+        private readonly ICurrentContextProvider _contextProvider;
+        private readonly IProjetoService _projetoService;
+
+        public ProjetoController(ICurrentContextProvider contextProvider, IProjetoService projetoService) : base(contextProvider)
+        {
+            _projetoService = projetoService;
+            _contextProvider = contextProvider;
+        }
+
+        [HttpGet]
+        [Authorize]
+        public IActionResult GetAll()
+        {
+            return Ok("ProjetoController::Get");
+        }
+
+        [HttpGet]
+        [Route("{id}")]
+        [Authorize]
+        public IActionResult GetById(int id)
+        {
+            return Ok($"ProjetoController::GetById {id}");
+        }
+
+        [HttpPost]
+        [Authorize]
+        public IActionResult Post([FromBody] ProjetoRequestModel model)
+        {
+
+        }
+
+        [HttpPut]
+        [Route("{id}")]
+        [Authorize]
+        public IActionResult Put(int id, [FromBody] object projeto)
+        {
+            return Ok($"ProjetoController::Put {id}");
+        }
+
+        [HttpDelete]
+        [Route("{id}")]
+        public IActionResult Delete(int id) 
+        {
+            return Ok($"ProjetoController::Delete {id}");
+        }
+    }
+}
