@@ -58,11 +58,11 @@ builder.Services.AddSingleton<NHibernate.ISessionFactory>(provider =>
 });
 
 // Registro do ISession como scoped
-builder.Services.AddScoped<NHibernate.ISession>(provider =>
-{
-    var sessionFactory = provider.GetRequiredService<NHibernate.ISessionFactory>();
-    return sessionFactory.OpenSession();
-});
+//builder.Services.AddScoped<NHibernate.ISession>(provider =>
+//{
+//    var sessionFactory = provider.GetRequiredService<NHibernate.ISessionFactory>();
+//    return sessionFactory.OpenSession();
+//});
 
 // CurrentContextProvider e outros serviços
 builder.Services.AddHttpContextAccessor();

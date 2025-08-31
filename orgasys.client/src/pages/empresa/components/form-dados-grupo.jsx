@@ -1,64 +1,401 @@
 ﻿import { useEffect, useState } from "react";
 import grupoService from "@/service/cadastro/grupoService";
 import permissaoService from "@/service/cadastro/permissaoService";
+import usuarioService from "@/service/cadastro/usuarioService";
+import { Form } from '@/components/ui/form';
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Switch } from "@/components/ui/switch";
+import { Separator } from "@/components/ui/separator";
+import { useToast } from '@/context/ToastContext';
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { ChevronsUpDown, Check, X } from 'lucide-react';
+import { cn } from "@/lib/utils";
 
-export function GrupoFormModal({ grupoId, onClose }) {
+export function GrupoFormModal({ grupoId, onClose, onSaved }) {
     const [grupo, setGrupo] = useState(null);
     const [loading, setLoading] = useState(true);
     const [permissoes, setPermissoes] = useState([]);
+    const [expandedAccordions, setExpandedAccordions] = useState({});
+    const [categoriaSelecionada, setCategoriaSelecionada] = useState("Todos");
+    const { showToast } = useToast();
 
-  useEffect(() => {
-    if (grupoId) {
-        setLoading(true)
-        grupoService.getById(grupoId)
-            .then(response => {
-                setGrupo(response.data);
+    // Usuário responsável state
+    const [usuarioLista, setUsuarioLista] = useState([]);
+    const [usuarioPopoverOpen, setUsuarioPopoverOpen] = useState(false);
+    const [usuarioResponsavelId, setUsuarioResponsavelId] = useState("");
+    
+    // Nome do grupo state
+    const [nomeGrupo, setNomeGrupo] = useState("");
 
-                const usuario = JSON.parse(localStorage.getItem('usuario'));
-                if (!usuario?.empresaId) return;
+    useEffect(() => {
+        // Carrega grupo e permissões
+        if (grupoId) {
+            setLoading(true)
+            grupoService.getById(grupoId)
+                .then(response => {
+                    setGrupo(response.data);
+                    setNomeGrupo(response.data?.nome || "");
+                    setUsuarioResponsavelId(response.data?.usuarioResponsavelId ? String(response.data.usuarioResponsavelId) : "");
 
-                permissaoService.getAllPermissoesPorGrupo(usuario?.empresaId, grupoId)
-                    .then(response => setPermissoes(response.data))
-                    .catch(() => setPermissoes([]))
-                    .finally(() => setLoading(false));
+                    const usuario = JSON.parse(localStorage.getItem('usuario'));
+                    if (!usuario?.empresaId) return;
+
+                    permissaoService.getAllPermissoesPorGrupo(usuario?.empresaId, grupoId)
+                        .then(response => setPermissoes(response.data))
+                        .catch(() => setPermissoes([]))
+                        .finally(() => setLoading(false));
+                })
+                .catch(() => setGrupo(null));
+        } else {
+            setGrupo(null);
+            setNomeGrupo("");
+            setUsuarioResponsavelId("");
+        }
+    }, [grupoId]);
+
+    // Carrega lista de usuários
+    useEffect(() => {
+        usuarioService.getAll()
+            .then(response => setUsuarioLista(response.data))
+            .catch(() => setUsuarioLista([]));
+    }, []);
+
+    // Handler para expand/collapse do Accordion
+    const handleAccordionToggle = (accordionId, enabled) => {
+        if (!enabled) return;
+        setExpandedAccordions(prev => ({
+            ...prev,
+            [accordionId]: !prev[accordionId]
+        }));
+    };
+
+    // Handler para o switch do Accordion (primeiro filho)
+    const handleAccordionSwitch = (categoriaId, filhoId, checked) => {
+        setPermissoes(perms =>
+            perms.map(cat => {
+                if (cat.id === categoriaId) {
+                    return {
+                        ...cat,
+                        filhos: cat.filhos.map((f, idx) => {
+                            if (idx === 0 && f.id === filhoId) {
+                                return {
+                                    ...f,
+                                    checked,
+                                    filhos: f.filhos.map(ff => ({ ...ff, checked }))
+                                };
+                            }
+                            return f;
+                        })
+                    };
+                }
+                return cat;
             })
-            .catch(() => setGrupo(null));
-    } else {
-        setGrupo(null);
-    }
-  }, [grupoId]);
+        );
+        if (!checked) {
+            setExpandedAccordions(prev => ({ ...prev, [filhoId]: false }));
+        }
+    };
 
-  return (
-    <Dialog open={!!grupoId} onOpenChange={onClose}>
-      <form>
-        <DialogContent className="sm:max-w-[1000px]">
-          <DialogHeader>
-            <DialogTitle>Dados do Grupo</DialogTitle>
+    // Handler para switches dos filhos do Accordion
+    const handleChildSwitch = (categoriaId, accordionId, filhoId, checked) => {
+        setPermissoes(perms =>
+            perms.map(cat => {
+                if (cat.id === categoriaId) {
+                    return {
+                        ...cat,
+                        filhos: cat.filhos.map((f, idx) => {
+                            if (idx === 0 && f.id === accordionId) {
+                                return {
+                                    ...f,
+                                    filhos: f.filhos.map(ff =>
+                                        ff.id === filhoId ? { ...ff, checked } : ff
+                                    )
+                                };
+                            }
+                            return f;
+                        })
+                    };
+                }
+                return cat;
+            })
+        );
+    };
+
+    // Filtra as permissões conforme a categoria selecionada
+    const permissoesFiltradas = categoriaSelecionada === "Todos"
+        ? permissoes
+        : permissoes.filter(cat => cat.nome === categoriaSelecionada);
+
+    // Função utilitária para coletar permissões marcadas
+    function coletarPermissoesMarcadas(permissoes) {
+        const result = [];
+        for (const categoria of permissoes) {
+            for (const accordion of categoria.filhos) {
+                if (accordion.checked) {
+                    result.push({ id: accordion.id, valor: accordion.valor ?? "" });
+                    if (Array.isArray(accordion.filhos)) {
+                        for (const filho of accordion.filhos) {
+                            if (filho.checked) {
+                                result.push({ id: filho.id, valor: filho.valor ?? "" });
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return result;
+    }
+
+    // Handler do submit do formulário
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        if (!grupo) return;
+
+        const usuario = JSON.parse(localStorage.getItem('usuario'));
+        if (!usuario?.empresaId) return;
+
+        // Monta o objeto PermissaoRequest
+        const permissoesMarcadas = coletarPermissoesMarcadas(permissoes);
+        const permissaoRequest = {
+            empresaId: usuario.empresaId,
+            grupoId: grupo.id,
+            permissoes: permissoesMarcadas.map(p => ({
+                Id: p.id,
+                Valor: p.valor
+            }))
+        };
+
+        try {
+            await grupoService.update({
+                id: grupo.id,
+                nome: nomeGrupo,
+                usuarioResponsavelId: usuarioResponsavelId ? Number(usuarioResponsavelId) : null
+            });
+
+            await permissaoService.salvarPermissoes(permissaoRequest)
+                .then(() => {
+                    showToast('success','Permissões salvas com sucesso!');
+                    if (onSaved) onSaved();
+                })
+                .catch(error => {
+                    if (error.response && error.response.data && error.response.data.message) {
+                        showToast('error', error.response.data.message);
+                    } else {
+                        showToast('error', 'Erro ao conectar com o servidor.');
+                    }
+                    showToast('error', 'Erro ao salvar as permissões.');
+                });
+        } catch (error) {
+            showToast("error", "Erro ao salvar grupo.");
+        }
+    };
+
+    // Limpa seleção do usuário responsável
+    const handleClearUser = (e) => {
+        e.stopPropagation();
+        setUsuarioResponsavelId("");
+    };
+
+    return (
+        <Dialog open={!!grupoId} onOpenChange={onClose}>
+          <DialogContent className="h-[600px] sm:max-w-[1000px]">
+            <form onSubmit={handleSubmit}>
+              <DialogHeader>
+                <DialogTitle>Dados do Grupo</DialogTitle>
                 <DialogDescription>
-                    Configure seu grupo adicionando ou removendo permissões, além de vincular usuários.
+                  Configure seu grupo adicionando ou removendo permissões, além de vincular usuários.
                 </DialogDescription>
-            </DialogHeader>
-                <Tabs>
-                      <TabsList>
-                          <TabsTrigger value="dados-basicos">Dados Básicos</TabsTrigger>
-                          <TabsTrigger value="configuracao">Permissões</TabsTrigger>
-                          <TabsTrigger value="grupo">Usuários vinculados</TabsTrigger>
-                      </TabsList>
-                </Tabs>
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button variant="outline">Cancel</Button>
-            </DialogClose>
-            <Button type="submit">Salvar</Button>
-          </DialogFooter>
-        </DialogContent>
-      </form>
-    </Dialog>
-  )
+              </DialogHeader>
+              <Tabs>
+                <TabsList>
+                  <TabsTrigger value="dados-basicos">Dados Básicos</TabsTrigger>
+                  <TabsTrigger value="permissao">Permissões</TabsTrigger>
+                  <TabsTrigger value="usuarios">Usuários Vinculados</TabsTrigger>
+                </TabsList>
+                <TabsContent value="dados-basicos" className="md:min-h-[400px]">
+                    <Card className="md:max-h-[385px]">
+                        <div className="grid flex-1 auto-rows-min gap-6 px-4">
+                            <div className="grid gap-3">
+                                <Label htmlFor="nomeGrupo">Nome do Grupo</Label>
+                                <Input
+                                    id="nomeGrupo"
+                                    placeholder="Digite o nome do grupo"
+                                    value={nomeGrupo}
+                                    onChange={e => setNomeGrupo(e.target.value)}
+                                />
+                            </div>
+                            <div className="grid gap-3">
+                                <Label htmlFor="usuarioResponsavel">Usuário Responsável</Label>
+                                <div className="flex items-center gap-2">
+                                    <Popover open={usuarioPopoverOpen} onOpenChange={setUsuarioPopoverOpen}>
+                                        <PopoverTrigger asChild>
+                                            <Button
+                                                variant="outline"
+                                                role="combobox"
+                                                aria-expanded={usuarioPopoverOpen}
+                                                className="w-[200px] justify-between"
+                                                type="button"
+                                            >
+                                                {usuarioResponsavelId
+                                                    ? usuarioLista.find((usuario) => usuario.id === Number(usuarioResponsavelId))?.nome
+                                                    : "Selecione um Usuário..."}
+                                                <ChevronsUpDown className="opacity-50" />
+                                            </Button>
+                                        </PopoverTrigger>
+                                        <PopoverContent className="w-[200px] p-0">
+                                            <Command>
+                                                <CommandInput placeholder="Pesquise pelo Usuário..." className="h-9" />
+                                                <CommandList>
+                                                    <CommandEmpty>Nenhum usuário encontrado.</CommandEmpty>
+                                                    <CommandGroup>
+                                                        {usuarioLista
+                                                            .filter(usuario => usuario && usuario.id !== undefined && usuario.nome !== undefined)
+                                                            .map((usuario) => (
+                                                                <CommandItem
+                                                                    key={usuario.id}
+                                                                    value={usuario.id.toString()}
+                                                                    onSelect={(currentValue) => {
+                                                                        setUsuarioResponsavelId(currentValue === usuarioResponsavelId ? "" : currentValue)
+                                                                        setUsuarioPopoverOpen(false)
+                                                                    }}
+                                                                >
+                                                                    {usuario.nome}
+                                                                    <Check
+                                                                        className={cn(
+                                                                            "ml-auto",
+                                                                            usuarioResponsavelId === usuario.id.toString() ? "opacity-100" : "opacity-0"
+                                                                        )}
+                                                                    />
+                                                                </CommandItem>
+                                                            ))}
+                                                    </CommandGroup>
+                                                </CommandList>
+                                            </Command>
+                                        </PopoverContent>
+                                    </Popover>
+                                    {usuarioResponsavelId && (
+                                        <button
+                                            type="button"
+                                            onClick={handleClearUser}
+                                            title="Remover usuário selecionado"
+                                            className="text-red-600 hover:text-red-800"
+                                            style={{ background: "none", border: "none", padding: 0, cursor: "pointer" }}
+                                        >
+                                            <X size={20} />
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    </Card>                    
+                </TabsContent>
+                <TabsContent value="permissao" className="md:min-h-[400px]">
+                    <Card className="md:max-h-[385px]">
+                        <ResizablePanelGroup direction="horizontal" className="rounded-lg bordeWr md:min-h-[350px] w-full md:min-w-[900px] ">
+                            <ResizablePanel defaultSize={12}>
+                                <div className="flex flex-col items-start p-6 gap-2">
+                                    <span className="text-lg font-medium">Categorias:</span>
+                                    <div
+                                        className={`font-sans text-sm indent-8 text-[#454e5c] cursor-pointer ${categoriaSelecionada === "Todos" ? "font-bold underline" : ""}`}
+                                        onClick={() => setCategoriaSelecionada("Todos")}
+                                    >
+                                        Todos
+                                    </div>
+                                    {permissoes.map(cat => (
+                                        <div
+                                            key={cat.id}
+                                            className={`font-sans text-sm indent-8 text-[#454e5c] cursor-pointer ${categoriaSelecionada === cat.nome ? "font-bold underline" : ""}`}
+                                            onClick={() => setCategoriaSelecionada(cat.nome)}
+                                        >
+                                            {cat.nome}
+                                        </div>
+                                    ))}
+                                </div>
+                            </ResizablePanel>
+                            <ResizableHandle />
+                            <ResizablePanel defaultSize={50}>
+                                <ResizablePanelGroup direction="vertical">
+                                    <ResizablePanel defaultSize={10}>
+                                        <div className="flex h-full items-center justify-start p-6">
+                                            <span className="font-medium">Permissões do grupo</span>
+                                        </div>
+                                    </ResizablePanel>
+                                    <ResizableHandle />
+                                    <ResizablePanel defaultSize={75}>
+                                        <ScrollArea className="h-full w-full">
+                                            <div className="flex flex-col w-full p-6 gap-2 bg-scroll">
+                                                {permissoesFiltradas.map(categoria => {
+                                                    const accordion = categoria.filhos[0];
+                                                    if (!accordion) return null;
+                                                    const isExpanded = !!expandedAccordions[accordion.id];
+                                                    return (
+                                                        <div key={accordion.id} className="w-full">
+                                                            <div
+                                                                className={`flex items-center gap-2 cursor-pointer select-none ${!accordion.checked ? "opacity-50 cursor-not-allowed" : ""}`}
+                                                                onClick={() => handleAccordionToggle(accordion.id, accordion.checked)}
+                                                                tabIndex={0}
+                                                                role="button"
+                                                                aria-disabled={!accordion.checked}
+                                                            >
+                                                                <span>{accordion.nome}</span>
+                                                                <Switch
+                                                                    checked={accordion.checked}
+                                                                    onCheckedChange={checked =>
+                                                                        handleAccordionSwitch(categoria.id, accordion.id, checked)
+                                                                    }
+                                                                />
+                                                            </div>
+                                                            {isExpanded && accordion.checked && (
+                                                                <div className="flex flex-col gap-4 text-balance mt-2">
+                                                                    <Separator />
+                                                                    {accordion.filhos.map(filho => (
+                                                                        <div className="flex justify-between" key={filho.id}>
+                                                                            <div className="indent-8">{filho.nome}</div>
+                                                                            <div>
+                                                                                <Switch
+                                                                                    checked={filho.checked}
+                                                                                    onCheckedChange={checked =>
+                                                                                        handleChildSwitch(categoria.id, accordion.id, filho.id, checked)
+                                                                                    }
+                                                                                    disabled={!accordion.checked}
+                                                                                />
+                                                                            </div>
+                                                                        </div>
+                                                                    ))}
+                                                                </div>
+                                                            )}
+                                                            <Separator className="mt-2" />
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
+                                        </ScrollArea>
+                                    </ResizablePanel>
+                                </ResizablePanelGroup>
+                            </ResizablePanel>
+                        </ResizablePanelGroup>
+                    </Card>                  
+                </TabsContent>
+                <TabsContent value="usuarios" className="md:min-h-[400px]"></TabsContent>
+              </Tabs>
+              <DialogFooter>
+                <DialogClose asChild>
+                  <Button variant="outline">Cancel</Button>
+                </DialogClose>
+                <Button type="submit">Salvar</Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
+    );
 }

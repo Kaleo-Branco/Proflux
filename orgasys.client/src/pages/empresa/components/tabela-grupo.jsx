@@ -49,13 +49,15 @@ export function DataTableGrupo() {
     }, []);
 
     // Função para atualizar a tabela após criar grupo
-    const handleGrupoCriado = async (novoGrupoId) => {
+    const handleGrupoCriado = async (novoGrupoId, isAbrirModalEdicao) => {
         try {
             setLoading(true);
             const response = await grupoService.getAll();
             setData(response.data);
-            setGrupoIdParaEditar(novoGrupoId);
-            setAbrirModalGrupo(true);
+            if (isAbrirModalEdicao) {
+                setGrupoIdParaEditar(novoGrupoId);
+                setAbrirModalGrupo(true);
+            };
         } catch (e) {
             showToast('error', 'Erro ao atualizar lista de grupos.');
         } finally {
@@ -172,6 +174,10 @@ export function DataTableGrupo() {
                     <GrupoFormModal
                         grupoId={grupoIdParaEditar}
                         onClose={() => setAbrirModalGrupo(false)}
+                        onSaved={async () => {
+                            handleGrupoCriado(null, false);
+                            setAbrirModalGrupo(false);
+                        }}
                     />
                 )}
             </div>

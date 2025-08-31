@@ -23,7 +23,7 @@ namespace OrgaSys.Server.Service.Services.Sistema
             if (empresaId <= 0)
                 throw new Exception("Id da empresa é obrigatório!");
 
-            return _grupoRepository.GetGrupobyId(empresaId, isProxy);
+            return _grupoRepository.ObterPorId(empresaId, isProxy);
         }
 
         public IList<Grupo> GetAllGrupos(int empresaId)

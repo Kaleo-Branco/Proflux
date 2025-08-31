@@ -23,7 +23,7 @@ namespace OrgaSys.Server.Service.Sistema
 
         public Usuario GetById(int usuarioId)
         {
-            return _usuarioRepository.GetById(usuarioId);
+            return _usuarioRepository.ObterPorId(usuarioId);
         }
 
         public LoginModel Login(string email, string password)

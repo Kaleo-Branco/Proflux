@@ -38,14 +38,12 @@ namespace OrgaSys.Server.Controllers.Sistema
         [HttpPost]
         public IActionResult Post(PermissaoRequest permissaoRequest)
         {
-            if (ModelState.IsValid)
-            {
-                _permissaoService.SalvarPermissoes(permissaoRequest.EmpresaId, permissaoRequest.GrupoId, permissaoRequest.Permissoes.ToDictionary(p => p.Id, p => p.Valor));
+            if (!ModelState.IsValid)
+                return Erro("Erro ao salvar permissões.");
 
-                return Ok();
-            }
+            _permissaoService.SalvarPermissoes(permissaoRequest.EmpresaId, permissaoRequest.GrupoId, permissaoRequest.Permissoes.ToDictionary(p => p.Id, p => p.Valor));
 
-            return Erro("Erro ao salvar permissões.");
+            return Ok();
         }
 
         [HttpGet]

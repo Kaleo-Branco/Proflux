@@ -15,8 +15,8 @@ const grupoService = {
     return await api.post(`${API_BASE_URL}/create`, grupo);
   },
 
-  update: async (id, grupo) => {
-    return await api.put(`${API_BASE_URL}/${id}`, grupo);
+  update: async (grupo) => {
+    return await api.put(`${API_BASE_URL}/update`, grupo);
   },
 
   delete: async (id) => {

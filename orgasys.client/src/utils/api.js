@@ -59,14 +59,14 @@ api.interceptors.response.use(
           Cookies.remove('refreshToken');
           localStorage.removeItem('permissoes');
           localStorage.removeItem('usuario');
-          window.location.href = '/login';
+          window.location.href = '/';
           return Promise.reject(refreshError);
         }
       } else {
         Cookies.remove('token');
         localStorage.removeItem('permissoes');
         localStorage.removeItem('usuario');
-        window.location.href = '/login';
+        window.location.href = '/';
       }
     }
     return Promise.reject(error);

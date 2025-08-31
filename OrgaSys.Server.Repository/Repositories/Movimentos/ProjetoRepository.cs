@@ -15,22 +15,22 @@ namespace OrgaSys.Server.Repository.Repositories.Movimentos
         {
         }
 
-        public void Salvar(Projeto projeto)
-        {
-            using (var session = SessionFactoryContainer.Current.GetByName("tenant").OpenSession())
-            using (var transaction = session.BeginTransaction())
-            {
-                try
-                {
-                    session.Save(projeto);
-                    transaction.Commit();
-                }
-                catch (Exception ex)
-                {
-                    transaction.Rollback();
-                    throw new Exception("Erro ao salvar projeto", ex);
-                }
-            }
-        }
+        //public void Salvar(Projeto projeto)
+        //{
+        //    using (var session = SessionFactoryContainer.Current.GetByName("tenant").OpenSession())
+        //    using (var transaction = session.BeginTransaction())
+        //    {
+        //        try
+        //        {
+        //            session.Save(projeto);
+        //            transaction.Commit();
+        //        }
+        //        catch (Exception ex)
+        //        {
+        //            transaction.Rollback();
+        //            throw new Exception("Erro ao salvar projeto", ex);
+        //        }
+        //    }
+        //}
     }
 }
