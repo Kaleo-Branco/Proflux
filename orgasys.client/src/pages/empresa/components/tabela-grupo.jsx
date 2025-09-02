@@ -90,6 +90,25 @@ export function DataTableGrupo() {
         }
     };
 
+    // Função para ativar/inativar grupo
+    const handleGrupoAtivarInativar = async (grupoId, isAtivo) => {
+        setLoading(true);
+        try {
+            await grupoService.ativarInativar(grupoId);
+            showToast(
+                'success',
+                isAtivo
+                    ? 'Grupo inativado com sucesso!'
+                    : 'Grupo ativado com sucesso!'
+            );
+            handleGrupoCriado(null, false);
+        } catch (error) {
+            showToast('error', 'Erro ao alterar situação do grupo.');
+        } finally {
+            setLoading(false);
+        }
+    };
+
     // Defina columns DENTRO do componente para acessar o estado
     const columns = [
         {
@@ -146,9 +165,37 @@ export function DataTableGrupo() {
                                 >
                                     <Pencil /> Editar
                                 </DropdownMenuItem>
-                                <DropdownMenuItem>
-                                    {grupo.isAtivo ? <><ShieldMinus /> Inativar</> : <><ShieldCheck /> Ativar</>}
-                                </DropdownMenuItem>
+                                <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                        <DropdownMenuItem onSelect={e => e.preventDefault()}>
+                                            {grupo.isAtivo ? <><ShieldMinus /> Inativar</> : <><ShieldCheck /> Ativar</>}
+                                        </DropdownMenuItem>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                            <AlertDialogTitle>
+                                                {grupo.isAtivo ? 'Inativar Grupo' : 'Ativar Grupo'}
+                                            </AlertDialogTitle>
+                                            <AlertDialogDescription>
+                                                {grupo.isAtivo
+                                                    ? 'Tem certeza que deseja inativar este grupo? Usuários vinculados perderão acesso às permissões deste grupo.'
+                                                    : 'Tem certeza que deseja ativar este grupo?'}
+                                            </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                            <AlertDialogAction
+                                                onClick={async (e) => {
+                                                    e.preventDefault();
+                                                    await handleGrupoAtivarInativar(grupo.id, grupo.isAtivo);
+                                                }}
+                                                style={{ backgroundColor: grupo.isAtivo ? "#dc2626" : "#22c55e" }}
+                                            >
+                                                {grupo.isAtivo ? 'Sim, inativar' : 'Sim, ativar'}
+                                            </AlertDialogAction>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
                                 <DropdownMenuSeparator />
                                 <AlertDialog>
                                     <AlertDialogTrigger asChild>

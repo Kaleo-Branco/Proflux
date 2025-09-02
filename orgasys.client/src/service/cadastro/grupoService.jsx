@@ -21,6 +21,10 @@ const grupoService = {
 
   delete: async (id) => {
     return await api.delete(`${API_BASE_URL}/${id}`);
+  },
+
+  ativarInativar: async (id) => {
+    return await api.put(`${API_BASE_URL}/ativar_inativar/${id}`);
   }
 };
 

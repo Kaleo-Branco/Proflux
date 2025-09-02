@@ -122,5 +122,24 @@ namespace OrgaSys.Server.Controllers.Sistema
 
             return Ok(_mapper.ToMapper<List<UsuarioModel>>(usuario));
         }
+
+        [HttpPut]
+        [Route("ativar_inativar/{id}")]
+        public IActionResult AtivarInativarGrupo(int id)
+        {
+            if (id <= 0)
+                return NotFound();
+
+            var grupo = _grupoService.GetGrupoById(id);
+
+            if (grupo == null)
+                return NotFound();
+
+            grupo.IsAtivo = !grupo.IsAtivo;
+
+            _grupoService.Update(grupo);
+
+            return Ok(new { success = true });
+        }
     }
 }
