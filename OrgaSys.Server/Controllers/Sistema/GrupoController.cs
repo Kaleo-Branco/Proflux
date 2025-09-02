@@ -91,6 +91,7 @@ namespace OrgaSys.Server.Controllers.Sistema
         }
 
         [HttpDelete]
+        [Route("{id}")]
         public IActionResult DeleteGrupo(int id)
         {
             if (id <= 0)

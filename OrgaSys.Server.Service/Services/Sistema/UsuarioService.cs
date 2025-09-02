@@ -36,15 +36,26 @@ namespace OrgaSys.Server.Service.Sistema
             if (usuario == null)
                 throw new UnauthorizedAccessException("Usuário ou senha inválidos.");
 
+            if (usuario.Grupos.Any())
+            {
+                if (usuario.Grupos.Any(g => g.IsDeletado && !g.IsAtivo))
+                    throw new UnauthorizedAccessException();
+            }
+            else
+                throw new UnauthorizedAccessException();
+
             var empresa = _empresaService.GetById(usuario.Empresa.Id);
 
             if (empresa == null)
-                throw new UnauthorizedAccessException("Organização não encontrada.");
+                throw new UnauthorizedAccessException("Empresa não encontrada.");
+
+            if (empresa.IsDeletado || !empresa.IsAtivo)
+                throw new UnauthorizedAccessException();
 
             var tenantName = empresa.TenantName;
 
             if (string.IsNullOrEmpty(tenantName))
-                throw new FactoringException("Banco tenant não foi configurado para essa organização.");
+                throw new FactoringException("Banco tenant não foi configurado para essa empresa.");
 
             var tenantConnectionString = _configuration.GetConnectionString("TenantConnection")
                                                         .Replace("{TenantDB}", tenantName);

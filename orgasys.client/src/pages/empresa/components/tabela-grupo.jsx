@@ -14,6 +14,7 @@ import grupoService from '@/service/cadastro/grupoService';
 import { useToast } from '@/context/ToastContext';
 import { AdicionarGrupoSheet } from '@/pages/empresa/components/adicionar-grupo-sheet';
 import { GrupoFormModal } from '@/pages/empresa/components/form-dados-grupo';
+import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader, AlertDialogFooter, AlertDialogTitle, AlertDialogDescription, AlertDialogAction, AlertDialogCancel } from "@/components/ui/alert-dialog";
 
 export function DataTableGrupo() {
     const [data, setData] = useState([]);
@@ -60,6 +61,30 @@ export function DataTableGrupo() {
             };
         } catch (e) {
             showToast('error', 'Erro ao atualizar lista de grupos.');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    // Função para excluir grupo
+    const handleGrupoExcluir = async (grupoId) => {
+        setLoading(true);
+        try {
+            await grupoService.delete(grupoId)
+            .then(response => {
+                showToast('success', 'Grupo excluído com sucesso!');
+                handleGrupoCriado(null, false);
+            })
+            .catch(error => {
+                if (error.response && error.response.data && error.response.data.message) {
+                    showToast('error', error.response.data.message);
+                } else {
+                    showToast('error', 'Erro ao conectar com o servidor.');
+                }
+                showToast('error', 'Erro ao excluir grupo.');
+            });
+        } catch (error) {
+            showToast('error', 'Erro ao excluir grupo.');
         } finally {
             setLoading(false);
         }
@@ -125,7 +150,33 @@ export function DataTableGrupo() {
                                     {grupo.isAtivo ? <><ShieldMinus /> Inativar</> : <><ShieldCheck /> Ativar</>}
                                 </DropdownMenuItem>
                                 <DropdownMenuSeparator />
-                                <DropdownMenuItem><Trash /> Excluir</DropdownMenuItem>
+                                <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                        <DropdownMenuItem onSelect={e => e.preventDefault()}>
+                                            <Trash /> Excluir
+                                        </DropdownMenuItem>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                            <AlertDialogTitle>Excluir Grupo</AlertDialogTitle>
+                                            <AlertDialogDescription>
+                                                Tem certeza que deseja excluir este grupo? Esta ação não poderá ser desfeita.
+                                            </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                            <AlertDialogAction
+                                                onClick={async (e) => {
+                                                    e.preventDefault();
+                                                    await handleGrupoExcluir(grupo.id);
+                                                }}
+                                                style={{ backgroundColor: "#dc2626" }}
+                                            >
+                                                Sim, excluir
+                                            </AlertDialogAction>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
                             </DropdownMenuContent>
                         </DropdownMenu>
                     </div>
