@@ -91,7 +91,15 @@ namespace OrgaSys.Server.Controllers.SimpleAuthorization
                 nome = loginModel.Usuario.Nome,
                 email = loginModel.Usuario.Email,
                 empresaId = loginModel.Empresa.Id,
-                apelido = loginModel.Usuario.Apelido
+                apelido = loginModel.Usuario.Apelido,
+                grupo = loginModel.Usuario.Grupos?
+                                    .Where(g => g != null)
+                                    .Select(g => new {
+                                        id = g.Id,
+                                        nome = g.Nome,
+                                        isAdministrador = g.IsGrupoAdministrador
+                                    })
+                                    .ToList()
             };
 
             return Ok(new { token, refreshToken, permissoes, usuario });

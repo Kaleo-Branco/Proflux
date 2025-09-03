@@ -25,6 +25,10 @@ const grupoService = {
 
   ativarInativar: async (id) => {
     return await api.put(`${API_BASE_URL}/ativar_inativar/${id}`);
+  },
+
+  getAllUsuariosPorGrupo: async (grupoId) => {
+    return await api.get(`${API_BASE_URL}/${grupoId}/usuarios`);
   }
 };
 
