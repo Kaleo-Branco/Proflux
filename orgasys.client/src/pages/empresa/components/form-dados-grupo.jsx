@@ -18,13 +18,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { ChevronsUpDown, Check, X } from 'lucide-react';
+import { ChevronsUpDown, Check, X, Trash } from 'lucide-react';
 import { cn } from "@/lib/utils";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 export function GrupoFormModal({ grupoId, onClose, onSaved }) {
     const [grupo, setGrupo] = useState(null);
     const [loading, setLoading] = useState(true);
     const [permissoes, setPermissoes] = useState([]);
+    const [usuariosVinculados, setUsuariosVinculados] = useState([]);
     const [expandedAccordions, setExpandedAccordions] = useState({});
     const [categoriaSelecionada, setCategoriaSelecionada] = useState("Todos");
     const { showToast } = useToast();
@@ -36,6 +38,9 @@ export function GrupoFormModal({ grupoId, onClose, onSaved }) {
     
     // Nome do grupo state
     const [nomeGrupo, setNomeGrupo] = useState("");
+
+    // Filtro de usuários
+    const [usuarioFiltro, setUsuarioFiltro] = useState("");
 
     useEffect(() => {
         // Carrega grupo e permissões
@@ -52,7 +57,11 @@ export function GrupoFormModal({ grupoId, onClose, onSaved }) {
 
                     permissaoService.getAllPermissoesPorGrupo(usuario?.empresaId, grupoId)
                         .then(response => setPermissoes(response.data))
-                        .catch(() => setPermissoes([]))
+                        .catch(() => setPermissoes([]));
+
+                    grupoService.getAllUsuariosPorGrupo(grupoId)
+                        .then(response => setUsuariosVinculados(response.data))
+                        .catch(() => setUsuariosVinculados([]))
                         .finally(() => setLoading(false));
                 })
                 .catch(() => setGrupo(null));
@@ -204,6 +213,21 @@ export function GrupoFormModal({ grupoId, onClose, onSaved }) {
     const handleClearUser = (e) => {
         e.stopPropagation();
         setUsuarioResponsavelId("");
+    };
+
+    // Filtra usuários vinculados pelo nome
+    const usuariosFiltrados = usuarioFiltro
+      ? usuariosVinculados.filter(u =>
+          u.nome?.toLowerCase().includes(usuarioFiltro.toLowerCase())
+        )
+      : usuariosVinculados;
+
+    // Handler para remover usuário do grupo (implemente a lógica conforme sua API)
+    const handleRemoverUsuario = async (usuarioId) => {
+      // Exemplo: await grupoService.removerUsuarioDoGrupo(grupoId, usuarioId);
+      showToast('success', 'Usuário removido do grupo (exemplo).');
+      // Atualize a lista após remover
+      setUsuariosVinculados(prev => prev.filter(u => u.id !== usuarioId));
     };
 
     return (
@@ -386,7 +410,58 @@ export function GrupoFormModal({ grupoId, onClose, onSaved }) {
                         </ResizablePanelGroup>
                     </Card>                  
                 </TabsContent>
-                <TabsContent value="usuarios" className="md:min-h-[400px]"></TabsContent>
+                <TabsContent value="usuarios" className="md:min-h-[400px]">
+                    <Card className="md:max-h-[385px]">
+                        <div className="flex items-center justify-between py-4 px-4">
+                            <Input
+                                placeholder="Filtrar por nome do usuário..."
+                                value={usuarioFiltro}
+                                onChange={e => setUsuarioFiltro(e.target.value)}
+                                className="max-w-sm"
+                            />
+                        </div>
+                        <div className="overflow-hidden rounded-md border mx-4 mb-4">
+                            <Table>
+                              <TableHeader>
+                                <TableRow>
+                                  <TableHead>Usuário</TableHead>
+                                  <TableHead className="text-center"></TableHead>
+                                </TableRow>
+                              </TableHeader>
+                              <TableBody>
+                                {usuariosFiltrados.length ? (
+                                  usuariosFiltrados.map(usuario => (
+                                    <TableRow key={usuario.id}>
+                                      <TableCell>{usuario.nome}</TableCell>
+                                      <TableCell className="text-center">
+                                        <button
+                                          type="button"
+                                          title="Remover usuário do grupo"
+                                          onClick={() => handleRemoverUsuario(usuario.id)}
+                                          style={{
+                                            background: "none",
+                                            border: "none",
+                                            padding: 0,
+                                            cursor: "pointer"
+                                          }}
+                                        >
+                                          <Trash color="#dc2626" size={20} />
+                                        </button>
+                                      </TableCell>
+                                    </TableRow>
+                                  ))
+                                ) : (
+                                  <TableRow>
+                                    <TableCell colSpan={2} className="h-24 text-center">
+                                      Nenhum usuário vinculado.
+                                    </TableCell>
+                                  </TableRow>
+                                )}
+                              </TableBody>
+                            </Table>
+                        </div>
+                    </Card>
+                </TabsContent>
               </Tabs>
               <DialogFooter>
                 <DialogClose asChild>
