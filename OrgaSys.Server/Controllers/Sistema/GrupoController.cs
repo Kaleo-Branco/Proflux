@@ -4,6 +4,7 @@ using OrgaSys.Server.Core.Entidade.Sistema;
 using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Core.Model.Sistema;
 using OrgaSys.Server.Model;
+using OrgaSys.Server.Model.Sistema;
 using OrgaSys.Server.Service.Services.Sistema;
 using OrgaSys.Server.Service.Sistema;
 
@@ -138,6 +139,50 @@ namespace OrgaSys.Server.Controllers.Sistema
             grupo.IsAtivo = !grupo.IsAtivo;
 
             _grupoService.Update(grupo);
+
+            return Ok(new { success = true });
+        }
+
+        [HttpPut]
+        [Route("vincular")]
+        public IActionResult VincularUsuariosGrupo([FromBody] VincularUsuariosGrupoRequest request)
+        {
+            if (request == null || request.GrupoId <= 0)
+                return BadRequest();
+
+            var grupo = _grupoService.GetGrupoById(request.GrupoId);
+
+            if (grupo == null || !grupo.IsAtivo)
+                return NotFound();
+
+            if (request.UsuarioIds == null || !request.UsuarioIds.Any())
+                return BadRequest();
+
+            var usuarioList = _usuarioService.ObterPorIds(request.UsuarioIds);
+
+            _grupoService.VincularUsuariosAoGrupo(grupo, usuarioList);
+
+            return Ok(new { success = true });
+        }
+
+        [HttpPut]
+        [Route("desvincular")]
+        public IActionResult DesvincularUsuariosGrupo(int grupoid, int usuarioId)
+        {
+            if (grupoid <= 0 || usuarioId <= 0)
+                return BadRequest();
+
+            var grupo = _grupoService.GetGrupoById(grupoid);
+
+            if (grupo == null || !grupo.IsAtivo)
+                return NotFound();
+
+            var usuario = _usuarioService.GetById(usuarioId);
+
+            if (usuario == null || !usuario.IsAtivo)
+                return NotFound();
+
+            _grupoService.DesvincularUsuariosDoGrupo(grupo, usuario);
 
             return Ok(new { success = true });
         }

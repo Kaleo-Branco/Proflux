@@ -12,5 +12,6 @@ namespace OrgaSys.Server.Repository.Repositories.Sistema
         IList<Usuario> ObterTodosPorGrupoId(int grupoId);
         DetachedCriteria VerificaUsuarioPermissao(Usuario usuario, int idEmpresa);
         IList<Usuario> GetAllUsuarios(int empresaId);
+        IList<Usuario> ObterPorIds(IList<int> ids);
     }
 }

@@ -8,5 +8,7 @@ namespace OrgaSys.Server.Service.Services.Sistema
         IList<Grupo> GetAllGrupos(int empresaId);
         void Create(Grupo grupo);
         void Update(Grupo grupo);
+        void VincularUsuariosAoGrupo(Grupo grupo, IList<Usuario> usuarios);
+        void DesvincularUsuariosDoGrupo(Grupo grupo, Usuario usuario);
     }
 }

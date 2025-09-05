@@ -29,6 +29,14 @@ const grupoService = {
 
   getAllUsuariosPorGrupo: async (grupoId) => {
     return await api.get(`${API_BASE_URL}/${grupoId}/usuarios`);
+  },
+
+  vincularUsuarios: async (grupoId, usuarioIds) => {
+    return await api.put(`${API_BASE_URL}/vincular`, { grupoId, usuarioIds });
+  },
+
+  desvincularUsuario: async (grupoId, usuarioId) => {
+    return await api.put(`${API_BASE_URL}/desvincular?grupoid=${grupoId}&usuarioId=${usuarioId}`);
   }
 };
 

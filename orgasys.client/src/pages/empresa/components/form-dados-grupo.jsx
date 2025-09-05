@@ -21,6 +21,8 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { ChevronsUpDown, Check, X, Trash } from 'lucide-react';
 import { cn } from "@/lib/utils";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import TabelaUsuarioModal from '@/pages/empresa/components/tabela-usuario';
+import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader, AlertDialogFooter, AlertDialogTitle, AlertDialogDescription, AlertDialogAction, AlertDialogCancel } from "@/components/ui/alert-dialog";
 
 export function GrupoFormModal({ grupoId, onClose, onSaved }) {
     const [grupo, setGrupo] = useState(null);
@@ -41,6 +43,12 @@ export function GrupoFormModal({ grupoId, onClose, onSaved }) {
 
     // Filtro de usuários
     const [usuarioFiltro, setUsuarioFiltro] = useState("");
+    const [abrirModalVincular, setAbrirModalVincular] = useState(false);
+
+    // Desvincular usuário do grupo
+    const [usuarioParaDesvincular, setUsuarioParaDesvincular] = useState(null);
+    const [abrirDialogDesvincular, setAbrirDialogDesvincular] = useState(false);
+
 
     useEffect(() => {
         // Carrega grupo e permissões
@@ -193,7 +201,7 @@ export function GrupoFormModal({ grupoId, onClose, onSaved }) {
 
             await permissaoService.salvarPermissoes(permissaoRequest)
                 .then(() => {
-                    showToast('success','Permissões salvas com sucesso!');
+                    showToast('success','Grupo salvo com sucesso!');
                     if (onSaved) onSaved();
                 })
                 .catch(error => {
@@ -202,7 +210,7 @@ export function GrupoFormModal({ grupoId, onClose, onSaved }) {
                     } else {
                         showToast('error', 'Erro ao conectar com o servidor.');
                     }
-                    showToast('error', 'Erro ao salvar as permissões.');
+                    showToast('error', 'Erro ao salvar grupo.');
                 });
         } catch (error) {
             showToast("error", "Erro ao salvar grupo.");
@@ -222,12 +230,32 @@ export function GrupoFormModal({ grupoId, onClose, onSaved }) {
         )
       : usuariosVinculados;
 
-    // Handler para remover usuário do grupo (implemente a lógica conforme sua API)
+    // Handler para remover usuário do grupo
     const handleRemoverUsuario = async (usuarioId) => {
-      // Exemplo: await grupoService.removerUsuarioDoGrupo(grupoId, usuarioId);
-      showToast('success', 'Usuário removido do grupo (exemplo).');
-      // Atualize a lista após remover
-      setUsuariosVinculados(prev => prev.filter(u => u.id !== usuarioId));
+        try {
+            await grupoService.desvincularUsuario(grupoId, usuarioId);
+            showToast('success', 'Usuário desvinculado do grupo com sucesso!');
+            grupoService.getAllUsuariosPorGrupo(grupoId)
+                .then(response => setUsuariosVinculados(response.data))
+                .catch(() => setUsuariosVinculados([]));
+        } catch (error) {
+            showToast('error', 'Erro ao desvincular usuário do grupo.');
+        }
+    };
+
+    // Handler para vincular usuários ao grupo
+    const handleVincularUsuarios = async (usuarioIds) => {
+        if (!grupoId || !usuarioIds?.length) return;
+        try {
+            await grupoService.vincularUsuarios(grupoId, usuarioIds);
+            showToast('success', 'Usuários vinculados com sucesso!');
+            // Atualiza a lista de usuários vinculados
+            grupoService.getAllUsuariosPorGrupo(grupoId)
+                .then(response => setUsuariosVinculados(response.data))
+                .catch(() => setUsuariosVinculados([]));
+        } catch (error) {
+            showToast('error', 'Erro ao vincular usuários ao grupo.');
+        }
     };
 
     return (
@@ -419,6 +447,14 @@ export function GrupoFormModal({ grupoId, onClose, onSaved }) {
                                 onChange={e => setUsuarioFiltro(e.target.value)}
                                 className="max-w-sm"
                             />
+                            <Button
+                                type="button"
+                                variant="success"
+                                className="bg-green-600 text-white hover:bg-green-700"
+                                onClick={() => setAbrirModalVincular(true)}
+                            >
+                                Vincular Usuários
+                            </Button>
                         </div>
                         <div className="overflow-hidden rounded-md border mx-4 mb-4">
                             <Table>
@@ -433,21 +469,53 @@ export function GrupoFormModal({ grupoId, onClose, onSaved }) {
                                   usuariosFiltrados.map(usuario => (
                                     <TableRow key={usuario.id}>
                                       <TableCell>{usuario.nome}</TableCell>
-                                      <TableCell className="text-center">
-                                        <button
-                                          type="button"
-                                          title="Remover usuário do grupo"
-                                          onClick={() => handleRemoverUsuario(usuario.id)}
-                                          style={{
-                                            background: "none",
-                                            border: "none",
-                                            padding: 0,
-                                            cursor: "pointer"
-                                          }}
-                                        >
-                                          <Trash color="#dc2626" size={20} />
-                                        </button>
-                                      </TableCell>
+                                          <TableCell className="text-center">
+                                              <AlertDialog open={abrirDialogDesvincular && usuarioParaDesvincular === usuario.id} onOpenChange={open => {
+                                                  setAbrirDialogDesvincular(open);
+                                                  if (!open) setUsuarioParaDesvincular(null);
+                                              }}>
+                                                  <AlertDialogTrigger asChild>
+                                                      <button
+                                                          type="button"
+                                                          title="Remover usuário do grupo"
+                                                          onClick={() => {
+                                                              setUsuarioParaDesvincular(usuario.id);
+                                                              setAbrirDialogDesvincular(true);
+                                                          }}
+                                                          style={{
+                                                              background: "none",
+                                                              border: "none",
+                                                              padding: 0,
+                                                              cursor: "pointer"
+                                                          }}
+                                                      >
+                                                          <Trash color="#dc2626" size={20} />
+                                                      </button>
+                                                  </AlertDialogTrigger>
+                                                  <AlertDialogContent>
+                                                      <AlertDialogHeader>
+                                                          <AlertDialogTitle>Desvincular Usuário</AlertDialogTitle>
+                                                          <AlertDialogDescription>
+                                                              Tem certeza que deseja desvincular este usuário do grupo? Esta ação não poderá ser desfeita.
+                                                          </AlertDialogDescription>
+                                                      </AlertDialogHeader>
+                                                      <AlertDialogFooter>
+                                                          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                                          <AlertDialogAction
+                                                              onClick={async (e) => {
+                                                                  e.preventDefault();
+                                                                  await handleRemoverUsuario(usuario.id);
+                                                                  setAbrirDialogDesvincular(false);
+                                                                  setUsuarioParaDesvincular(null);
+                                                              }}
+                                                              style={{ backgroundColor: "#dc2626" }}
+                                                          >
+                                                              Sim, desvincular
+                                                          </AlertDialogAction>
+                                                      </AlertDialogFooter>
+                                                  </AlertDialogContent>
+                                              </AlertDialog>
+                                          </TableCell>
                                     </TableRow>
                                   ))
                                 ) : (
@@ -460,6 +528,14 @@ export function GrupoFormModal({ grupoId, onClose, onSaved }) {
                               </TableBody>
                             </Table>
                         </div>
+                        {abrirModalVincular && (
+                            <TabelaUsuarioModal
+                                open={abrirModalVincular}
+                                onClose={() => setAbrirModalVincular(false)}
+                                grupoId={grupoId}
+                                onVincularUsuarios={handleVincularUsuarios}
+                            />
+                        )}
                     </Card>
                 </TabsContent>
               </Tabs>

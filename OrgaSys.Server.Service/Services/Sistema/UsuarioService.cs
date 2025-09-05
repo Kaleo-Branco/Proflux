@@ -143,5 +143,13 @@ namespace OrgaSys.Server.Service.Sistema
 
             return _usuarioRepository.GetAllUsuarios(empresaId);
         }
+
+        public IList<Usuario> ObterPorIds(IList<int> ids)
+        {
+            if (ids == null || !ids.Any())
+                throw new ArgumentException(KeyMessages.Utils.IdNãoInformado);
+
+            return _usuarioRepository.ObterPorIds(ids);
+        }
     }
 }

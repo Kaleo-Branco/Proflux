@@ -121,5 +121,19 @@ namespace OrgaSys.Server.Repository.Repositories.Sistema
                 throw new Exception("Erro ao obter todos os usuários", ex);
             }
         }
+
+        public IList<Usuario> ObterPorIds(IList<int> ids)
+        {
+            try
+            {
+                return Session.Query<Usuario>()
+                                .Where(u => ids.Contains(u.Id) && u.IsAtivo)
+                                .ToList();
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("Erro ao obter usuários por IDs", ex);
+            }
+        }
     }
 }
