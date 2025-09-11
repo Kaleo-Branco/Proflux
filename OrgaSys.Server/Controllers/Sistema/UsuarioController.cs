@@ -1,9 +1,11 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using OrgaSys.Server.Core.Entidade.Sistema;
+﻿using OrgaSys.Server.Core.Entidade.Sistema;
 using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Core.Model.Sistema;
 using OrgaSys.Server.Model;
 using OrgaSys.Server.Service.Sistema;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using OrgaSys.Server.Core.Model.Sistema.ComboBox;
 
 namespace OrgaSys.Server.Controllers.Sistema
 {
@@ -39,6 +41,17 @@ namespace OrgaSys.Server.Controllers.Sistema
             var usuarios = _usuarioService.GetAllUsuarios(CurrentContext.CurrentEmpresaId);
 
             var usuarioModel = _mapper.ToMapper<IList<UsuarioResponseModel>>(usuarios);
+
+            return Ok(usuarioModel);
+        }
+
+        [HttpGet]
+        [Route("list")]
+        [Authorize]
+        public IActionResult GetList()
+        {
+            var usuarios = _usuarioService.GetAllUsuarios(CurrentContext.CurrentEmpresaId);
+            var usuarioModel = _mapper.ToMapper<IList<UsuarioCombobox>>(usuarios);
 
             return Ok(usuarioModel);
         }

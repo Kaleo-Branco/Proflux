@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using OrgaSys.Server.Core.Entidade.Sistema;
 using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Core.Model.Sistema;
+using OrgaSys.Server.Core.Model.Sistema.ComboBox;
 using OrgaSys.Server.Model;
 using OrgaSys.Server.Service.Services.Sistema;
 using OrgaSys.Server.Service.Sistema;
@@ -34,6 +35,16 @@ namespace OrgaSys.Server.Controllers.Sistema
 
             var grupoModels = _mapper.ToMapper<List<GrupoModel>>(grupos);
 
+            return Ok(grupoModels);
+        }
+
+        [HttpGet]
+        [Route("list")]
+        [Authorize]
+        public IActionResult GetGruposList()
+        {
+            var grupos = _grupoService.GetAllGrupos(CurrentContext.CurrentEmpresaId);
+            var grupoModels = _mapper.ToMapper<List<GrupoCombobox>>(grupos);
             return Ok(grupoModels);
         }
 

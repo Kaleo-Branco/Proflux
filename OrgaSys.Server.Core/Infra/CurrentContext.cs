@@ -1,4 +1,6 @@
-﻿namespace OrgaSys.Server.Core.Infra
+﻿using OrgaSys.Server.Core.Entidade.Sistema;
+
+namespace OrgaSys.Server.Core.Infra
 {
     public class CurrentContext
     {

@@ -27,9 +27,7 @@ namespace OrgaSys.Server.Core.Infra
                     .CurrentSessionContext<LazySessionContext>() // <-- ADICIONE ESTA LINHA!
                     .Mappings(cfg =>
                     {
-                        if (sessionFactoringName.Equals("default"))       
-                            AddMappingByAttribute(cfg.FluentMappings, typeof(DefaultMappingAttribute));                        
-                        else                        
+                            AddMappingByAttribute(cfg.FluentMappings, typeof(DefaultMappingAttribute));                                          
                             AddMappingByAttribute(cfg.FluentMappings, typeof(TenantMappingAttribute));                        
 
                         cfg.FluentMappings
@@ -88,6 +86,7 @@ namespace OrgaSys.Server.Core.Infra
                 {
                     if (Attribute.IsDefined(type, attributeMapping))
                     {
+                        Console.WriteLine($"Mapping adicionado: {type.FullName}");
                         fluentMappingsContainer.Add(type);
                     }
                 }

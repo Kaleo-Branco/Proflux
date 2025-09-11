@@ -10,6 +10,5 @@ namespace OrgaSys.Server.Repository.Repositories.Movimentos
 {
     public interface IProjetoRepository : IRepository<Projeto>
     {
-        void Salvar(Projeto projeto);
     }
 }

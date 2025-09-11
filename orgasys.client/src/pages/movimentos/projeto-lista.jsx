@@ -39,12 +39,16 @@ import {
     CardContent,
 } from '@/components/ui/card';
 import helperService from '@/utils/helperService';
+import projetoService from '@/service/movimentos/projetoService';
+import FormCadastroProjeto from './components/form-cadastro-projeto';
 
 function ProjetoLista() {
     const navigate = useNavigate();
     const showToast = useToast();
     const [isLoading, setIsLoading] = useState(false);
     const [situacaoProjeto, setSituacaoProjeto] = useState([]);
+    const [abrirModalProjeto, setAbrirModalProjeto] = useState(false);
+    const [projetoIdParaEditar, setProjetoIdParaEditar] = useState(null);
 
     const formBuscaProjetos = useForm({
         defaultValues: {
@@ -57,6 +61,16 @@ function ProjetoLista() {
 
     const buscaProjetos = async () => {
 
+    };
+
+    const handleNovoProjeto = () => {
+        setProjetoIdParaEditar(null);
+        setAbrirModalProjeto(true);
+    };
+
+    const handleEditarProjeto = (id) => {
+        setProjetoIdParaEditar(id);
+        setAbrirModalProjeto(true);
     };
 
     useEffect(() => {
@@ -75,12 +89,18 @@ function ProjetoLista() {
                     { label: "Projetos", active: true }
                 ]}
                 action={
-                    <Button onClick={() => navigate("/movimentos/projeto/novo")}>
+                    <Button onClick={handleNovoProjeto}>
                         <Plus className="mr-2 h-4 w-4"/>
                         Adicionar Projeto
                     </Button>
                 }
             />
+            {abrirModalProjeto && (
+                <FormCadastroProjeto
+                    projetoId={projetoIdParaEditar}
+                    onClose={() => setAbrirModalProjeto(false)}
+                />
+            )}
             <div className="flex grid grid-cols-12 gap-4 p-4">
                 <Card className="col-span-12">
                     <Form {...formBuscaProjetos}>

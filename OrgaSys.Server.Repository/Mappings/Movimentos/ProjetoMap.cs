@@ -24,33 +24,34 @@ namespace OrgaSys.Server.Repository.Mappings.Movimentos
                 .Not.Nullable();
             Map(x => x.DataCriacao)
                 .Not.Nullable();
-            Map(x => x.EntidadeGerente)
-                .CustomType<EnumStringType<TipoEntidade>>()
-                .Nullable();
-            Map(x => x.Gerente)
-                .Nullable();
             Map(x => x.DataConclusao)
                 .Nullable();
             Map(x => x.DataInicio)
                 .Nullable();
-            Map(x => x.Empresa)
+            Map(x => x.EmpresaId)
                 .Not.Nullable();
-            Map(x => x.UsuarioCriacao)
+            Map(x => x.UsuarioCriacaoId)
                 .Not.Nullable();
             Map(x => x.IsDeletado)
                 .Not.Nullable();
             Map(x => x.DataDelecao)
                 .Nullable();
-            Map(x => x.UsuarioDelecao)
+            Map(x => x.UsuarioDelecaoId)
                 .Nullable();
+            HasMany(x => x.Gerentes)
+                .KeyColumn("ProjetoId")
+                .Cascade.AllDeleteOrphan()
+                .ExtraLazyLoad()
+                .Inverse()
+                .ForeignKeyConstraintName("FK_IdProjetoGerente");
             HasMany(x => x.Colunas)
-                .KeyColumn("Projeto")
+                .KeyColumn("ProjetoId")
                 .Cascade.AllDeleteOrphan()
                 .ExtraLazyLoad()
                 .Inverse()
                 .ForeignKeyConstraintName("FK_IdProjeto");
             HasMany(x => x.Atividades)
-                .KeyColumn("Projeto")
+                .KeyColumn("ProjetoId")
                 .Cascade.AllDeleteOrphan()
                 .ExtraLazyLoad()
                 .Inverse()

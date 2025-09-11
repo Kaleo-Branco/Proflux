@@ -1,4 +1,5 @@
 ﻿using OrgaSys.Server.Core.Entidade.Movimentos;
+using OrgaSys.Server.Core.Entidade.Sistema;
 using System;
 using System.Collections.Generic;
 using System.Configuration;
@@ -10,6 +11,6 @@ namespace OrgaSys.Server.Service.Services.Movimentos
 {
     public interface IProjetoService
     {
-        void Salvar(Projeto projeto);
+        void Salvar(int empresaId, int usuarioId, Projeto projeto);
     }
 }

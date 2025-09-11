@@ -1,5 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using OrgaSys.Server.Core.Entidade.Movimentos;
+using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Core.Model.Movimentos;
 using OrgaSys.Server.Service.Services.Movimentos;
 
@@ -11,12 +13,17 @@ namespace OrgaSys.Server.Controllers.Movimento
     public class ProjetoController : BaseApiController
     {
         private readonly ICurrentContextProvider _contextProvider;
+        private readonly IAutoMapperToMapperMethods _mapper;
         private readonly IProjetoService _projetoService;
 
-        public ProjetoController(ICurrentContextProvider contextProvider, IProjetoService projetoService) : base(contextProvider)
+        public ProjetoController(ICurrentContextProvider contextProvider,
+            IProjetoService projetoService,
+            IAutoMapperToMapperMethods mapper
+            ) : base(contextProvider)
         {
             _projetoService = projetoService;
             _contextProvider = contextProvider;
+            _mapper = mapper;
         }
 
         [HttpGet]
@@ -38,7 +45,17 @@ namespace OrgaSys.Server.Controllers.Movimento
         [Authorize]
         public IActionResult Post([FromBody] ProjetoRequestModel model)
         {
-            return Ok("ProjetoController::Post");
+            if (model == null)
+                return BadRequest("Modelo inválido.");
+
+            var empresaId = _contextProvider.CurrentContext.CurrentEmpresaId;
+            var usuarioId = _contextProvider.CurrentContext.CurrentUsuarioId;
+
+            var projeto = _mapper.ToMapper<Projeto>(model);
+
+            _projetoService.Salvar(empresaId, usuarioId, projeto);
+
+            return Ok();
         }
 
         [HttpPut]

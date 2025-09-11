@@ -30,9 +30,11 @@ namespace OrgaSys.Server.Repository.Mappings.Movimentos
             Map(x => x.Ordem)
                 .Nullable();
             References(x => x.Coluna)
+                .Column("ColunaId")
                 .Not.Nullable()
                 .LazyLoad();
             References(x => x.Projeto)
+                .Column("ProjetoId")
                 .Not.Nullable()
                 .LazyLoad();
             Map(x => x.Empresa)

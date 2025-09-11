@@ -1,5 +1,8 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
+using OrgaSys.Server.Core.Infra;
+using OrgaSys.Server.Service.Services.Movimentos;
 
 namespace OrgaSys.Server.Controllers.Movimento
 {
@@ -8,8 +11,19 @@ namespace OrgaSys.Server.Controllers.Movimento
     [Authorize]
     public class ColunaController : BaseApiController
     {
-        public ColunaController(ICurrentContextProvider contextProvider) : base(contextProvider)
+        private readonly ICurrentContextProvider _contextProvider;
+        private readonly IAutoMapperToMapperMethods _mapper;
+        private readonly IColunaService _colunaService;
+
+        public ColunaController(
+            ICurrentContextProvider contextProvider,
+            IAutoMapperToMapperMethods mapper,
+            IColunaService colunaService
+            ) : base(contextProvider)
         {
+            _colunaService = colunaService;
+            _contextProvider = contextProvider;
+            _mapper = mapper;
         }
 
         [HttpGet]

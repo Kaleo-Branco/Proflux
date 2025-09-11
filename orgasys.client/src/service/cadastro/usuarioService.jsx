@@ -11,6 +11,10 @@ const usuarioService = {
         return await api.get(`${API_BASE_URL}/${id}`);
     },
 
+    getList: async () => {
+        return await api.get(`${API_BASE_URL}/list`);
+    },
+
     create: async (usuario) => {
         return await api.post(API_BASE_URL, usuario);
     },

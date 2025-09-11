@@ -6,7 +6,6 @@ namespace OrgaSys.Server.Core.Entidade.Movimentos
 {
     public class Atividade : EntidadeBase<int>
     {
-        public virtual int Id { get; set; }
         public virtual string Titulo { get; set; }
         public virtual string? Descricao { get; set; }
         public virtual Atividade? AtividadePai { get; set; }
