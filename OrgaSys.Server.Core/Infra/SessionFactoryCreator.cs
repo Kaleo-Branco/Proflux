@@ -24,11 +24,13 @@ namespace OrgaSys.Server.Core.Infra
 
                 var sessionFactory = Fluently.Configure()
                     .Database(MsSqlConfiguration.MsSql2012.ConnectionString(connectionString))
-                    .CurrentSessionContext<LazySessionContext>() // <-- ADICIONE ESTA LINHA!
+                    .CurrentSessionContext<LazySessionContext>()
                     .Mappings(cfg =>
                     {
-                            AddMappingByAttribute(cfg.FluentMappings, typeof(DefaultMappingAttribute));                                          
-                            AddMappingByAttribute(cfg.FluentMappings, typeof(TenantMappingAttribute));                        
+                        if (sessionFactoringName.Equals("default"))
+                            AddMappingByAttribute(cfg.FluentMappings, typeof(DefaultMappingAttribute));
+                        else
+                            AddMappingByAttribute(cfg.FluentMappings, typeof(TenantMappingAttribute));
 
                         cfg.FluentMappings
                             .Conventions.Add(typeof(CustomForeignKeyConvention))

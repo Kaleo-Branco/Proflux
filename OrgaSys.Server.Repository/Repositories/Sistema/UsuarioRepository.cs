@@ -31,24 +31,6 @@ namespace OrgaSys.Server.Repository.Repositories.Sistema
             }
         }
 
-        public void Salvar(Usuario usuario)
-        {
-            using (var session = SessionFactoryContainer.Current.GetByName("default").OpenSession())
-            using (var transaction = session.BeginTransaction())
-            {
-                try
-                {
-                    session.Save(usuario);
-                    transaction.Commit();
-                }
-                catch (Exception ex)
-                {
-                    transaction.Rollback();
-                    throw new Exception("Erro ao salvar usuário", ex);
-                }
-            }
-        }
-
         public Usuario GetUsuarioByEmail(string email)
         {
             using (var session = SessionFactoryContainer.Current.GetByName("default").OpenSession())

@@ -48,14 +48,14 @@ namespace OrgaSys.Server.Controllers.Movimento
             if (model == null)
                 return BadRequest("Modelo inválido.");
 
-            var empresaId = _contextProvider.CurrentContext.CurrentEmpresaId;
-            var usuarioId = _contextProvider.CurrentContext.CurrentUsuarioId;
+            var empresaId = CurrentContext.CurrentEmpresaId;
+            var usuarioId = CurrentContext.CurrentUsuarioId;
 
             var projeto = _mapper.ToMapper<Projeto>(model);
 
             _projetoService.Salvar(empresaId, usuarioId, projeto);
 
-            return Ok();
+            return Ok(new { success = true, id = projeto.Id });
         }
 
         [HttpPut]

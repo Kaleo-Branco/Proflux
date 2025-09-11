@@ -31,25 +31,45 @@ public class SessionProvider : ISessionProvider
 
     private static DatabaseType GetDatabaseTypeForEntity(Type entityType)
     {
-        // Procura todos os mappings no assembly do projeto
-        var mappingTypes = Assembly.GetExecutingAssembly().GetTypes()
-            .Where(t => t.IsClass && !t.IsAbstract);
-
-        foreach (var mapping in mappingTypes)
+        var assemblies = AppDomain.CurrentDomain.GetAssemblies();
+        foreach (var assembly in assemblies)
         {
-            var baseType = mapping.BaseType;
-            if (baseType == null || !baseType.IsGenericType) continue;
-
-            var mappedEntityType = baseType.GetGenericArguments().FirstOrDefault();
-            if (mappedEntityType == entityType)
+            IEnumerable<Type> mappingTypes;
+            try
             {
-                if (mapping.GetCustomAttributes(typeof(DefaultMappingAttribute), true).Any())
-                    return DatabaseType.Default;
-                if (mapping.GetCustomAttributes(typeof(TenantMappingAttribute), true).Any())
-                    return DatabaseType.Tenant;
+                mappingTypes = assembly.GetTypes().Where(t => t.IsClass && !t.IsAbstract);
+            }
+            catch (ReflectionTypeLoadException ex)
+            {
+                mappingTypes = ex.Types.Where(t => t != null && t.IsClass && !t.IsAbstract);
+            }
+
+            foreach (var mapping in mappingTypes)
+            {
+                var baseType = mapping.BaseType;
+                while (baseType != null)
+                {
+                    if (baseType.IsGenericType && baseType.GetGenericTypeDefinition() == typeof(FluentNHibernate.Mapping.ClassMap<>))
+                    {
+                        var mappedEntityType = baseType.GetGenericArguments().FirstOrDefault();
+                        if (mappedEntityType == entityType)
+                        {
+                            var customAttributes = mapping.GetCustomAttributes(false);
+                            foreach (var attr in customAttributes)
+                            {
+                                var attrTypeName = attr.GetType().Name;
+                                if (attrTypeName == nameof(DefaultMappingAttribute))
+                                    return DatabaseType.Default;
+                                if (attrTypeName == nameof(TenantMappingAttribute))
+                                    return DatabaseType.Tenant;
+                            }
+                        }
+                        break;
+                    }
+                    baseType = baseType.BaseType;
+                }
             }
         }
-
         return DatabaseType.Default;
     }
 }
