@@ -1,12 +1,9 @@
 ﻿using OrgaSys.Server.Core.Entidade.Sistema;
+using OrgaSys.Server.Repository.Repositories.Infra;
 
 namespace OrgaSys.Server.Repository.Repositories.Sistema
 {
-    public interface IPermissaoGrupoRepository
+    public interface IPermissaoGrupoRepository : IRepository<PermissaoGrupo>
     {
-        void Salvar(IEnumerable<PermissaoGrupo> permissaoGrupos);
-        void Salvar(PermissaoGrupo permissaoGrupos);
-        void Excluir(IEnumerable<PermissaoGrupo> permissaoGrupos);
-        void AdicionarPermissoes(IList<PermissaoGrupo> permissoesGrupo, Dictionary<int, string> permissoesAdding, Empresa empresa, int grupoId);
     }
 }

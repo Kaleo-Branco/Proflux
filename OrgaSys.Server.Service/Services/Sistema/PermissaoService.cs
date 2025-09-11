@@ -1,4 +1,7 @@
-﻿using OrgaSys.Server.Core.Entidade.Sistema;
+﻿using NHibernate;
+using NHibernate.Transform;
+using OrgaSys.Server.Core.Domain.ValueObject;
+using OrgaSys.Server.Core.Entidade.Sistema;
 using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Core.Model.Sistema;
 using OrgaSys.Server.Repository.Repositories.Sistema;
@@ -11,13 +14,15 @@ namespace OrgaSys.Server.Service.Services.Sistema
         private readonly IUsuarioRepository _usuarioRepositorio;
         private readonly IPermissaoGrupoRepository _permissaoGrupoRepositorio;
         private readonly IEmpresaRepository _empresaRepositorio;
+        private readonly IGrupoRepository _grupoRepositorio;
 
-        public PermissaoService(IPermissaoRepository permissaoRepositorio, IUsuarioRepository usuarioRepositorio, IPermissaoGrupoRepository permissaoGrupoRepositorio, IEmpresaRepository empresaRepositorio)
+        public PermissaoService(IPermissaoRepository permissaoRepositorio, IUsuarioRepository usuarioRepositorio, IPermissaoGrupoRepository permissaoGrupoRepositorio, IEmpresaRepository empresaRepositorio, IGrupoRepository grupoRepository)
         {
             _permissaoRepositorio = permissaoRepositorio;
             _usuarioRepositorio = usuarioRepositorio;
             _permissaoGrupoRepositorio = permissaoGrupoRepositorio;
             _empresaRepositorio = empresaRepositorio;
+            _grupoRepositorio = grupoRepository;
         }
 
         public IList<Permissao> ObterMenuNavegacao(Usuario usuario, int idEmpresa)
@@ -47,22 +52,29 @@ namespace OrgaSys.Server.Service.Services.Sistema
 
         public void SalvarPermissoes(int idEmpresa, int grupoId, Dictionary<int, string> permissoesAdding)
         {
-            try
+            using (var transaction = _permissaoGrupoRepositorio.Session.GetCurrentTransaction()?.IsActive ?? false ? null : _permissaoGrupoRepositorio.Session.BeginTransaction())
             {
-                var permissoesGrupo = _permissaoRepositorio.GetPermissoesByGrupoId(grupoId, idEmpresa);
+                try
+                {
+                    var permissoesGrupo = _permissaoGrupoRepositorio.Session.QueryOver<PermissaoGrupo>()
+                                                    .Fetch(SelectMode.Fetch, x => x.Permissao)
+                                                    .Where(x => x.Empresa.Id == idEmpresa && x.Grupo.Id == grupoId)
+                                                    .TransformUsing(Transformers.DistinctRootEntity)
+                                                    .List();
 
-                //Faz processo de remoção das permissões
-                RemoverPermissoesExceto(permissoesGrupo, permissoesAdding);
+                    //Faz processo de remoção das permissões
+                    RemoverPermissoesExceto(permissoesGrupo, permissoesAdding);
 
-                //Faz processo de adição/alteração das permissões
-                AdicionaPermissoes(permissoesGrupo, permissoesAdding, idEmpresa, grupoId);
+                    //Faz processo de adição/alteração das permissões
+                    AdicionaPermissoes(permissoesGrupo, permissoesAdding, idEmpresa, grupoId);
 
-                _permissaoGrupoRepositorio.Salvar(permissoesGrupo);
-
-            }
-            catch (Exception ex)
-            {
-                throw new FactoringException("Erro ao salvar permissões do grupo", ex);
+                    transaction?.Commit();
+                }
+                catch (Exception ex)
+                {
+                    transaction?.Rollback();
+                    throw new FactoringException("Erro ao salvar permissões do grupo", ex);
+                }
             }
         }
 
@@ -114,10 +126,48 @@ namespace OrgaSys.Server.Service.Services.Sistema
         {
             if (permissoesAdding.Any())
             {
-                var empresa = _empresaRepositorio.GetById(idEmpresa);
+                var empresa = _empresaRepositorio.ObterPorId(idEmpresa);
 
-                _permissaoGrupoRepositorio.AdicionarPermissoes(permissoesGrupo, permissoesAdding, empresa, grupoId);
+                using (var transaction = _permissaoGrupoRepositorio.Session.GetCurrentTransaction()?.IsActive == true ? null : _permissaoGrupoRepositorio.Session.BeginTransaction())
+                {
+                    try
+                    {
+                        foreach (var permiAdd in permissoesAdding)
+                        {
+                            var permiTipo = permissoesGrupo.FirstOrDefault(pt => pt.Permissao.Id == permiAdd.Key);
 
+                            if (permiTipo != null)
+                            {
+                                //Se é uma permi de campo e se o valor foi alterado
+                                if (permiTipo.Permissao.TipoPermissao == TipoPermissao.Campo && permiTipo.Valor != permiAdd.Value)
+                                {
+                                    permiTipo.Valor = permiAdd.Value;
+                                    _permissaoGrupoRepositorio.Salvar(permiTipo);
+                                }
+                            }
+                            else
+                            {
+                                //Adiciona nova permissão
+                                var permissao = _permissaoRepositorio.ObterPorId(permiAdd.Key);
+                                var permiGrupoAdd = new PermissaoGrupo
+                                {
+                                    Empresa = empresa,
+                                    Grupo = _grupoRepositorio.ObterPorId(grupoId),
+                                    Permissao = permissao,
+                                    Valor = permiAdd.Value
+                                };
+                                _permissaoGrupoRepositorio.Salvar(permiGrupoAdd);
+                            }
+                        }
+                        transaction?.Commit();
+                    }
+                    catch (Exception)
+                    {
+                        transaction?.Rollback();
+                        throw;
+                    }
+
+                }
             }
         }
     }

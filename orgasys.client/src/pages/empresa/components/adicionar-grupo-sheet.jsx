@@ -63,7 +63,6 @@ export function AdicionarGrupoSheet({ onGrupoCriado }) {
         setValue("");
     };
 
-    // Salvar grupo
     const handleSalvar = async () => {
         const nome = nomeRef.current?.value?.trim();
         if (!nome) {
@@ -78,7 +77,7 @@ export function AdicionarGrupoSheet({ onGrupoCriado }) {
             };
             const response = await grupoService.create(payload);
             if (response?.data?.id) {
-                if (onGrupoCriado) onGrupoCriado(response.data.id);
+                if (onGrupoCriado) onGrupoCriado(response.data.id, true);
                 setSheetOpen(false);
             }
         } catch (err) {

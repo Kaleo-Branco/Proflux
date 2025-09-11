@@ -1,4 +1,5 @@
 ﻿using FluentNHibernate.Data;
+using NHibernate;
 using NHibernate.Criterion;
 using OrgaSys.Server.Core.Entidade.Sistema;
 using OrgaSys.Server.Core.Infra;
@@ -12,62 +13,53 @@ namespace OrgaSys.Server.Repository.Repositories.Sistema
 
         public Usuario ValidaUsuarioEmailSenha(string email, string senha)
         {
-            using (var session = SessionFactoryContainer.Current.GetByName("default").OpenSession())
+            try
             {
-                try
-                {
-                    var usuario = session.Query<Usuario>()
-                                         .FirstOrDefault(u => u.Email == email && u.Empresa != null && u.Empresa.IsAtivo);
+                var usuario = Session.Query<Usuario>()
+                                        .FirstOrDefault(u => u.Email == email && u.Empresa != null && u.Empresa.IsAtivo);
 
-                    if (usuario != null && PasswordHasher.VerifyPassword(senha, usuario.Senha, usuario.SaltSenha))
-                        return usuario;
-
+                if (usuario != null && PasswordHasher.VerifyPassword(senha, usuario.Senha, usuario.SaltSenha))
                     return usuario;
-                }
-                catch (Exception ex)
-                {
-                    throw new Exception("Erro ao obter usuário", ex);
-                }
+
+                return usuario;
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("Erro ao obter usuário", ex);
             }
         }
 
         public Usuario GetUsuarioByEmail(string email)
         {
-            using (var session = SessionFactoryContainer.Current.GetByName("default").OpenSession())
+            try
             {
-                try
-                {
-                    var usuario = session.Query<Usuario>()
-                                         .FirstOrDefault(u => u.Email == email);
+                var usuario = Session.Query<Usuario>()
+                                        .FirstOrDefault(u => u.Email == email);
 
-                    return usuario;
-                }
-                catch (Exception ex)
-                {
-                    throw new Exception("Erro ao obter usuário", ex);
-                }
+                return usuario;
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("Erro ao obter usuário", ex);
             }
         }
 
         public IList<Usuario> ObterTodosPorGrupoId(int grupoId)
         {
-            using (var session = SessionFactoryContainer.Current.GetByName("default").OpenSession())
+            try
             {
-                try
-                {
-                    Grupo grupoAlias = null;
+                Grupo grupoAlias = null;
 
-                    var query = session.QueryOver<Usuario>()
-                        .JoinAlias(x => x.Grupos, () => grupoAlias)
-                        .Where(() => grupoAlias.Id == grupoId);
+                var query = Session.QueryOver<Usuario>()
+                    .JoinAlias(x => x.Grupos, () => grupoAlias)
+                    .Where(() => grupoAlias.Id == grupoId);
 
-                    return query.List<Usuario>();
+                return query.List<Usuario>();
 
-                }
-                catch (Exception ex)
-                {
-                    throw new Exception(KeyMessages.Usuario.ErroObterUsuario);
-                }
+            }
+            catch (Exception ex)
+            {
+                throw new Exception(KeyMessages.Usuario.ErroObterUsuario);
             }
         }
 
@@ -77,70 +69,54 @@ namespace OrgaSys.Server.Repository.Repositories.Sistema
             Grupo grupoAlias = null;
             PermissaoGrupo permissaoGrupoAlias = null;
 
-            using (var session = SessionFactoryContainer.Current.GetByName("default").OpenSession())
+            try
             {
-                try
-                {
-                    // Subquery: verifica se o usuário tem permissão via grupo
-                    var permissaoGrupoSubquery = QueryOver.Of<Usuario>()
-                    .JoinAlias(x => x.Grupos, () => grupoAlias)
-                    .JoinAlias(() => grupoAlias.Permissoes, () => permissaoGrupoAlias)
-                    .Where(() => permissaoGrupoAlias.Permissao.Id == permissaoAlias.Id)
-                    .And(u => u.Id == usuario.Id)
-                    .And(u => permissaoGrupoAlias.Empresa.Id == idEmpresa)
-                    .SelectList(list => 
-                        list.Select(Projections.Property(() => permissaoGrupoAlias.Permissao.Id))
-                    )
-                    .DetachedCriteria;
+                // Subquery: verifica se o usuário tem permissão via grupo
+                var permissaoGrupoSubquery = QueryOver.Of<Usuario>()
+                                                    .JoinAlias(x => x.Grupos, () => grupoAlias)
+                                                    .JoinAlias(() => grupoAlias.Permissoes, () => permissaoGrupoAlias)
+                                                    .Where(() => permissaoGrupoAlias.Permissao.Id == permissaoAlias.Id)
+                                                    .And(u => u.Id == usuario.Id)
+                                                    .And(u => permissaoGrupoAlias.Empresa.Id == idEmpresa)
+                                                    .SelectList(list => 
+                                                        list.Select(Projections.Property(() => permissaoGrupoAlias.Permissao.Id))
+                                                    )
+                                                    .DetachedCriteria;
 
-                    return permissaoGrupoSubquery;
-                }
-                catch (Exception ex)
-                {
-                    throw new Exception("Erro ao verificar permissão do usuário", ex);
-                }
+                return permissaoGrupoSubquery;
             }
-        }
-
-        public Usuario GetById(int id, bool isProxy = true)
-        {
-            using (var session = SessionFactoryContainer.Current.GetByName("default").OpenSession())
+            catch (Exception ex)
             {
-                try
-                {
-                    return isProxy
-                        ? session.Load<Usuario>(id)
-                        : session.Get<Usuario>(id);
-                }
-                catch (Exception ex)
-                {
-                    throw new Exception("Erro ao obter usuário por ID", ex);
-                }
+                throw new Exception("Erro ao verificar permissão do usuário", ex);
             }
         }
 
         public IList<Usuario> GetAllUsuarios(int empresaId)
         {
-            using (var session = SessionFactoryContainer.Current.GetByName("default").OpenSession())
+            try
             {
-                try
-                {
-                    return session.Query<Usuario>()
-                                  .Where(u => u.Empresa.Id == empresaId && u.IsAtivo)
-                                  .ToList();
-                }
-                catch (Exception ex)
-                {
-                    throw new Exception("Erro ao obter todos os usuários", ex);
-                }
+                return Session.Query<Usuario>()
+                                .Where(u => u.Empresa.Id == empresaId && u.IsAtivo)
+                                .ToList();
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("Erro ao obter todos os usuários", ex);
             }
         }
 
-        //public Usuario ValidaUsuarioEmailSenha(string email, string senha)
-        //{
-        //    // Aqui você pode usar a Session já resolvida pelo provider
-        //    return Session.Query<Usuario>()
-        //        .FirstOrDefault(u => u.Email == email && u.Senha == senha);
-        //}
+        public IList<Usuario> ObterPorIds(IList<int> ids)
+        {
+            try
+            {
+                return Session.Query<Usuario>()
+                                .Where(u => ids.Contains(u.Id) && u.IsAtivo)
+                                .ToList();
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("Erro ao obter usuários por IDs", ex);
+            }
+        }
     }
 }

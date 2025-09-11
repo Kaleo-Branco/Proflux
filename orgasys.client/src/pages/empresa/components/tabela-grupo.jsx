@@ -14,6 +14,7 @@ import grupoService from '@/service/cadastro/grupoService';
 import { useToast } from '@/context/ToastContext';
 import { AdicionarGrupoSheet } from '@/pages/empresa/components/adicionar-grupo-sheet';
 import { GrupoFormModal } from '@/pages/empresa/components/form-dados-grupo';
+import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader, AlertDialogFooter, AlertDialogTitle, AlertDialogDescription, AlertDialogAction, AlertDialogCancel } from "@/components/ui/alert-dialog";
 
 export function DataTableGrupo() {
     const [data, setData] = useState([]);
@@ -49,15 +50,60 @@ export function DataTableGrupo() {
     }, []);
 
     // Função para atualizar a tabela após criar grupo
-    const handleGrupoCriado = async (novoGrupoId) => {
+    const handleGrupoCriado = async (novoGrupoId, isAbrirModalEdicao) => {
         try {
             setLoading(true);
             const response = await grupoService.getAll();
             setData(response.data);
-            setGrupoIdParaEditar(novoGrupoId);
-            setAbrirModalGrupo(true);
+            if (isAbrirModalEdicao) {
+                setGrupoIdParaEditar(novoGrupoId);
+                setAbrirModalGrupo(true);
+            };
         } catch (e) {
             showToast('error', 'Erro ao atualizar lista de grupos.');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    // Função para excluir grupo
+    const handleGrupoExcluir = async (grupoId) => {
+        setLoading(true);
+        try {
+            await grupoService.delete(grupoId)
+            .then(response => {
+                showToast('success', 'Grupo excluído com sucesso!');
+                handleGrupoCriado(null, false);
+            })
+            .catch(error => {
+                if (error.response && error.response.data && error.response.data.message) {
+                    showToast('error', error.response.data.message);
+                } else {
+                    showToast('error', 'Erro ao conectar com o servidor.');
+                }
+                showToast('error', 'Erro ao excluir grupo.');
+            });
+        } catch (error) {
+            showToast('error', 'Erro ao excluir grupo.');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    // Função para ativar/inativar grupo
+    const handleGrupoAtivarInativar = async (grupoId, isAtivo) => {
+        setLoading(true);
+        try {
+            await grupoService.ativarInativar(grupoId);
+            showToast(
+                'success',
+                isAtivo
+                    ? 'Grupo inativado com sucesso!'
+                    : 'Grupo ativado com sucesso!'
+            );
+            handleGrupoCriado(null, false);
+        } catch (error) {
+            showToast('error', 'Erro ao alterar situação do grupo.');
         } finally {
             setLoading(false);
         }
@@ -119,11 +165,65 @@ export function DataTableGrupo() {
                                 >
                                     <Pencil /> Editar
                                 </DropdownMenuItem>
-                                <DropdownMenuItem>
-                                    {grupo.isAtivo ? <><ShieldMinus /> Inativar</> : <><ShieldCheck /> Ativar</>}
-                                </DropdownMenuItem>
+                                <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                        <DropdownMenuItem onSelect={e => e.preventDefault()}>
+                                            {grupo.isAtivo ? <><ShieldMinus /> Inativar</> : <><ShieldCheck /> Ativar</>}
+                                        </DropdownMenuItem>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                            <AlertDialogTitle>
+                                                {grupo.isAtivo ? 'Inativar Grupo' : 'Ativar Grupo'}
+                                            </AlertDialogTitle>
+                                            <AlertDialogDescription>
+                                                {grupo.isAtivo
+                                                    ? 'Tem certeza que deseja inativar este grupo? Usuários vinculados perderão acesso às permissões deste grupo.'
+                                                    : 'Tem certeza que deseja ativar este grupo?'}
+                                            </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                            <AlertDialogAction
+                                                onClick={async (e) => {
+                                                    e.preventDefault();
+                                                    await handleGrupoAtivarInativar(grupo.id, grupo.isAtivo);
+                                                }}
+                                                style={{ backgroundColor: grupo.isAtivo ? "#dc2626" : "#22c55e" }}
+                                            >
+                                                {grupo.isAtivo ? 'Sim, inativar' : 'Sim, ativar'}
+                                            </AlertDialogAction>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
                                 <DropdownMenuSeparator />
-                                <DropdownMenuItem><Trash /> Excluir</DropdownMenuItem>
+                                <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                        <DropdownMenuItem onSelect={e => e.preventDefault()}>
+                                            <Trash /> Excluir
+                                        </DropdownMenuItem>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                            <AlertDialogTitle>Excluir Grupo</AlertDialogTitle>
+                                            <AlertDialogDescription>
+                                                Tem certeza que deseja excluir este grupo? Esta ação não poderá ser desfeita.
+                                            </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                            <AlertDialogAction
+                                                onClick={async (e) => {
+                                                    e.preventDefault();
+                                                    await handleGrupoExcluir(grupo.id);
+                                                }}
+                                                style={{ backgroundColor: "#dc2626" }}
+                                            >
+                                                Sim, excluir
+                                            </AlertDialogAction>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
                             </DropdownMenuContent>
                         </DropdownMenu>
                     </div>
@@ -172,6 +272,10 @@ export function DataTableGrupo() {
                     <GrupoFormModal
                         grupoId={grupoIdParaEditar}
                         onClose={() => setAbrirModalGrupo(false)}
+                        onSaved={async () => {
+                            handleGrupoCriado(null, false);
+                            setAbrirModalGrupo(false);
+                        }}
                     />
                 )}
             </div>
