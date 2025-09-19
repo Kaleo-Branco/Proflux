@@ -55,11 +55,11 @@ export function GrupoFormModal({ grupoId, onClose, onSaved }) {
     const [categoriaDialog, setCategoriaDialog] = useState({
         open: false,
         categoria: null,
-        action: null // 'add' or 'remove'
+        action: null
     });
 
     // Verifica permissão de edição do grupo
-    const isPermiteEditar = authorizeService.hasPermission("SIS.GRUPO_U") /*&& !(grupo?.isGrupoAdministrador === true)*/;
+    const isPermiteEditar = authorizeService.hasPermission("SIS.GRUPO_U") && !(grupo?.isGrupoAdministrador === true);
 
     // Verifica permissão para vincular usuários ao grupo
     const isPermiteVincularUsuarios = authorizeService.hasPermission("SIS.GRUPO_VINCULAR_USUARIO");
