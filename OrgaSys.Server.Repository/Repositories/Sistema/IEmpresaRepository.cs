@@ -1,12 +1,11 @@
 ﻿using OrgaSys.Server.Core.Entidade.Sistema;
+using OrgaSys.Server.Repository.Repositories.Infra;
 
 namespace OrgaSys.Server.Repository.Repositories.Sistema
 {
-    public interface IEmpresaRepository
+    public interface IEmpresaRepository : IRepository<Empresa>
     {
-        Empresa GetById(int empresaId, bool isProxy = true);
         Empresa GetEmpresaByDocumento(string documento);
-        void Salvar(Empresa empresa);
         bool IsDocumentoUnique(string documento, int? empresaId = null);
     }
 }

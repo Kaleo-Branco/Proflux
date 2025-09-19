@@ -16,7 +16,7 @@ namespace OrgaSys.Server.Service.Sistema
             if (empresaId <= 0)
                 throw new Exception("O ID da empresa deve ser maior que zero.");
 
-            return _empresaRepository.GetById(empresaId, isProxy);
+            return _empresaRepository.ObterPorId(empresaId, isProxy);
         }
 
         public void Salvar(Empresa empresa)

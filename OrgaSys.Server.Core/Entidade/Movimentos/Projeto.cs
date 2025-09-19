@@ -1,15 +1,25 @@
-﻿using OrgaSys.Server.Core.Entidade.Utility;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using OrgaSys.Server.Core.Domain.ValueObject;
+using OrgaSys.Server.Core.Entidade.Utility;
 
 namespace OrgaSys.Server.Core.Entidade.Movimentos
 {
     public class Projeto : EntidadeBase<int>
     {
-        public virtual int Id { get; set; }
-        public virtual string Nome {get; set; }
+        public virtual string Titulo {get; set; }
+        public virtual string? Descricao { get; set; }
+        public virtual SituacaoProjeto Situacao { get; set; }
+        public virtual DateTime DataCriacao { get; set; }
+        public virtual DateTime? DataConclusao { get; set; }
+        public virtual DateTime? DataInicio { get; set; }
+        public virtual int EmpresaId { get; set; }
+        public virtual IList<GerenteProjeto>? Gerentes { get; set; }
+        public virtual int UsuarioCriacaoId { get; set; }
+        public virtual bool IsDeletado { get; set; }
+        public virtual DateTime? DataDelecao { get; set; }
+        public virtual int? UsuarioDelecaoId { get; set; }
+        public virtual int Versao { get; set; }
+        public virtual IList<Coluna>? Colunas { get; set; }
+        public virtual IList<Atividade>? Atividades { get; set; }
+        public virtual int? SomaPontuacao { get { return Atividades?.Where(a => a.Pontuacao.HasValue).Sum(a => a.Pontuacao.Value) ?? 0; }}
     }
 }

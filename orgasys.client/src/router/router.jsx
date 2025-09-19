@@ -8,6 +8,7 @@ import LoginUsuario from '../pages/cadastro/login-usuario';
 import CadastroEmpresa from '../pages/cadastro/cadastro-empresa';
 import PaginaPrincipal from '../pages/pagina-principal';
 import DadosEmpresa from '../pages/empresa/dados-empresa';
+import ProjetoLista from '../pages/movimentos/projeto-lista';
 
 const router = createBrowserRouter([
     {
@@ -31,6 +32,10 @@ const router = createBrowserRouter([
                     {
                         path: '/empresa',
                         Component: DadosEmpresa,
+                    },
+                    {
+                        path: '/projetos',
+                        Component: ProjetoLista,
                     }
                 ]
             },

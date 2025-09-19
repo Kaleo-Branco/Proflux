@@ -1,4 +1,4 @@
-import api from '@/utils/api';
+﻿import api from '@/utils/api';
 
 const API_BASE_URL = 'api/helper/enum';
 
@@ -12,6 +12,10 @@ const helperService = {
         const response = await api.get(`${API_BASE_URL}/EstadosBrasil`);
         return response.data;
     },
+
+    getSituacaoProjeto: async () => {
+        return await api.get(`${API_BASE_URL}/SituacaoProjeto`);
+    }
 }
 
 export default helperService;

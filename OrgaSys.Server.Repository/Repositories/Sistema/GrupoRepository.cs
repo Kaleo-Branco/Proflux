@@ -1,4 +1,5 @@
-﻿using OrgaSys.Server.Core.Entidade.Sistema;
+﻿using NHibernate;
+using OrgaSys.Server.Core.Entidade.Sistema;
 using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Repository.Repositories.Infra;
 
@@ -10,53 +11,32 @@ namespace OrgaSys.Server.Repository.Repositories.Sistema
         {
         }
 
-        public Grupo GetGrupobyId(int id, bool isProxy = true)
-        {
-            using (var session = SessionFactoryContainer.Current.GetByName("default").OpenSession())
-            using (var transaction = session.BeginTransaction())
-            {
-                try
-                {
-                    return isProxy ? session.Get<Grupo>(id) : session.Load<Grupo>(id);
-                }
-                catch
-                {
-                    throw new FactoringException(KeyMessages.Grupo.GrupoErroAoObterGrupo);
-                }
-            }
-        }
-
         public IList<Grupo> GetAllGrupos(int empresaId)
         {
-            using (var session = SessionFactoryContainer.Current.GetByName("default").OpenSession())
-            using (var transaction = session.BeginTransaction())
+            try
             {
-                try
-                {
-                    return session.Query<Grupo>()
-                              .Where(g => g.Empresa.Id == empresaId)
-                              .ToList();
-                }
-                catch
-                {
-                    throw new FactoringException(KeyMessages.Grupo.GrupoErroAoObterGrupo);
-                }
+                return Session.Query<Grupo>()
+                            .Where(g => g.Empresa.Id == empresaId)
+                            .ToList();
+            }
+            catch
+            {
+                throw new FactoringException(KeyMessages.Grupo.GrupoErroAoObterGrupo);
             }
         }
 
         public void Create(Grupo grupo)
         {
-            using (var session = SessionFactoryContainer.Current.GetByName("default").OpenSession())
-            using (var transaction = session.BeginTransaction())
+            using (var transaction = Session.GetCurrentTransaction()?.IsActive == true ? null : Session.BeginTransaction())
             {
                 try
                 {
-                    session.Save(grupo);
-                    transaction.Commit();
+                    Session.Save(grupo);
+                    transaction?.Commit();
                 }
                 catch
                 {
-                    transaction.Rollback();
+                    transaction?.Rollback();
                     throw new FactoringException(KeyMessages.Grupo.GrupoErroAoCriar);
                 }
             }
@@ -64,12 +44,11 @@ namespace OrgaSys.Server.Repository.Repositories.Sistema
 
         public void Update(Grupo grupo)
         {
-            using (var session = SessionFactoryContainer.Current.GetByName("default").OpenSession())
-            using (var transaction = session.BeginTransaction())
+            using (var transaction = Session.GetCurrentTransaction()?.IsActive == true ? null : Session.BeginTransaction())
             {
                 try
                 {
-                    session.Update(grupo);
+                    Session.Update(grupo);
                     transaction.Commit();
                 }
                 catch

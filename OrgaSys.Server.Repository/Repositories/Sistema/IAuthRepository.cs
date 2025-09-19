@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace OrgaSys.Server.Repository.Repositories.Sistema
 {
-    public interface IAuthRepository
+    public interface IAuthRepository : IRepository<Usuario>
     {
         void SalvarNovoCadastro(Usuario usuario, Empresa empresa);
         void CreateTenantDatabase(string tenantName);

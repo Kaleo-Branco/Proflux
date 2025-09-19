@@ -6,6 +6,14 @@ namespace OrgaSys.Server.Repository.Repositories.Infra
     public interface IRepository<TEntity> where TEntity : IEntidadeBase
     {
         ISession Session { get; }
-        TEntity ObterPorId(int id, bool isProxy = true);
+        void Salvar(TEntity entidade);
+
+        void Salvar(IEnumerable<TEntity> entidades);
+
+        void Excluir(TEntity entidade);
+
+        void Excluir(IEnumerable<TEntity> entidades);
+
+        TEntity ObterPorId(object id, bool isProxy = true);
     }
 }

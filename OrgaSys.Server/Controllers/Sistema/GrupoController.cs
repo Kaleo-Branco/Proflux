@@ -3,7 +3,9 @@ using Microsoft.AspNetCore.Mvc;
 using OrgaSys.Server.Core.Entidade.Sistema;
 using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Core.Model.Sistema;
+using OrgaSys.Server.Core.Model.Sistema.ComboBox;
 using OrgaSys.Server.Model;
+using OrgaSys.Server.Model.Sistema;
 using OrgaSys.Server.Service.Services.Sistema;
 using OrgaSys.Server.Service.Sistema;
 
@@ -28,12 +30,9 @@ namespace OrgaSys.Server.Controllers.Sistema
 
         [HttpGet]
         [Route("all")]
-        public ActionResult GetAllGrupos(int empresaId)
+        public ActionResult GetAllGrupos()
         {
-            if (empresaId <= 0)
-                return NotFound();
-
-            var grupos = _grupoService.GetAllGrupos(empresaId);
+            var grupos = _grupoService.GetAllGrupos(CurrentContext.CurrentEmpresaId);
 
             var grupoModels = _mapper.ToMapper<List<GrupoModel>>(grupos);
 
@@ -41,6 +40,17 @@ namespace OrgaSys.Server.Controllers.Sistema
         }
 
         [HttpGet]
+        [Route("list")]
+        [Authorize]
+        public IActionResult GetGruposList()
+        {
+            var grupos = _grupoService.GetAllGrupos(CurrentContext.CurrentEmpresaId);
+            var grupoModels = _mapper.ToMapper<List<GrupoCombobox>>(grupos);
+            return Ok(grupoModels);
+        }
+
+        [HttpGet]
+        [Route("{id}")]
         public IActionResult GetGrupoById(int id)
         {
             if (id <= 0)
@@ -93,6 +103,7 @@ namespace OrgaSys.Server.Controllers.Sistema
         }
 
         [HttpDelete]
+        [Route("{id}")]
         public IActionResult DeleteGrupo(int id)
         {
             if (id <= 0)
@@ -122,6 +133,69 @@ namespace OrgaSys.Server.Controllers.Sistema
             var usuario = _usuarioService.ObterTodosPorGrupoId(grupoId);
 
             return Ok(_mapper.ToMapper<List<UsuarioModel>>(usuario));
+        }
+
+        [HttpPut]
+        [Route("ativar_inativar/{id}")]
+        public IActionResult AtivarInativarGrupo(int id)
+        {
+            if (id <= 0)
+                return NotFound();
+
+            var grupo = _grupoService.GetGrupoById(id);
+
+            if (grupo == null)
+                return NotFound();
+
+            grupo.IsAtivo = !grupo.IsAtivo;
+
+            _grupoService.Update(grupo);
+
+            return Ok(new { success = true });
+        }
+
+        [HttpPut]
+        [Route("vincular")]
+        public IActionResult VincularUsuariosGrupo([FromBody] VincularUsuariosGrupoRequest request)
+        {
+            if (request == null || request.GrupoId <= 0)
+                return BadRequest();
+
+            var grupo = _grupoService.GetGrupoById(request.GrupoId);
+
+            if (grupo == null || !grupo.IsAtivo)
+                return NotFound();
+
+            if (request.UsuarioIds == null || !request.UsuarioIds.Any())
+                return BadRequest();
+
+            var usuarioList = _usuarioService.ObterPorIds(request.UsuarioIds);
+
+            _grupoService.VincularUsuariosAoGrupo(grupo, usuarioList);
+
+            return Ok(new { success = true });
+        }
+
+        [HttpPut]
+        [Route("desvincular")]
+        public IActionResult DesvincularUsuariosGrupo(int grupoid, int usuarioId)
+        {
+            if (grupoid <= 0 || usuarioId <= 0)
+                return BadRequest();
+
+            var grupo = _grupoService.GetGrupoById(grupoid);
+
+            if (grupo == null || !grupo.IsAtivo)
+                return NotFound();
+
+            var usuario = _usuarioService.GetById(usuarioId);
+
+            if (usuario == null || !usuario.IsAtivo)
+                return NotFound();
+
+            _grupoService.DesvincularUsuariosDoGrupo(grupo, usuario);
+
+            return Ok(new { success = true });
         }
     }
 }
