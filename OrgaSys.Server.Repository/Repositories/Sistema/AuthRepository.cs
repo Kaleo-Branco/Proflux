@@ -1,34 +1,35 @@
 ﻿using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
+using NHibernate;
 using OrgaSys.Server.Core.Entidade.Sistema;
 using OrgaSys.Server.Core.Infra;
+using OrgaSys.Server.Repository.Repositories.Infra;
 
 namespace OrgaSys.Server.Repository.Repositories.Sistema
 {
-    public class AuthRepository : IAuthRepository
+    public class AuthRepository : NHibernateRepositorio<Usuario> ,IAuthRepository
     {
         private readonly IConfiguration _configuration;
 
-        public AuthRepository(IConfiguration configuration)
+        public AuthRepository( ISessionProvider sessionProvider, IConfiguration configuration) : base(sessionProvider)
         {
             _configuration = configuration;
         }
 
         public void SalvarNovoCadastro(Usuario usuario, Empresa empresa)
         {
-            using (var session = SessionFactoryContainer.Current.GetByName("default").OpenSession())
-            using (var transaction = session.BeginTransaction())
+            using (var transaction = Session.GetCurrentTransaction()?.IsActive == true ? null : Session.BeginTransaction())
             {
                 try
                 {
-                    session.Save(empresa);
-                    session.Flush();
+                    Session.Save(empresa);
+                    Session.Flush();
 
                     empresa.SetTenantName();
-                    session.Update(empresa);
+                    Session.Update(empresa);
 
                     usuario.Empresa = empresa;
-                    session.Save(usuario);
+                    Session.Save(usuario);
 
                     transaction.Commit();
                 }

@@ -2,15 +2,18 @@
 import { Breadcrumb, BreadcrumbList, BreadcrumbItem, BreadcrumbLink, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
 import { cn } from "@/lib/utils";
 
-export function PageHeader({ title, breadcrumbs = [] }) {
+export function PageHeader({ title, breadcrumbs = [], action }) {
     return (
-        <div className="mb-6 pl-6 bg-[#ededed] py-2 pt-6">
-            <h1
-                className="text-[3rem] font-bold text-[#666] leading-none font-sans mb-2"
-                style={{ fontFamily: "Arial, Helvetica, sans-serif" }}
-            >
-                {title}
-            </h1>
+        <div className="pl-6 bg-[#ededed] py-2 pt-6">
+            <div className="flex items-center justify-between mb-2">
+                <h1
+                    className="text-[3rem] font-bold text-[#666] leading-none font-sans"
+                    style={{ fontFamily: "Arial, Helvetica, sans-serif" }}
+                >
+                    {title}
+                </h1>
+                {action && <div className="mr-5">{action}</div>}
+            </div>
             <Breadcrumb>
                 <BreadcrumbList>
                     {breadcrumbs.map((item, idx) => (

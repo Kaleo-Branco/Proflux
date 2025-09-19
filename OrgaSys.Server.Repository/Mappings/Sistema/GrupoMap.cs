@@ -19,19 +19,22 @@ namespace OrgaSys.Server.Repository.Mappings.Sistema
             HasMany(x => x.Permissoes)
                 .Inverse()
                 .LazyLoad();
-            Map(x => x.IsAtivo);
+            Map(x => x.IsAtivo)
+                .Not.Nullable()
+                .Default("1");
             Map(x => x.IsGrupoSistema);
             References(x => x.Empresa)
                 .LazyLoad()
                 .Not.Nullable();
             Map(x => x.IsDeletado);
             Map(x => x.DataDelecao)
-                .Nullable()
-                .Not.Insert();
+                .Nullable();
             Map(x => x.TipoGrupo)
                 .CustomType<EnumStringType<TipoUsuario>>()
                 .Not.Nullable()
                 .Default("Usuario");
+            Map(x => x.UsuarioResponsavelId)
+                .Nullable();
             Where($"{nameof(Grupo.IsDeletado)} = 0");
         }
     }

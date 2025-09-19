@@ -1,33 +1,19 @@
-﻿using OrgaSys.Server.Core.Entidade.Movimentos;
+﻿using NHibernate;
+using OrgaSys.Server.Core.Entidade.Movimentos;
 using OrgaSys.Server.Core.Infra;
-using OrgaSys.Server.Core.Entidade.Sistema;
+using OrgaSys.Server.Repository.Repositories.Infra;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using static NHibernate.Engine.Query.CallableParser;
 
 namespace OrgaSys.Server.Repository.Repositories.Movimentos
 {
-    public class ProjetoRepository : IProjetoRepository
+    public class ProjetoRepository : NHibernateRepositorio<Projeto>, IProjetoRepository
     {
-        public IList<Projeto> GetAllProjetos()
+        public ProjetoRepository(ISessionProvider sessionProvider) : base(sessionProvider)
         {
-            using (var session = SessionFactoryContainer.Current.GetByName("tenant").OpenSession())
-            {
-                try
-                {
-                    var projetos = session.Query<Projeto>()
-                        .ToList();
-
-                    return projetos;
-                }
-                catch (Exception ex)
-                {
-                    throw new Exception("Erro ao obter projeto", ex);
-                }
-            }
         }
     }
 }
