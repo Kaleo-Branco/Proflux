@@ -28,6 +28,14 @@ const getUserGroups = () => {
 };
 
 /**
+ * Retorna o ID do usuário logado ou null se não estiver disponível.
+ */
+const getUserId = () => {
+  const usuario = getUsuario();
+  return usuario && usuario.id ? usuario.id : null;
+}
+
+/**
  * Verifica se o usuário pertence a um grupo pelo id.
  * @param {number} grupoId
  * @returns {boolean}
@@ -53,6 +61,7 @@ const authorizeService = {
   isInGroup,
   getPermissoes,
   hasPermission,
+  getUserId,
 };
 
 export default authorizeService;

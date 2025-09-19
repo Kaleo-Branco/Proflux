@@ -6,8 +6,16 @@ import { Checkbox } from '@/components/ui/checkbox';
 import PropTypes from "prop-types";
 import { IMaskInput } from "react-imask";
 import React from 'react';
+import authorizeService from "@/utils/authorizeService";
 
 export default function EmpresaFormFields({ formEmpresa, naturezaJuridica, estadosBrasil, showSensitiveFields = true }) {
+    // Verifica se o usuário tem id
+    const userId = authorizeService.getUserId();
+    // Verifica se o usuário tem permissão para editar
+    const isPermiteEditar = authorizeService.hasPermission("SIS.EMPRESA_U");
+    // Bloqueia campos se tem id e não tem permissão de editar
+    const isCamposBloqueados = userId && !isPermiteEditar;
+
     return (
         <div className="flex flex-col md:flex-row gap-8">
             <div className="flex-1 space-y-4">
@@ -22,13 +30,14 @@ export default function EmpresaFormFields({ formEmpresa, naturezaJuridica, estad
                                     className="flex gap-6"
                                     value={field.value}
                                     onValueChange={field.onChange}
+                                    disabled={isCamposBloqueados}
                                 >
                                     <FormItem className="flex items-center gap-2">
-                                        <RadioGroupItem value="Juridica" id="juridica" />
+                                        <RadioGroupItem value="Juridica" id="juridica" disabled={isCamposBloqueados} />
                                         <FormLabel htmlFor="juridica" className="font-normal cursor-pointer">Pessoa Jurídica</FormLabel>
                                     </FormItem>
                                     <FormItem className="flex items-center gap-2">
-                                        <RadioGroupItem value="Fisica" id="fisica" />
+                                        <RadioGroupItem value="Fisica" id="fisica" disabled={isCamposBloqueados} />
                                         <FormLabel htmlFor="fisica" className="font-normal cursor-pointer">Pessoa Física</FormLabel>
                                     </FormItem>
                                 </RadioGroup>
@@ -48,7 +57,7 @@ export default function EmpresaFormFields({ formEmpresa, naturezaJuridica, estad
                                 <span className="text-red-500">*</span>
                             </FormLabel>
                             <FormControl>
-                                <Input placeholder="Digite a razão social da sua empresa" {...field} />
+                                <Input placeholder="Digite a razão social da sua empresa" {...field} disabled={isCamposBloqueados} />
                             </FormControl>
                             <FormMessage />
                         </FormItem>
@@ -65,7 +74,11 @@ export default function EmpresaFormFields({ formEmpresa, naturezaJuridica, estad
                                 <span className="text-red-500">*</span>
                             </FormLabel>
                             <FormControl>
-                                <Input placeholder={formEmpresa.watch('tipoPessoa') === 'Juridica' ? 'Digite o Nome Fantasia' : 'Digite o Apelido'} {...field} />
+                                <Input
+                                    placeholder={formEmpresa.watch('tipoPessoa') === 'Juridica' ? 'Digite o Nome Fantasia' : 'Digite o Apelido'}
+                                    {...field}
+                                    disabled={isCamposBloqueados}
+                                />
                             </FormControl>
                             <FormMessage />
                         </FormItem>
@@ -97,6 +110,7 @@ export default function EmpresaFormFields({ formEmpresa, naturezaJuridica, estad
                                             placeholder={isJuridica ? "00.000.000/0000-00" : "000.000.000-00"}
                                             as={Input}
                                             unmask={true}
+                                            disabled={isCamposBloqueados}
                                         />
                                     </FormControl>
                                     <FormMessage />
@@ -111,7 +125,7 @@ export default function EmpresaFormFields({ formEmpresa, naturezaJuridica, estad
                             <FormItem className="flex-1">
                                 <FormLabel>{formEmpresa.watch('tipoPessoa') === 'Juridica' ? 'Data Fundação' : 'Data de Nascimento'}</FormLabel>
                                 <FormControl>
-                                    <Input type="date" {...field} />
+                                    <Input type="date" {...field} disabled={isCamposBloqueados} />
                                 </FormControl>
                             </FormItem>
                         )}
@@ -125,7 +139,7 @@ export default function EmpresaFormFields({ formEmpresa, naturezaJuridica, estad
                             render={({ field }) => (
                                 <FormItem className="flex-1">
                                     <FormLabel>Tipo de Empresa</FormLabel>
-                                    <Select value={field.value} onValueChange={field.onChange}>
+                                    <Select value={field.value} onValueChange={field.onChange} disabled={isCamposBloqueados}>
                                         <FormControl>
                                             <SelectTrigger>
                                                 <SelectValue placeholder="Selecione..." />
@@ -133,7 +147,7 @@ export default function EmpresaFormFields({ formEmpresa, naturezaJuridica, estad
                                         </FormControl>
                                         <SelectContent>
                                             {naturezaJuridica.map((natureza) => (
-                                                <SelectItem key={`${natureza.value}-${natureza.name}`} value={natureza.name}>
+                                                <SelectItem key={`${natureza.value}-${natureza.name}`} value={natureza.name} disabled={isCamposBloqueados}>
                                                     {natureza.description}
                                                 </SelectItem>
                                             ))}
@@ -160,6 +174,7 @@ export default function EmpresaFormFields({ formEmpresa, naturezaJuridica, estad
                                             placeholder="000.000.000.000 ou ISENTO"
                                             unmask={true}
                                             as={Input}
+                                            disabled={isCamposBloqueados}
                                         />
                                     </FormControl>
                                 </FormItem>
@@ -175,7 +190,11 @@ export default function EmpresaFormFields({ formEmpresa, naturezaJuridica, estad
                         <FormItem>
                             <FormLabel>Email <span className="text-red-500">*</span></FormLabel>
                             <FormControl>
-                                <Input placeholder={formEmpresa.watch('tipoPessoa') === 'juridica' ? 'Digite o email da empresa ou contato' : 'Digite seu email'} {...field} />
+                                <Input
+                                    placeholder={formEmpresa.watch('tipoPessoa') === 'juridica' ? 'Digite o email da empresa ou contato' : 'Digite seu email'}
+                                    {...field}
+                                    disabled={isCamposBloqueados}
+                                />
                             </FormControl>
                             <FormMessage />
                         </FormItem>
@@ -190,7 +209,7 @@ export default function EmpresaFormFields({ formEmpresa, naturezaJuridica, estad
                             <FormItem>
                                 <FormLabel>Senha <span className="text-red-500">*</span></FormLabel>
                                 <FormControl>
-                                    <Input type="password" placeholder="Digite sua senha" {...field} />
+                                    <Input type="password" placeholder="Digite sua senha" {...field} disabled={isCamposBloqueados} />
                                 </FormControl>
                                 <FormMessage />
                             </FormItem>
@@ -215,6 +234,7 @@ export default function EmpresaFormFields({ formEmpresa, naturezaJuridica, estad
                                         placeholder="(99) 9999-9999"
                                         as={Input}
                                         unmask={true}
+                                        disabled={isCamposBloqueados}
                                     />
                                 </FormControl>
                             </FormItem>
@@ -235,6 +255,7 @@ export default function EmpresaFormFields({ formEmpresa, naturezaJuridica, estad
                                         placeholder="(99) 99999-9999"
                                         as={Input}
                                         unmask={true}
+                                        disabled={isCamposBloqueados}
                                     />
                                 </FormControl>
                             </FormItem>
@@ -248,7 +269,7 @@ export default function EmpresaFormFields({ formEmpresa, naturezaJuridica, estad
                         <FormItem>
                             <FormLabel>Endereço</FormLabel>
                             <FormControl>
-                                <Input placeholder="Rua / Avenida / Rodovia" {...field} />
+                                <Input placeholder="Rua / Avenida / Rodovia" {...field} disabled={isCamposBloqueados} />
                             </FormControl>
                         </FormItem>
                     )}
@@ -268,6 +289,7 @@ export default function EmpresaFormFields({ formEmpresa, naturezaJuridica, estad
                                         className="file:text-foreground placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground dark:bg-input/30 border-input flex h-9 w-full min-w-0 rounded-md border bg-transparent px-3 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive"
                                         placeholder="99999-999"
                                         unmask={true}
+                                        disabled={isCamposBloqueados}
                                     />
                                 </FormControl>
                             </FormItem>
@@ -280,7 +302,7 @@ export default function EmpresaFormFields({ formEmpresa, naturezaJuridica, estad
                             <FormItem className="flex-1">
                                 <FormLabel>Número</FormLabel>
                                 <FormControl>
-                                    <Input placeholder="Número" {...field} />
+                                    <Input placeholder="Número" {...field} disabled={isCamposBloqueados} />
                                 </FormControl>
                             </FormItem>
                         )}
@@ -294,7 +316,7 @@ export default function EmpresaFormFields({ formEmpresa, naturezaJuridica, estad
                             <FormItem className="flex-1">
                                 <FormLabel>Cidade</FormLabel>
                                 <FormControl>
-                                    <Input placeholder="Cidade" {...field} />
+                                    <Input placeholder="Cidade" {...field} disabled={isCamposBloqueados} />
                                 </FormControl>
                             </FormItem>
                         )}
@@ -305,7 +327,7 @@ export default function EmpresaFormFields({ formEmpresa, naturezaJuridica, estad
                         render={({ field }) => (
                             <FormItem className="flex-1">
                                 <FormLabel>Estado</FormLabel>
-                                <Select value={field.value} onValueChange={field.onChange}>
+                                <Select value={field.value} onValueChange={field.onChange} disabled={isCamposBloqueados}>
                                     <FormControl>
                                         <SelectTrigger>
                                             <SelectValue placeholder="Selecione um estado" />
@@ -313,7 +335,7 @@ export default function EmpresaFormFields({ formEmpresa, naturezaJuridica, estad
                                     </FormControl>
                                     <SelectContent>
                                         {estadosBrasil.map((estado) => (
-                                            <SelectItem key={`${estado.value}-${estado.name}`} value={estado.name}>
+                                            <SelectItem key={`${estado.value}-${estado.name}`} value={estado.name} disabled={isCamposBloqueados}>
                                                 {estado.description}
                                             </SelectItem>
                                         ))}
@@ -330,7 +352,7 @@ export default function EmpresaFormFields({ formEmpresa, naturezaJuridica, estad
                         <FormItem>
                             <FormLabel>Bairro</FormLabel>
                             <FormControl>
-                                <Input placeholder="Bairro" {...field} />
+                                <Input placeholder="Bairro" {...field} disabled={isCamposBloqueados} />
                             </FormControl>
                         </FormItem>
                     )}
@@ -342,7 +364,7 @@ export default function EmpresaFormFields({ formEmpresa, naturezaJuridica, estad
                         <FormItem>
                             <FormLabel>Complemento</FormLabel>
                             <FormControl>
-                                <Input placeholder="Complemento seu endereço" {...field} />
+                                <Input placeholder="Complemento seu endereço" {...field} disabled={isCamposBloqueados} />
                             </FormControl>
                         </FormItem>
                     )}
@@ -356,7 +378,7 @@ export default function EmpresaFormFields({ formEmpresa, naturezaJuridica, estad
                             <FormItem className="mt-6">
                                 <div className="flex items-start gap-2">
                                     <FormControl>
-                                        <Checkbox checked={field.value} onCheckedChange={field.onChange} required />
+                                        <Checkbox checked={field.value} onCheckedChange={field.onChange} required disabled={isCamposBloqueados} />
                                     </FormControl>
                                     <span>
                                         Li e concordo com a Política de Privacidade e os Termos de Uso.<br />

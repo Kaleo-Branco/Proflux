@@ -18,11 +18,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { ChevronsUpDown, Check, X, Trash } from 'lucide-react';
+import { ChevronsUpDown, Check, X, Trash, BadgeCheck, BadgeAlert } from 'lucide-react';
 import { cn } from "@/lib/utils";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import TabelaUsuarioModal from '@/pages/empresa/components/tabela-usuario';
 import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader, AlertDialogFooter, AlertDialogTitle, AlertDialogDescription, AlertDialogAction, AlertDialogCancel } from "@/components/ui/alert-dialog";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import authorizeService from "@/utils/authorizeService";
 
 export function GrupoFormModal({ grupoId, onClose, onSaved }) {
     const [grupo, setGrupo] = useState(null);
@@ -49,6 +51,18 @@ export function GrupoFormModal({ grupoId, onClose, onSaved }) {
     const [usuarioParaDesvincular, setUsuarioParaDesvincular] = useState(null);
     const [abrirDialogDesvincular, setAbrirDialogDesvincular] = useState(false);
 
+    // Situacao do Dialog para permissao da categoria
+    const [categoriaDialog, setCategoriaDialog] = useState({
+        open: false,
+        categoria: null,
+        action: null // 'add' or 'remove'
+    });
+
+    // Verifica permissão de edição do grupo
+    const isPermiteEditar = authorizeService.hasPermission("SIS.GRUPO_U") /*&& !(grupo?.isGrupoAdministrador === true)*/;
+
+    // Verifica permissão para vincular usuários ao grupo
+    const isPermiteVincularUsuarios = authorizeService.hasPermission("SIS.GRUPO_VINCULAR_USUARIO");
 
     useEffect(() => {
         // Carrega grupo e permissões
@@ -96,23 +110,22 @@ export function GrupoFormModal({ grupoId, onClose, onSaved }) {
         }));
     };
 
-    // Handler para o switch do Accordion (primeiro filho)
+    // Handler para o switch do Accordion (agora para todos os filhos)
     const handleAccordionSwitch = (categoriaId, filhoId, checked) => {
         setPermissoes(perms =>
             perms.map(cat => {
                 if (cat.id === categoriaId) {
                     return {
                         ...cat,
-                        filhos: cat.filhos.map((f, idx) => {
-                            if (idx === 0 && f.id === filhoId) {
-                                return {
+                        filhos: cat.filhos.map(f =>
+                            f.id === filhoId
+                                ? {
                                     ...f,
                                     checked,
                                     filhos: f.filhos.map(ff => ({ ...ff, checked }))
-                                };
-                            }
-                            return f;
-                        })
+                                }
+                                : f
+                        )
                     };
                 }
                 return cat;
@@ -123,24 +136,23 @@ export function GrupoFormModal({ grupoId, onClose, onSaved }) {
         }
     };
 
-    // Handler para switches dos filhos do Accordion
+    // Handler para switches dos filhos do Accordion (agora para todos os filhos)
     const handleChildSwitch = (categoriaId, accordionId, filhoId, checked) => {
         setPermissoes(perms =>
             perms.map(cat => {
                 if (cat.id === categoriaId) {
                     return {
                         ...cat,
-                        filhos: cat.filhos.map((f, idx) => {
-                            if (idx === 0 && f.id === accordionId) {
-                                return {
+                        filhos: cat.filhos.map(f =>
+                            f.id === accordionId
+                                ? {
                                     ...f,
                                     filhos: f.filhos.map(ff =>
                                         ff.id === filhoId ? { ...ff, checked } : ff
                                     )
-                                };
-                            }
-                            return f;
-                        })
+                                }
+                                : f
+                        )
                     };
                 }
                 return cat;
@@ -157,8 +169,10 @@ export function GrupoFormModal({ grupoId, onClose, onSaved }) {
     function coletarPermissoesMarcadas(permissoes) {
         const result = [];
         for (const categoria of permissoes) {
+            let categoriaChecked = false;
             for (const accordion of categoria.filhos) {
                 if (accordion.checked) {
+                    categoriaChecked = true;
                     result.push({ id: accordion.id, valor: accordion.valor ?? "" });
                     if (Array.isArray(accordion.filhos)) {
                         for (const filho of accordion.filhos) {
@@ -168,6 +182,10 @@ export function GrupoFormModal({ grupoId, onClose, onSaved }) {
                         }
                     }
                 }
+            }
+            // Se a categoria está marcada, adiciona o id dela também
+            if (categoriaChecked && categoria.id) {
+                result.push({ id: categoria.id, valor: categoria.valor ?? "" });
             }
         }
         return result;
@@ -258,6 +276,48 @@ export function GrupoFormModal({ grupoId, onClose, onSaved }) {
         }
     };
 
+    // Verifica se todos os filhos da categoria estão habilitados
+    const isCategoriaEnabled = (categoria) => {
+        return categoria.filhos.length > 0 && categoria.filhos.some(filho => filho.checked);
+    };
+
+    // Manipulador: abre o diálogo para adicionar/remover todos os filhos da categoria
+    const handleCategoriaIconClick = (categoria, enabled) => {
+        setCategoriaDialog({
+            open: true,
+            categoria,
+            action: enabled ? 'remove' : 'add'
+        });
+    };
+
+    // Manipulador: confirma adicionar/remover todos os filhos da categoria
+    const handleCategoriaDialogConfirm = () => {
+        setPermissoes(perms =>
+            perms.map(cat => {
+                if (cat.id === categoriaDialog.categoria.id) {
+                    return {
+                        ...cat,
+                        filhos: cat.filhos.map(filho => ({
+                            ...filho,
+                            checked: categoriaDialog.action === 'add',
+                            filhos: filho.filhos.map(filho2 => ({
+                                ...filho2,
+                                checked: categoriaDialog.action === 'add'
+                            }))
+                        }))
+                    };
+                }
+                return cat;
+            })
+        );
+        setCategoriaDialog({ open: false, categoria: null, action: null });
+    };
+
+    // Manipulador: cancela o diálogo
+    const handleCategoriaDialogCancel = () => {
+        setCategoriaDialog({ open: false, categoria: null, action: null });
+    };
+
     return (
         <Dialog open={!!grupoId} onOpenChange={onClose}>
           <DialogContent className="h-[600px] sm:max-w-[1000px]">
@@ -284,6 +344,7 @@ export function GrupoFormModal({ grupoId, onClose, onSaved }) {
                                     placeholder="Digite o nome do grupo"
                                     value={nomeGrupo}
                                     onChange={e => setNomeGrupo(e.target.value)}
+                                    disabled={!isPermiteEditar}
                                 />
                             </div>
                             <div className="grid gap-3">
@@ -297,6 +358,7 @@ export function GrupoFormModal({ grupoId, onClose, onSaved }) {
                                                 aria-expanded={usuarioPopoverOpen}
                                                 className="w-[200px] justify-between"
                                                 type="button"
+                                                disabled={!isPermiteEditar}
                                             >
                                                 {usuarioResponsavelId
                                                     ? usuarioLista.find((usuario) => usuario.id === Number(usuarioResponsavelId))?.nome
@@ -306,7 +368,7 @@ export function GrupoFormModal({ grupoId, onClose, onSaved }) {
                                         </PopoverTrigger>
                                         <PopoverContent className="w-[200px] p-0">
                                             <Command>
-                                                <CommandInput placeholder="Pesquise pelo Usuário..." className="h-9" />
+                                                <CommandInput placeholder="Pesquise pelo Usuário..." className="h-9" disabled={!isPermiteEditar} />
                                                 <CommandList>
                                                     <CommandEmpty>Nenhum usuário encontrado.</CommandEmpty>
                                                     <CommandGroup>
@@ -317,6 +379,7 @@ export function GrupoFormModal({ grupoId, onClose, onSaved }) {
                                                                     key={usuario.id}
                                                                     value={usuario.id.toString()}
                                                                     onSelect={(currentValue) => {
+                                                                        if (!isPermiteEditar) return;
                                                                         setUsuarioResponsavelId(currentValue === usuarioResponsavelId ? "" : currentValue)
                                                                         setUsuarioPopoverOpen(false)
                                                                     }}
@@ -342,6 +405,7 @@ export function GrupoFormModal({ grupoId, onClose, onSaved }) {
                                             title="Remover usuário selecionado"
                                             className="text-red-600 hover:text-red-800"
                                             style={{ background: "none", border: "none", padding: 0, cursor: "pointer" }}
+                                            disabled={!isPermiteEditar}
                                         >
                                             <X size={20} />
                                         </button>
@@ -366,10 +430,32 @@ export function GrupoFormModal({ grupoId, onClose, onSaved }) {
                                     {permissoes.map(cat => (
                                         <div
                                             key={cat.id}
-                                            className={`font-sans text-sm indent-8 text-[#454e5c] cursor-pointer ${categoriaSelecionada === cat.nome ? "font-bold underline" : ""}`}
+                                            className={`font-sans text-sm indent-8 text-[#454e5c] cursor-pointer flex items-center ${categoriaSelecionada === cat.nome ? "font-bold underline" : ""}`}
                                             onClick={() => setCategoriaSelecionada(cat.nome)}
                                         >
                                             {cat.nome}
+                                            <Tooltip>
+                                                <TooltipTrigger asChild>
+                                                    <span
+                                                        className="ml-2 cursor-pointer"
+                                                        onClick={e => {
+                                                            e.stopPropagation();
+                                                            if (isPermiteEditar) handleCategoriaIconClick(cat, isCategoriaEnabled(cat));
+                                                        }}
+                                                    >
+                                                        {isCategoriaEnabled(cat) ? (
+                                                            <BadgeCheck color="#58ff4d" size={20} />
+                                                        ) : (
+                                                            <BadgeAlert color="#ff2e2e" size={20} />
+                                                        )}
+                                                    </span>
+                                                </TooltipTrigger>
+                                                <TooltipContent className="bg-gray-100 text-black">
+                                                    {isCategoriaEnabled(cat)
+                                                        ? "Remover todas as permissões da categoria"
+                                                        : "Adicionar todas as permissões da categoria"}
+                                                </TooltipContent>
+                                            </Tooltip>
                                         </div>
                                     ))}
                                 </div>
@@ -386,57 +472,88 @@ export function GrupoFormModal({ grupoId, onClose, onSaved }) {
                                     <ResizablePanel defaultSize={75}>
                                         <ScrollArea className="h-full w-full">
                                             <div className="flex flex-col w-full p-6 gap-2 bg-scroll">
-                                                {permissoesFiltradas.map(categoria => {
-                                                    const accordion = categoria.filhos[0];
-                                                    if (!accordion) return null;
-                                                    const isExpanded = !!expandedAccordions[accordion.id];
-                                                    return (
-                                                        <div key={accordion.id} className="w-full">
-                                                            <div
-                                                                className={`flex items-center gap-2 cursor-pointer select-none ${!accordion.checked ? "opacity-50 cursor-not-allowed" : ""}`}
-                                                                onClick={() => handleAccordionToggle(accordion.id, accordion.checked)}
-                                                                tabIndex={0}
-                                                                role="button"
-                                                                aria-disabled={!accordion.checked}
-                                                            >
-                                                                <span>{accordion.nome}</span>
-                                                                <Switch
-                                                                    checked={accordion.checked}
-                                                                    onCheckedChange={checked =>
-                                                                        handleAccordionSwitch(categoria.id, accordion.id, checked)
-                                                                    }
-                                                                />
-                                                            </div>
-                                                            {isExpanded && accordion.checked && (
-                                                                <div className="flex flex-col gap-4 text-balance mt-2">
-                                                                    <Separator />
-                                                                    {accordion.filhos.map(filho => (
-                                                                        <div className="flex justify-between" key={filho.id}>
-                                                                            <div className="indent-8">{filho.nome}</div>
-                                                                            <div>
-                                                                                <Switch
-                                                                                    checked={filho.checked}
-                                                                                    onCheckedChange={checked =>
-                                                                                        handleChildSwitch(categoria.id, accordion.id, filho.id, checked)
-                                                                                    }
-                                                                                    disabled={!accordion.checked}
-                                                                                />
-                                                                            </div>
-                                                                        </div>
-                                                                    ))}
+                                                {permissoesFiltradas.map(categoria =>
+                                                    categoria.filhos.map(accordion => {
+                                                        if (!accordion) return null;
+                                                        const isExpanded = !!expandedAccordions[accordion.id];
+                                                        return (
+                                                            <div key={accordion.id} className="w-full">
+                                                                <div
+                                                                    className={`flex items-center gap-2 cursor-pointer select-none ${!accordion.checked ? "opacity-50 cursor-not-allowed" : ""}`}
+                                                                    onClick={() => {
+                                                                        handleAccordionToggle(accordion.id, accordion.checked);
+                                                                    }}
+                                                                    tabIndex={0}
+                                                                    role="button"
+                                                                    aria-disabled={!accordion.checked}
+                                                                >
+                                                                    <span>{accordion.nome}</span>
+                                                                    <Switch
+                                                                        checked={accordion.checked}
+                                                                        onCheckedChange={checked =>
+                                                                            isPermiteEditar && handleAccordionSwitch(categoria.id, accordion.id, checked)
+                                                                        }
+                                                                        disabled={!isPermiteEditar}
+                                                                    />
                                                                 </div>
-                                                            )}
-                                                            <Separator className="mt-2" />
-                                                        </div>
-                                                    );
-                                                })}
+                                                                {isExpanded && accordion.checked && (
+                                                                    <div className="flex flex-col gap-4 text-balance mt-2">
+                                                                        <Separator />
+                                                                        {accordion.filhos.map(filho => (
+                                                                            <div className="flex justify-between" key={filho.id}>
+                                                                                <div className="indent-8">{filho.nome}</div>
+                                                                                <div>
+                                                                                    <Switch
+                                                                                        checked={filho.checked}
+                                                                                        onCheckedChange={checked =>
+                                                                                            isPermiteEditar && handleChildSwitch(categoria.id, accordion.id, filho.id, checked)
+                                                                                        }
+                                                                                        disabled={!accordion.checked || !isPermiteEditar}
+                                                                                    />
+                                                                                </div>
+                                                                            </div>
+                                                                        ))}
+                                                                    </div>
+                                                                )}
+                                                                <Separator className="mt-2" />
+                                                            </div>
+                                                        );
+                                                    })
+                                                )}
                                             </div>
                                         </ScrollArea>
                                     </ResizablePanel>
                                 </ResizablePanelGroup>
                             </ResizablePanel>
                         </ResizablePanelGroup>
-                    </Card>                  
+                    </Card>
+                        {/* Dialog for add/remove category permissions */}
+                        <Dialog open={categoriaDialog.open} onOpenChange={handleCategoriaDialogCancel}>
+                            <DialogContent>
+                                <DialogHeader>
+                                    <DialogTitle>
+                                        {categoriaDialog.action === 'remove'
+                                            ? `Remover permissões da categoria ${categoriaDialog.categoria ? categoriaDialog.categoria.nome : ""}`
+                                            : `Adicionar permissões da categoria ${categoriaDialog.categoria ? categoriaDialog.categoria.nome : ""}`}
+                                    </DialogTitle>
+                                    <DialogDescription>
+                                        {categoriaDialog.action === 'remove'
+                                            ? `Deseja remover todas as permissões da categoria ${categoriaDialog.categoria ? categoriaDialog.categoria.nome : ""}?`
+                                            : `Deseja adicionar a categoria ${categoriaDialog.categoria ? categoriaDialog.categoria.nome : ""} de permissões ao grupo?`}
+                                    </DialogDescription>
+                                </DialogHeader>
+                                <DialogFooter>
+                                    <Button variant="outline" onClick={handleCategoriaDialogCancel}>Não</Button>
+                                    <Button
+                                        variant={categoriaDialog.action === 'remove' ? "destructive" : "default"}
+                                        onClick={handleCategoriaDialogConfirm}
+                                        disabled={!isPermiteEditar}
+                                    >
+                                        Sim
+                                    </Button>
+                                </DialogFooter>
+                            </DialogContent>
+                        </Dialog>
                 </TabsContent>
                 <TabsContent value="usuarios" className="md:min-h-[400px]">
                     <Card className="md:max-h-[385px]">
@@ -452,6 +569,7 @@ export function GrupoFormModal({ grupoId, onClose, onSaved }) {
                                 variant="success"
                                 className="bg-green-600 text-white hover:bg-green-700"
                                 onClick={() => setAbrirModalVincular(true)}
+                                disabled={!isPermiteVincularUsuarios}
                             >
                                 Vincular Usuários
                             </Button>
@@ -479,6 +597,7 @@ export function GrupoFormModal({ grupoId, onClose, onSaved }) {
                                                           type="button"
                                                           title="Remover usuário do grupo"
                                                           onClick={() => {
+                                                              if (!isPermiteVincularUsuarios) return;
                                                               setUsuarioParaDesvincular(usuario.id);
                                                               setAbrirDialogDesvincular(true);
                                                           }}
@@ -486,8 +605,9 @@ export function GrupoFormModal({ grupoId, onClose, onSaved }) {
                                                               background: "none",
                                                               border: "none",
                                                               padding: 0,
-                                                              cursor: "pointer"
+                                                              cursor: isPermiteVincularUsuarios ? "pointer" : "not-allowed"
                                                           }}
+                                                          disabled={!isPermiteVincularUsuarios}
                                                       >
                                                           <Trash color="#dc2626" size={20} />
                                                       </button>
@@ -504,11 +624,13 @@ export function GrupoFormModal({ grupoId, onClose, onSaved }) {
                                                           <AlertDialogAction
                                                               onClick={async (e) => {
                                                                   e.preventDefault();
+                                                                  if (!isPermiteVincularUsuarios) return;
                                                                   await handleRemoverUsuario(usuario.id);
                                                                   setAbrirDialogDesvincular(false);
                                                                   setUsuarioParaDesvincular(null);
                                                               }}
                                                               style={{ backgroundColor: "#dc2626" }}
+                                                              disabled={!isPermiteVincularUsuarios}
                                                           >
                                                               Sim, desvincular
                                                           </AlertDialogAction>
@@ -534,6 +656,7 @@ export function GrupoFormModal({ grupoId, onClose, onSaved }) {
                                 onClose={() => setAbrirModalVincular(false)}
                                 grupoId={grupoId}
                                 onVincularUsuarios={handleVincularUsuarios}
+                                disabled={!isPermiteVincularUsuarios}
                             />
                         )}
                     </Card>
@@ -543,7 +666,9 @@ export function GrupoFormModal({ grupoId, onClose, onSaved }) {
                 <DialogClose asChild>
                   <Button variant="outline">Cancel</Button>
                 </DialogClose>
-                <Button type="submit">Salvar</Button>
+                {(isPermiteEditar || isPermiteVincularUsuarios) && (
+                  <Button type="submit">Salvar</Button>
+                )}
               </DialogFooter>
             </form>
           </DialogContent>

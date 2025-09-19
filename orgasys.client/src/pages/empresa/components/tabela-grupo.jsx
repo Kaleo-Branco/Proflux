@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { flexRender, getCoreRowModel, getFilteredRowModel, getPaginationRowModel, getSortedRowModel, useReactTable } from "@tanstack/react-table";
-import { ArrowUpDown, ChevronDown, MoreHorizontal } from "lucide-react";
+import { ArrowUpDown, ChevronDown, MoreHorizontal, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -15,6 +15,7 @@ import { useToast } from '@/context/ToastContext';
 import { AdicionarGrupoSheet } from '@/pages/empresa/components/adicionar-grupo-sheet';
 import { GrupoFormModal } from '@/pages/empresa/components/form-dados-grupo';
 import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader, AlertDialogFooter, AlertDialogTitle, AlertDialogDescription, AlertDialogAction, AlertDialogCancel } from "@/components/ui/alert-dialog";
+import authorizeService from "@/utils/authorizeService";
 
 export function DataTableGrupo() {
     const [data, setData] = useState([]);
@@ -109,7 +110,15 @@ export function DataTableGrupo() {
         }
     };
 
-    // Defina columns DENTRO do componente para acessar o estado
+    // Verifica permissão de edição de grupo para o usuário logado (válido para todos os grupos)
+    const isPermiteEditarGrupo = authorizeService.hasPermission("SIS.GRUPO_U");
+    // Verifica permissão para ativar/inativar grupo
+    const isPermiteAtivarInativarGrupo = authorizeService.hasPermission("SIS.GRUPO_INATIVAR_ATIVAR");
+    // Verifica permissão para excluir grupo
+    const isPermiteExcluirGrupo = authorizeService.hasPermission("SIS.GRUPO_D");
+    // Verifica permissão de adicionar grupo
+    const isPermiteAdicionar = authorizeService.hasPermission("SIS.GRUPO_C");
+
     const columns = [
         {
             accessorKey: "nome",
@@ -163,67 +172,74 @@ export function DataTableGrupo() {
                                         setAbrirModalGrupo(true);
                                     }}
                                 >
-                                    <Pencil /> Editar
+                                    {isPermiteEditarGrupo
+                                        ? (<><Pencil /> Editar</>)
+                                        : (<><Eye /> Ver</>)
+                                    }
                                 </DropdownMenuItem>
-                                <AlertDialog>
-                                    <AlertDialogTrigger asChild>
-                                        <DropdownMenuItem onSelect={e => e.preventDefault()}>
-                                            {grupo.isAtivo ? <><ShieldMinus /> Inativar</> : <><ShieldCheck /> Ativar</>}
-                                        </DropdownMenuItem>
-                                    </AlertDialogTrigger>
-                                    <AlertDialogContent>
-                                        <AlertDialogHeader>
-                                            <AlertDialogTitle>
-                                                {grupo.isAtivo ? 'Inativar Grupo' : 'Ativar Grupo'}
-                                            </AlertDialogTitle>
-                                            <AlertDialogDescription>
-                                                {grupo.isAtivo
-                                                    ? 'Tem certeza que deseja inativar este grupo? Usuários vinculados perderão acesso às permissões deste grupo.'
-                                                    : 'Tem certeza que deseja ativar este grupo?'}
-                                            </AlertDialogDescription>
-                                        </AlertDialogHeader>
-                                        <AlertDialogFooter>
-                                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                            <AlertDialogAction
-                                                onClick={async (e) => {
-                                                    e.preventDefault();
-                                                    await handleGrupoAtivarInativar(grupo.id, grupo.isAtivo);
-                                                }}
-                                                style={{ backgroundColor: grupo.isAtivo ? "#dc2626" : "#22c55e" }}
-                                            >
-                                                {grupo.isAtivo ? 'Sim, inativar' : 'Sim, ativar'}
-                                            </AlertDialogAction>
-                                        </AlertDialogFooter>
-                                    </AlertDialogContent>
-                                </AlertDialog>
+                                {isPermiteAtivarInativarGrupo && (
+                                    <AlertDialog>
+                                        <AlertDialogTrigger asChild>
+                                            <DropdownMenuItem onSelect={e => e.preventDefault()}>
+                                                {grupo.isAtivo ? <><ShieldMinus /> Inativar</> : <><ShieldCheck /> Ativar</>}
+                                            </DropdownMenuItem>
+                                        </AlertDialogTrigger>
+                                        <AlertDialogContent>
+                                            <AlertDialogHeader>
+                                                <AlertDialogTitle>
+                                                    {grupo.isAtivo ? 'Inativar Grupo' : 'Ativar Grupo'}
+                                                </AlertDialogTitle>
+                                                <AlertDialogDescription>
+                                                    {grupo.isAtivo
+                                                        ? 'Tem certeza que deseja inativar este grupo? Usuários vinculados perderão acesso às permissões deste grupo.'
+                                                        : 'Tem certeza que deseja ativar este grupo?'}
+                                                </AlertDialogDescription>
+                                            </AlertDialogHeader>
+                                            <AlertDialogFooter>
+                                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                                <AlertDialogAction
+                                                    onClick={async (e) => {
+                                                        e.preventDefault();
+                                                        await handleGrupoAtivarInativar(grupo.id, grupo.isAtivo);
+                                                    }}
+                                                    style={{ backgroundColor: grupo.isAtivo ? "#dc2626" : "#22c55e" }}
+                                                >
+                                                    {grupo.isAtivo ? 'Sim, inativar' : 'Sim, ativar'}
+                                                </AlertDialogAction>
+                                            </AlertDialogFooter>
+                                        </AlertDialogContent>
+                                    </AlertDialog>
+                                )}
                                 <DropdownMenuSeparator />
-                                <AlertDialog>
-                                    <AlertDialogTrigger asChild>
-                                        <DropdownMenuItem onSelect={e => e.preventDefault()}>
-                                            <Trash /> Excluir
-                                        </DropdownMenuItem>
-                                    </AlertDialogTrigger>
-                                    <AlertDialogContent>
-                                        <AlertDialogHeader>
-                                            <AlertDialogTitle>Excluir Grupo</AlertDialogTitle>
-                                            <AlertDialogDescription>
-                                                Tem certeza que deseja excluir este grupo? Esta ação não poderá ser desfeita.
-                                            </AlertDialogDescription>
-                                        </AlertDialogHeader>
-                                        <AlertDialogFooter>
-                                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                            <AlertDialogAction
-                                                onClick={async (e) => {
-                                                    e.preventDefault();
-                                                    await handleGrupoExcluir(grupo.id);
-                                                }}
-                                                style={{ backgroundColor: "#dc2626" }}
-                                            >
-                                                Sim, excluir
-                                            </AlertDialogAction>
-                                        </AlertDialogFooter>
-                                    </AlertDialogContent>
-                                </AlertDialog>
+                                {isPermiteExcluirGrupo && (
+                                    <AlertDialog>
+                                        <AlertDialogTrigger asChild>
+                                            <DropdownMenuItem onSelect={e => e.preventDefault()}>
+                                                <Trash /> Excluir
+                                            </DropdownMenuItem>
+                                        </AlertDialogTrigger>
+                                        <AlertDialogContent>
+                                            <AlertDialogHeader>
+                                                <AlertDialogTitle>Excluir Grupo</AlertDialogTitle>
+                                                <AlertDialogDescription>
+                                                    Tem certeza que deseja excluir este grupo? Esta ação não poderá ser desfeita.
+                                                </AlertDialogDescription>
+                                            </AlertDialogHeader>
+                                            <AlertDialogFooter>
+                                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                                <AlertDialogAction
+                                                    onClick={async (e) => {
+                                                        e.preventDefault();
+                                                        await handleGrupoExcluir(grupo.id);
+                                                    }}
+                                                    style={{ backgroundColor: "#dc2626" }}
+                                                >
+                                                    Sim, excluir
+                                                </AlertDialogAction>
+                                            </AlertDialogFooter>
+                                        </AlertDialogContent>
+                                    </AlertDialog>
+                                )}
                             </DropdownMenuContent>
                         </DropdownMenu>
                     </div>
@@ -267,7 +283,9 @@ export function DataTableGrupo() {
                     }
                     className="max-w-sm"
                 />
-                <AdicionarGrupoSheet onGrupoCriado={handleGrupoCriado} />
+                {isPermiteAdicionar && (
+                    <AdicionarGrupoSheet onGrupoCriado={handleGrupoCriado} />
+                )}
                 {abrirModalGrupo && (
                     <GrupoFormModal
                         grupoId={grupoIdParaEditar}

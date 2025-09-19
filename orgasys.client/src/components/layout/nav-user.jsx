@@ -32,6 +32,7 @@ import Cookies from 'js-cookie';
 import authService from '@/service/cadastro/authService';
 import userService from '@/service/infra/userService';
 import { useToast } from '@/context/ToastContext';
+import authorizeService from "@/utils/authorizeService";
 
 export function NavUser({ user }) {
     const { name = '', email = '', avatar = null, apelido = '' } = user || {};
@@ -63,6 +64,11 @@ export function NavUser({ user }) {
             showToast('error', 'Erro ao sair do sistema.');
         }
     };
+
+    const isPermiteEmpresaMenu =
+        authorizeService.hasPermission("SIS.EMPRESA_R") &&
+        authorizeService.hasPermission("SIS.GRUPO_R") &&
+        authorizeService.hasPermission("SIS.EMPRESA_CONFIG");
 
     return (
         <SidebarMenu>
@@ -112,12 +118,14 @@ export function NavUser({ user }) {
                                 <CircleUser />
                                 Conta
                             </DropdownMenuItem>
-                            <Link to="/empresa">
-                                <DropdownMenuItem>
-                                    <Building2 />
-                                    Empresa                      
-                                </DropdownMenuItem>
-                            </Link>    
+                            {isPermiteEmpresaMenu && (
+                                <Link to="/empresa">
+                                    <DropdownMenuItem>
+                                        <Building2 />
+                                        Dados da Empresa
+                                    </DropdownMenuItem>
+                                </Link>
+                            )}
                             <DropdownMenuItem>
                                 <BellRing />
                                 Notificações
