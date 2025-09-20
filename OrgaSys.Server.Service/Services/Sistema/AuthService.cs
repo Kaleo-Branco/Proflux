@@ -11,11 +11,13 @@ namespace OrgaSys.Server.Service.Services.Sistema
         private readonly IAuthRepository _authRepository;
         private readonly IEmpresaRepository _empresaRepository;
         private readonly IUsuarioRepository _usuarioRepository;
-        public AuthService(IAuthRepository authRepository, IEmpresaRepository empresaRepository, IUsuarioRepository usuarioRepository) 
+        private readonly IGrupoService _grupoService;
+        public AuthService(IAuthRepository authRepository, IEmpresaRepository empresaRepository, IUsuarioRepository usuarioRepository, IGrupoService grupoService) 
         {
             _authRepository = authRepository;
             _empresaRepository = empresaRepository;
             _usuarioRepository = usuarioRepository;
+            _grupoService = grupoService;
         }
 
         public void NovoAcessoSistema(NovoCadastroRequestModel novoCadastroRequestModel)
@@ -116,6 +118,17 @@ namespace OrgaSys.Server.Service.Services.Sistema
             _authRepository.SalvarNovoCadastro(usuario, empresa);
 
             _authRepository.CreateTenantDatabase(empresa.TenantName);
+
+            var grupo = new Grupo 
+            { 
+                Nome = "Administrador",
+                IsGrupoSistema = true,
+                Empresa = empresa,
+            };
+
+            _grupoService.Create(grupo);
+
+            _grupoService.VincularUsuariosAoGrupo(grupo, new List<Usuario> { usuario });
         }
     }
 }
