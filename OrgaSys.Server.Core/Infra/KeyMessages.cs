@@ -15,6 +15,7 @@
         public static class  Usuario
         {
             public const string ErroObterUsuario = "Erro ao obter o usuário.";
+            public const string EmailSenhaInvalidos = "Email ou senha inválidos.";
         }
 
         #endregion
@@ -39,6 +40,7 @@
         {
             public const string EmpresaErroAoObterEmpresa = "Erro ao obter a empresa.";
             public const string EmpresaErroAoSalvarEmpresa = "Erro ao salvar a empresa.";
+            public const string EmpresaNaoEncontrada = "Empresa não encontrada.";
         }
 
         #endregion
