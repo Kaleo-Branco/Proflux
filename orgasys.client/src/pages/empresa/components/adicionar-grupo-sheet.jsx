@@ -28,13 +28,8 @@ export function AdicionarGrupoSheet({ onGrupoCriado }) {
                     .then(response => {
                         setUsuarioLista(response.data);  
                     })
-                    .catch(error => {
-                        if (error.response && error.response.data && error.response.data.message) {
-                            showToast('error', error.response.data.message);
-                        } else {
-                            showToast('error', 'Erro ao conectar com o servidor.');
-                        }
-                        showToast('error', 'Erro ao consultar usuários.');
+                    .catch((error) => {
+                        showToast('error', error?.response?.data?.message || 'Erro ao obter usuarios.');
                     })
                     .finally(() => {
                         setLoading(false);

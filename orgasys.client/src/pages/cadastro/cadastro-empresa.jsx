@@ -1,4 +1,4 @@
-import 'react-toastify/dist/ReactToastify.css';
+﻿import 'react-toastify/dist/ReactToastify.css';
 import { useState} from 'react';
 import { useNavigate} from 'react-router-dom';
 import authService from '../../service/cadastro/authService';
