@@ -57,13 +57,8 @@ function DadosEmpresa() {
                         setEmpresa(response.data);
                         formEmpresa.reset(response.data);
                     })
-                    .catch(error => {
-                        if (error.response && error.response.data && error.response.data.message) {
-                            showToast('error', error.response.data.message);
-                        } else {
-                            showToast('error', 'Erro ao conectar com o servidor.');
-                        }
-                        showToast('error', 'Erro ao consultar dados da empresa.');
+                    .catch((error) => {
+                        showToast('error', error?.response?.data?.message || 'Erro ao obter empresa.');
                     })
                     .finally(() => {
                         setLoading(false);
@@ -87,12 +82,8 @@ function DadosEmpresa() {
             .then(() => {
                 showToast('success', 'Dados da empresa salvos com sucesso!');
             })
-            .catch(error => {
-                if (error.response && error.response.data && error.response.data.message) {
-                    showToast('error', error.response.data.message);
-                } else {
-                    showToast('error', 'Erro ao salvar dados da empresa.');
-                }
+            .catch((error) => {
+                showToast('error', error?.response?.data?.message || 'Erro ao salvar empresa.');
             })
             .finally(() => {
                 setLoading(false);

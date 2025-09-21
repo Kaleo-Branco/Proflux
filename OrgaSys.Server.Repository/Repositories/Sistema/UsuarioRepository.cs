@@ -21,7 +21,7 @@ namespace OrgaSys.Server.Repository.Repositories.Sistema
                 if (usuario != null && PasswordHasher.VerifyPassword(senha, usuario.Senha, usuario.SaltSenha))
                     return usuario;
 
-                return usuario;
+                throw new Exception("Email ou senha inválidos.");
             }
             catch (Exception ex)
             {
@@ -34,7 +34,7 @@ namespace OrgaSys.Server.Repository.Repositories.Sistema
             try
             {
                 var usuario = Session.Query<Usuario>()
-                                        .FirstOrDefault(u => u.Email == email);
+                                        .FirstOrDefault(u => u.Email == email && u.Empresa != null && u.Empresa.IsAtivo);
 
                 return usuario;
             }

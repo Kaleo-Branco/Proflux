@@ -51,7 +51,6 @@ function LoginUsuario() {
                     } else {
                         showToast('error', 'Erro ao conectar com o servidor.');
                     }
-                    showToast('error', 'Erro ao efetuar o login.');
                 })
                 .finally(() => {
                     setIsLoading(false);
