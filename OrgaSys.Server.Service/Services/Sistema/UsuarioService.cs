@@ -155,6 +155,16 @@ namespace OrgaSys.Server.Service.Sistema
             return _usuarioRepository.ObterPorIds(ids);
         }
 
+        public void Salvar(Usuario usuario)
+        {
+            if (usuario == null)
+                throw new ArgumentException(KeyMessages.Usuario.UsuarioNaoInformado);
+
+            usuario.ValidarDados();
+
+            _usuarioRepository.Salvar(usuario);
+        }
+
         private bool IsSenhaValida(Usuario usuario, string senha)
         {
             if (usuario != null && PasswordHasher.VerifyPassword(senha, usuario.Senha, usuario.SaltSenha))

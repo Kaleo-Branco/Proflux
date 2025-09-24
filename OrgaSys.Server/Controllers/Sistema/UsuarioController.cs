@@ -1,18 +1,18 @@
-﻿using OrgaSys.Server.Core.Entidade.Sistema;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using OrgaSys.Server.Core.Entidade.Sistema;
 using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Core.Model.Sistema;
+using OrgaSys.Server.Core.Model.Sistema.ComboBox;
 using OrgaSys.Server.Model;
 using OrgaSys.Server.Service.Sistema;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Authorization;
-using OrgaSys.Server.Core.Model.Sistema.ComboBox;
 
 namespace OrgaSys.Server.Controllers.Sistema
 {
 
     [ApiController]
     [Route("api/usuario")]
-    //[Authorize]
+    [Authorize]
     public class UsuarioController : BaseApiController
     {
         private readonly IUsuarioService _usuarioService;
@@ -23,15 +23,18 @@ namespace OrgaSys.Server.Controllers.Sistema
             _mapper = mapper;
         }
 
-        //[Authorize(Roles = "Admin")]
-        //Custom Authorization Handlers para regras mais avançadas.
-        [HttpGet("{usuarioId}")]
+        [HttpGet]
+        [Route("{usuarioId}")]
         public ActionResult<Usuario> GetById(int usuarioId)
         {
             if (usuarioId <= 0)
                 return NotFound();
 
-            return _usuarioService.GetById(usuarioId);
+            var usuario = _usuarioService.GetById(usuarioId);
+
+            var usuarioModel = _mapper.ToMapper<UsuarioModel>(usuario);
+
+            return Ok(usuarioModel);
         }
 
         [HttpGet]
@@ -47,7 +50,6 @@ namespace OrgaSys.Server.Controllers.Sistema
 
         [HttpGet]
         [Route("list")]
-        [Authorize]
         public IActionResult GetList()
         {
             var usuarios = _usuarioService.GetAllUsuarios(CurrentContext.CurrentEmpresaId);
@@ -66,6 +68,28 @@ namespace OrgaSys.Server.Controllers.Sistema
                 usuarioRequest.Endereco, usuarioRequest.Cep, usuarioRequest.Numero, usuarioRequest.Cidade, usuarioRequest.Uf, usuarioRequest.Bairro, usuarioRequest.Observacao, usuarioRequest.Senha, false);
 
             return OkSuccess();
+        }
+
+        [HttpPut]
+        [Route("{usuarioId}")]
+        public IActionResult Update(int usuarioId, [FromBody] UsuarioUpdateRequest usuarioUpdateRequest)
+        {
+            if (usuarioUpdateRequest == null)
+                return BadRequest();
+
+            if (CurrentContext.CurrentUsuarioId != usuarioId)
+                return BadRequest();
+
+            var usuario = _usuarioService.GetById(usuarioId);
+
+            if (usuario == null)
+                return NotFound();
+
+            _mapper.ToMapper(usuarioUpdateRequest, usuario);
+
+            _usuarioService.Salvar(usuario);
+
+            return Ok(new { success = true, id = usuario.Id });
         }
     }
 }

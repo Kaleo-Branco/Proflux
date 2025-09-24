@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 
 export function PageHeader({ title, breadcrumbs = [], action }) {
     return (
-        <div className="pl-6 bg-[#ededed] py-2 pt-6">
+        <div className="pl-6 bg-[#ededed] py-2 pt-6 mb-8">
             <div className="flex items-center justify-between mb-2">
                 <h1
                     className="text-[3rem] font-bold text-[#666] leading-none font-sans"

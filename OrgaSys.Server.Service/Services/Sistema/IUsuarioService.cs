@@ -12,5 +12,6 @@ namespace OrgaSys.Server.Service.Sistema
         IList<Usuario> ObterTodosPorGrupoId(int grupoId);
         IList<Usuario> GetAllUsuarios(int empresaId);
         IList<Usuario> ObterPorIds(IList<int> ids);
+        void Salvar(Usuario usuario);
     }
 }

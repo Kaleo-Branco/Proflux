@@ -16,6 +16,7 @@
         {
             public const string ErroObterUsuario = "Erro ao obter o usuário.";
             public const string EmailSenhaInvalidos = "Email ou senha inválidos.";
+            public const string UsuarioNaoInformado = "É obrigatório informar o usuário.";
         }
 
         #endregion

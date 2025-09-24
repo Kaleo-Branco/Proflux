@@ -114,10 +114,12 @@ export function NavUser({ user }) {
                         </DropdownMenuLabel>
                         <DropdownMenuSeparator />
                         <DropdownMenuGroup>
-                            <DropdownMenuItem>
-                                <CircleUser />
-                                Conta
-                            </DropdownMenuItem>
+                            <Link to="/conta">
+                                <DropdownMenuItem>
+                                    <CircleUser />
+                                    Minha Conta
+                                </DropdownMenuItem>
+                            </Link>
                             {isPermiteEmpresaMenu && (
                                 <Link to="/empresa">
                                     <DropdownMenuItem>
