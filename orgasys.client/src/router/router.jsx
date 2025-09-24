@@ -10,6 +10,7 @@ import PaginaPrincipal from '../pages/pagina-principal';
 import DadosEmpresa from '../pages/empresa/dados-empresa';
 import ProjetoLista from '../pages/movimentos/projeto-lista';
 import Unauthorized from '../pages/Unauthorized';
+import Conta from '../pages/conta/conta';
 
 const router = createBrowserRouter([
     {
@@ -39,6 +40,10 @@ const router = createBrowserRouter([
                         path: '/projetos',
                         Component: ProjetoLista,
                         handle: { permissao: "MOV.PROJETO" }
+                    },
+                    {
+                        path: '/conta',
+                        Component: Conta
                     }
                 ]
             },
