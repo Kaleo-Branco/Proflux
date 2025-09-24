@@ -55,6 +55,14 @@ const hasPermission = (codigoPermissao) => {
   return permissoes.some(p => p === codigoPermissao);
 };
 
+/**
+ * Verifica se o usuário é administrador (pertence a algum grupo administrador).
+ */
+const isAdmin = () => {
+    const grupos = getUserGroups();
+    return grupos.some(g => g.isAdministrador);
+};
+
 const authorizeService = {
   getUsuario,
   getUserGroups,
@@ -62,6 +70,7 @@ const authorizeService = {
   getPermissoes,
   hasPermission,
   getUserId,
+  isAdmin
 };
 
 export default authorizeService;
