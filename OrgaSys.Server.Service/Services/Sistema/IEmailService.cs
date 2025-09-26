@@ -10,5 +10,7 @@ namespace OrgaSys.Server.Service.Services.Sistema
     public interface IEmailService
     {
         Task EnviarSenhaTemporaria(string email, string senhaAleatoria);
+        Task EnviarEmail(string destinatario, string assunto, string corpo, bool isHtml = false);
+        Task EnviarCodigoConfirmacaoSenha(string email, int codigo);
     }
 }

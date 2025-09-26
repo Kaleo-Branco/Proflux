@@ -165,6 +165,41 @@ namespace OrgaSys.Server.Controllers.SimpleAuthorization
             _refreshTokens.TryRemove(request.RefreshToken, out _);
             return Ok(new { success = true });
         }
+
+        [HttpPost]
+        [Route("forgot-password")]
+        public IActionResult ForgotPassword([FromBody] ForgotPasswordRequest request)
+        {
+            if (request == null || string.IsNullOrEmpty(request.Email))
+                return BadRequest(new { message = "Email é obrigatório" });
+            try
+            {
+                _authService.ForgotPassword(request.Email);
+                return Ok(new { message = "Codigo de verificação enviado!" });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        [HttpPost]
+        [Route("reset-password")]
+        public IActionResult ResetPassword([FromBody] ResetPasswordRequest request)
+        {
+            if (request == null || string.IsNullOrEmpty(request.Email) || string.IsNullOrEmpty(request.NewPassword) || string.IsNullOrEmpty(request.ResetCode))
+                return BadRequest(new { message = "Email, nova senha e código são obrigatórios" });
+
+            try
+            {
+                _authService.ResetPassword(request.Email, request.NewPassword, request.ResetCode);
+                return Ok(new { message = "Senha alterada com sucesso!" });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
     }
 
     public class RefreshRequest

@@ -12,12 +12,14 @@ namespace OrgaSys.Server.Service.Services.Sistema
         private readonly IEmpresaRepository _empresaRepository;
         private readonly IUsuarioRepository _usuarioRepository;
         private readonly IGrupoService _grupoService;
-        public AuthService(IAuthRepository authRepository, IEmpresaRepository empresaRepository, IUsuarioRepository usuarioRepository, IGrupoService grupoService) 
+        private readonly IEmailService _emailService;
+        public AuthService(IAuthRepository authRepository, IEmpresaRepository empresaRepository, IUsuarioRepository usuarioRepository, IGrupoService grupoService, IEmailService emailService)
         {
             _authRepository = authRepository;
             _empresaRepository = empresaRepository;
             _usuarioRepository = usuarioRepository;
             _grupoService = grupoService;
+            _emailService = emailService;
         }
 
         public void NovoAcessoSistema(NovoCadastroRequestModel novoCadastroRequestModel)
@@ -129,6 +131,74 @@ namespace OrgaSys.Server.Service.Services.Sistema
             _grupoService.Create(grupo);
 
             _grupoService.VincularUsuariosAoGrupo(grupo, new List<Usuario> { usuario });
+        }
+
+        public void ForgotPassword(string email)
+        {
+            if (string.IsNullOrEmpty(email))
+                throw new FactoringException("O email não pode ser nulo ou vazio.", nameof(email));
+
+            var usuario = _usuarioRepository.GetUsuarioByEmail(email);
+
+            if (usuario == null || !usuario.IsAtivo || usuario.IsDeletado)
+                return;
+
+            EnviarCodigoConfirmacaoSenha(usuario);
+        }
+
+        public void ResetPassword(string email, string novaSenha, string codigoVerificacao)
+        {
+            if (string.IsNullOrEmpty(email))
+                throw new FactoringException("O email não pode ser nulo ou vazio.", nameof(email));
+
+            if (string.IsNullOrEmpty(novaSenha))
+                throw new FactoringException("A nova senha não pode ser nula ou vazia.", nameof(novaSenha));
+
+            if (string.IsNullOrEmpty(codigoVerificacao))
+                throw new FactoringException("O código de verificação não pode ser nulo ou vazio.", nameof(codigoVerificacao));
+
+            var usuario = _usuarioRepository.GetUsuarioByEmail(email);
+
+            if (usuario == null || !usuario.IsAtivo || usuario.IsDeletado)
+                throw new FactoringException("Usuário não encontrado ou inativo.");
+
+            if (!int.TryParse(codigoVerificacao, out int codigo) || usuario.CodigoConfirmacaoSenha != codigo)
+                throw new FactoringException("Código de verificação inválido.");
+
+            if (usuario.DataExpiracaoCodigoConfirmacaoSenha == null || usuario.DataExpiracaoCodigoConfirmacaoSenha < DateTime.UtcNow)
+                throw new FactoringException("O código de verificação expirou. Solicite um novo código.");
+
+            if (!usuario.ValidarSenha())
+                throw new ArgumentException("A senha deve conter pelo menos 8 caracteres, incluindo uma letra maiúscula, uma minúscula e um número.");
+
+            var (hash, salt) = PasswordHasher.HashPassword(novaSenha);
+            usuario.Senha = hash;
+            usuario.SaltSenha = salt;
+
+            // Limpar o código de confirmação e a data de expiração após a redefinição da senha
+            usuario.CodigoConfirmacaoSenha = null;
+            usuario.DataExpiracaoCodigoConfirmacaoSenha = null;
+
+            _usuarioRepository.Salvar(usuario);
+        }
+
+        private void EnviarCodigoConfirmacaoSenha(Usuario usuario)
+        {
+            var codigoConfirmacao = GerarCodigo6DigitosConfirmacaoSenha();
+
+            usuario.CodigoConfirmacaoSenha = codigoConfirmacao;
+            usuario.DataExpiracaoCodigoConfirmacaoSenha = DateTime.UtcNow.AddMinutes(15); // Código válido por 15 minutos
+
+            _usuarioRepository.Salvar(usuario);
+
+            _emailService.EnviarCodigoConfirmacaoSenha(usuario.Email, codigoConfirmacao);
+        }
+
+        private int GerarCodigo6DigitosConfirmacaoSenha()
+        {
+            // Gera um número aleatório entre 100000 e 999999 (6 dígitos)
+            Random random = new Random();
+            return random.Next(100000, 1000000);
         }
     }
 }
