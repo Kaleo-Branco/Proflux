@@ -12,8 +12,14 @@ const authService = {
         return response.data;
     },
     logout: async (refreshToken) => {
-        return api.post(`${API_BASE_URL}/logout`, { refreshToken });
-    }
+        return await api.post(`${API_BASE_URL}/logout`, { refreshToken });
+    },
+    forgotPassword: async (data) => {
+        return await api.post(`${API_BASE_URL}/forgot-password`, data);
+    },
+    resetPassword: async (data) => {
+        return await api.post(`${API_BASE_URL}/reset-password`, data);
+    },
 };
 
 export default authService;

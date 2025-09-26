@@ -1,5 +1,6 @@
 ﻿import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle, CardFooter } from '@/components/ui/card';
 import { Form } from '@/components/ui/form';
@@ -10,6 +11,7 @@ function EmpresaForm({ onSubmit }) {
     const [naturezaJuridica, setNaturezaJuridica] = useState([]);
     const [estadosBrasil, setEstadosBrasil] = useState([]);
     const [isLoading, setIsLoading] = useState(false);
+    const navigate = useNavigate();
 
     const formEmpresa = useForm({
         defaultValues: {
@@ -46,6 +48,10 @@ function EmpresaForm({ onSubmit }) {
         setIsLoading(false);
     };
 
+    const handleVoltar = () => {
+        navigate('/');
+    };
+
     return (
         <div className="min-h-screen flex items-center justify-center bg-gray-100">
             <Card className="w-full max-w-4xl p-8 bg-[#f5f5f5]">
@@ -62,7 +68,7 @@ function EmpresaForm({ onSubmit }) {
                             showSensitiveFields={true}
                         />
                         <CardFooter className="flex justify-between mt-8">
-                            <Button type="button" variant="outline" className="w-32">← Voltar</Button>
+                            <Button type="button" variant="outline" className="w-32" onClick={handleVoltar}>← Voltar</Button>
                             <Button type="submit" className="w-32" disabled={isLoading}>
                                 {isLoading ? <span>Carregando...</span> : 'Avançar →'}
                             </Button>
