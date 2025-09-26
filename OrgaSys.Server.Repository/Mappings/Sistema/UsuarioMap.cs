@@ -90,6 +90,10 @@ namespace OrgaSys.Server.Repository.Mappings.Sistema
             Map(x => x.IsSolicitarNovaSenha)
                 .Not.Nullable()
                 .Default("0");
+            Map(x => x.CodigoConfirmacaoSenha)
+                .Nullable();
+            Map(x => x.DataExpiracaoCodigoConfirmacaoSenha)
+                .Nullable();
             Version(x => x.Versao);
             Where($"{nameof(Usuario.IsDeletado)} = 0");
         }
