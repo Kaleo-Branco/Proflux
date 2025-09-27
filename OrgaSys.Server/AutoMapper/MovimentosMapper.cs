@@ -10,9 +10,6 @@ namespace OrgaSys.Server.AutoMapper
     {
         public MovimentosMapper()
         {
-            // Mapeamentos de entidades de Movimentos
-            // Adicione seus mapeamentos aqui
-
             CreateMap<Projeto, ProjetoRequestModel>()
                .ForMember(dest => dest.Situacao, opt => opt.MapFrom(src => src.Situacao.GetDescription()))
                .ForMember(dest => dest.Colunas, opt => opt.MapFrom(src => src.Colunas))
@@ -26,11 +23,28 @@ namespace OrgaSys.Server.AutoMapper
                             )
                         );
 
+
+            CreateMap<Projeto, ProjetoListModel>()
+                .ForMember(dest => dest.NomeProjeto, src => src.MapFrom(x => x.Titulo))
+                .ForMember(dest => dest.Situacao, src => src.MapFrom(x => x.Situacao))
+                .ForMember(dest => dest.SituacaoDescricao, src => src.MapFrom(x => x.Situacao.GetDescription()))
+                .ForMember(dest => dest.Progresso, src => src.MapFrom(x => x.SomaPontuacao.HasValue && x.SomaPontuacao.Value > 100 ? 100 : x.SomaPontuacao ?? 0))
+                .ForMember(dest => dest.GerentesProjeto, src => src.MapFrom(x => x.Gerentes));
+
+            CreateMap<GerenteProjeto, GerenteProjetoListModel>();
+
             CreateMap<ColunaRequestModel, Coluna>()
                .ReverseMap();
 
             CreateMap<GerenteProjetoRequestModel, GerenteProjeto>()
                 .ReverseMap();
+
+            CreateMap<Projeto, ProjetoModel>()
+                .ForMember(dest => dest.Situacao, src => src.MapFrom(x => x.Situacao))
+                .ForMember(dest => dest.SituacaoDescricao, src => src.MapFrom(x => x.Situacao.GetDescription()));
+
+            CreateMap<Coluna, ColunaModel>()
+                .ForMember(dest => dest.ProjetoId, src => src.MapFrom(x => x.Projeto.Id));
         }
     }
 }

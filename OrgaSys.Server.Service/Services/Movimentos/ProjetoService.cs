@@ -1,4 +1,5 @@
-﻿using OrgaSys.Server.Core.Entidade.Movimentos;
+﻿using OrgaSys.Server.Core.Domain.ValueObject;
+using OrgaSys.Server.Core.Entidade.Movimentos;
 using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Repository.Repositories.Movimentos;
 
@@ -7,50 +8,98 @@ namespace OrgaSys.Server.Service.Services.Movimentos
     public class ProjetoService : IProjetoService
     {
         private readonly IProjetoRepository _projetoRepository;
+        private readonly IColunaRepository _colunaRepository;
         private readonly IGerenteProjetoRepository _gerenteProjetoRepository;
-        private readonly IColunaService _colunaService;
 
         public ProjetoService(
             IProjetoRepository projetoRepository,
-            IColunaService colunaService,
+            IColunaRepository colunaRepository,
             IGerenteProjetoRepository gerenteProjetoRepository)
         {
             _projetoRepository = projetoRepository;
-            _colunaService = colunaService;
+            _colunaRepository = colunaRepository;
             _gerenteProjetoRepository = gerenteProjetoRepository;
+        }
+
+        public Projeto ObterPorId(int empresaId, int projetoId)
+        {
+            if (projetoId <= 0)
+                throw new FactoringException("ID do projeto inválido.");
+
+            var projeto = _projetoRepository.ObterPorId(projetoId);
+
+            if (projeto == null || projeto.EmpresaId != empresaId)
+                throw new FactoringException("Projeto não encontrado.");
+
+            return projeto;
+        }
+
+        public IList<Projeto> ObterTodos(int empresaId, string? nomeProjeto, SituacaoProjeto situacaoProjeto, DateTime? dataInicio = null, DateTime? dataFinal = null)
+        {
+            return _projetoRepository.ObterTodos(empresaId, nomeProjeto, situacaoProjeto, dataInicio, dataFinal);
         }
 
         public void Salvar(int empresaId, int usuarioId, Projeto projeto)
         {
             if (projeto == null)
-                throw new ArgumentNullException(nameof(projeto));
+                throw new FactoringException("Projeto não pode ser null");
 
-            projeto.UsuarioCriacaoId = usuarioId;
             projeto.EmpresaId = empresaId;
+            projeto.UsuarioCriacaoId = usuarioId;
+            projeto.DataCriacao = DateTime.UtcNow;
 
-            _projetoRepository.Salvar(projeto);
+            Coluna colunaDefault = new Coluna
+            {
+                Nome = "BackLog",
+                Ordem = 1,
+                Projeto = projeto,
+                EmpresaId = empresaId,
+                UsuarioCriacaoId = usuarioId,
+                DataCriacao = DateTime.UtcNow
+            };
 
             if (projeto.Colunas != null && projeto.Colunas.Count > 0)
             {
-                foreach(var coluna in projeto.Colunas)
-                {
-                    coluna.UsuarioCriacao = usuarioId;
-                    coluna.EmpresaId = empresaId;
-                    coluna.Projeto = projeto;
+                var nomesNormalizados = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-                    _colunaService.Salvar(empresaId, usuarioId, coluna);
+                foreach (var coluna in projeto.Colunas)
+                {
+                    if (string.IsNullOrEmpty(coluna.Nome))
+                        throw new FactoringException("Nome da coluna não pode ser vazio ou null.");
+
+                    if (!nomesNormalizados.Add(coluna.Nome.Trim()))
+                        throw new FactoringException($"Nome da coluna '{coluna.Nome}' é duplicado.");
+
+                    coluna.Ordem = coluna.Ordem + 1;
+                    coluna.Projeto = projeto;
+                    coluna.EmpresaId = empresaId;
+                    coluna.UsuarioCriacaoId = usuarioId;
+                    coluna.DataCriacao = DateTime.UtcNow;
                 }
             }
 
+            projeto.Colunas.Add(colunaDefault);
+
             if (projeto.Gerentes != null && projeto.Gerentes.Count > 0)
             {
-                foreach(var gerente in projeto.Gerentes)
+                foreach (var gerente in projeto.Gerentes)
                 {
-                    gerente.EmpresaId = empresaId;
                     gerente.Projeto = projeto;
-
-                    _gerenteProjetoRepository.Salvar(gerente);
+                    gerente.EmpresaId = empresaId;
                 }
+            }
+
+            using var transaction = _projetoRepository.Session.BeginTransaction();
+            try
+            {
+                _projetoRepository.Salvar(projeto);
+
+                transaction.Commit();
+            }
+            catch(Exception ex)
+            {
+                transaction.Rollback();
+                throw new Exception("Erro ao salvar projeto.", ex);
             }
         }
     }

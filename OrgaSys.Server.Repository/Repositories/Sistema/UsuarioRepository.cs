@@ -118,5 +118,22 @@ namespace OrgaSys.Server.Repository.Repositories.Sistema
                 throw new Exception("Erro ao obter usuários por IDs", ex);
             }
         }
+
+        public String GetNomeUsuario(int usuarioId, int empresaId)
+        {
+            try
+            {
+                var usuario = Session.Query<Usuario>()
+                                .Where(u => u.Id == usuarioId && u.Empresa.Id == empresaId && u.IsAtivo)
+                                .Select(u => u.Nome)
+                                .FirstOrDefault();
+
+                return usuario ?? string.Empty;
+            }
+            catch(Exception ex)
+            {
+                throw new Exception("Erro ao obter nome do usuário", ex);
+            }
+        }
     }
 }

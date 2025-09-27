@@ -12,5 +12,6 @@ namespace OrgaSys.Server.Repository.Repositories.Sistema
         DetachedCriteria VerificaUsuarioPermissao(Usuario usuario, int idEmpresa);
         IList<Usuario> GetAllUsuarios(int empresaId);
         IList<Usuario> ObterPorIds(IList<int> ids);
+        String GetNomeUsuario(int usuarioId, int empresaId);
     }
 }

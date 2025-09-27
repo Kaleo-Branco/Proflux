@@ -151,5 +151,10 @@ namespace OrgaSys.Server.Service.Sistema
 
             return _usuarioRepository.ObterPorIds(ids);
         }
+
+        public String GetNomeUsuario(int usuarioId, int empresaId)
+        {
+            return _usuarioRepository.GetNomeUsuario(usuarioId, empresaId);
+        }
     }
 }

@@ -8,7 +8,10 @@ import LoginUsuario from '../pages/cadastro/login-usuario';
 import CadastroEmpresa from '../pages/cadastro/cadastro-empresa';
 import PaginaPrincipal from '../pages/pagina-principal';
 import DadosEmpresa from '../pages/empresa/dados-empresa';
-import ProjetoLista from '../pages/movimentos/projeto-lista';
+import ProjetoLista from '../pages/movimentos/projeto/projeto-lista';
+import Projeto from '../pages/movimentos/projeto/projeto';
+
+import projetoService from '../service/movimentos/projetoService';
 
 const router = createBrowserRouter([
     {
@@ -36,6 +39,17 @@ const router = createBrowserRouter([
                     {
                         path: '/projetos',
                         Component: ProjetoLista,
+                    },
+                    {
+                        path: '/projeto/:id',
+                        loader: async ({ params }) => {
+                            try {
+                                return await projetoService.getById(params.id);
+                            } catch (err) {
+                                throw new Response("Unauthorized", { status: 401 });
+                            }
+                        },
+                        Component: Projeto,
                     }
                 ]
             },

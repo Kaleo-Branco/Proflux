@@ -57,7 +57,10 @@ export default function SidebarComponent() {
 	};
 
 	useEffect(() => {
-		menuService.getMenuConfig().then(setMenuItems);
+		menuService.getMenuConfig()
+			.then(response => {
+				setMenuItems(response);
+			});
 	}, []);
 
 	const user = userService.getUserForNav();

@@ -1,6 +1,6 @@
 ﻿import api from '@/utils/api';
 
-const API_BASE_URL = 'api/helper/enum';
+const API_BASE_URL = '/api/helper/enum';
 
 const helperService = {
     getNaturezaJuridica: async () => {
