@@ -37,6 +37,9 @@ namespace OrgaSys.Server.AutoMapper
                 .ReverseMap()
                 .ForMember(dest => dest.TipoPessoa, opt => opt.Ignore())
                 .ForMember(dest => dest.NaturezaJuridica, opt => opt.Ignore());
+
+            CreateMap<Usuario, UsuarioUpdateRequest>()
+                .ReverseMap();
         }
     }
 }

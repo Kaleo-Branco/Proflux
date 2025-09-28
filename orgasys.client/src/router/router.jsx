@@ -10,6 +10,8 @@ import PaginaPrincipal from '../pages/pagina-principal';
 import DadosEmpresa from '../pages/empresa/dados-empresa';
 import ProjetoLista from '../pages/movimentos/projeto/projeto-lista';
 import Projeto from '../pages/movimentos/projeto/projeto';
+import Unauthorized from '../pages/Unauthorized';
+import Conta from '../pages/conta/conta';
 
 import projetoService from '../service/movimentos/projetoService';
 
@@ -35,10 +37,12 @@ const router = createBrowserRouter([
                     {
                         path: '/empresa',
                         Component: DadosEmpresa,
+                        handle: { permissao: "SIS.EMPRESA" }
                     },
                     {
                         path: '/projetos',
                         Component: ProjetoLista,
+                        handle: { permissao: "MOV.PROJETO" }
                     },
                     {
                         path: '/projeto/:id',
@@ -50,10 +54,18 @@ const router = createBrowserRouter([
                             }
                         },
                         Component: Projeto,
+                    },
+                    {
+                        path: '/conta',
+                        Component: Conta
                     }
                 ]
             },
         ]
+    },
+    {
+        path: '/unauthorized',
+        Component: Unauthorized,
     }
 ]);
 

@@ -31,10 +31,13 @@ namespace OrgaSys.Server.Service.Sistema
             if (string.IsNullOrEmpty(email) || string.IsNullOrEmpty(password))
                 throw new ArgumentException("Email e senha devem ser informados.");
 
-            Usuario usuario = _usuarioRepository.ValidaUsuarioEmailSenha(email, password);
+            Usuario usuario = _usuarioRepository.GetUsuarioByEmail(email);
 
             if (usuario == null)
-                throw new UnauthorizedAccessException("Usuário ou senha inválidos.");
+                throw new UnauthorizedAccessException(KeyMessages.Usuario.EmailSenhaInvalidos);
+
+            if (!IsSenhaValida(usuario, password))
+                throw new UnauthorizedAccessException(KeyMessages.Usuario.EmailSenhaInvalidos);
 
             if (usuario.Grupos.Any())
             {
@@ -47,7 +50,7 @@ namespace OrgaSys.Server.Service.Sistema
             var empresa = _empresaService.GetById(usuario.Empresa.Id);
 
             if (empresa == null)
-                throw new UnauthorizedAccessException("Empresa não encontrada.");
+                throw new UnauthorizedAccessException(KeyMessages.Empresa.EmpresaNaoEncontrada);
 
             if (empresa.IsDeletado || !empresa.IsAtivo)
                 throw new UnauthorizedAccessException();
@@ -152,9 +155,22 @@ namespace OrgaSys.Server.Service.Sistema
             return _usuarioRepository.ObterPorIds(ids);
         }
 
-        public String GetNomeUsuario(int usuarioId, int empresaId)
+        public void Salvar(Usuario usuario)
         {
-            return _usuarioRepository.GetNomeUsuario(usuarioId, empresaId);
+            if (usuario == null)
+                throw new ArgumentException(KeyMessages.Usuario.UsuarioNaoInformado);
+
+            usuario.ValidarDados();
+
+            _usuarioRepository.Salvar(usuario);
+        }
+
+        private bool IsSenhaValida(Usuario usuario, string senha)
+        {
+            if (usuario != null && PasswordHasher.VerifyPassword(senha, usuario.Senha, usuario.SaltSenha))
+                return true;
+
+            return false;
         }
     }
 }

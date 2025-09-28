@@ -76,7 +76,7 @@ export default function SidebarComponent() {
 			<SidebarContent className="flex-1 px-2 py-4">
 				<SidebarMenu>
 					<SidebarMenuItem>
-						<SidebarMenuButton onClick={() => navigate('/dashboard')}>
+						<SidebarMenuButton onClick={() => navigate('/home')}>
 							<LayoutDashboard className="mr-2 h-5 w-5" />
 							Dashboard
 						</SidebarMenuButton>

@@ -31,11 +31,11 @@ namespace OrgaSys.Server.Repository.Repositories.Sistema
                     usuario.Empresa = empresa;
                     Session.Save(usuario);
 
-                    transaction.Commit();
+                    transaction?.Commit();
                 }
                 catch (Exception ex)
                 {
-                    transaction.Rollback();
+                    transaction?.Rollback();
                     throw new FactoringException("Ocorreu um erro ao fazer um novo cadastro, tente novamente mais tarde.");
                 }
             }

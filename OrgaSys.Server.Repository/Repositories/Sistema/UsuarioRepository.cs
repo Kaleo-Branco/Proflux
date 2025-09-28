@@ -11,30 +11,12 @@ namespace OrgaSys.Server.Repository.Repositories.Sistema
     {
         public UsuarioRepository(ISessionProvider sessionProvider) : base(sessionProvider) { }
 
-        public Usuario ValidaUsuarioEmailSenha(string email, string senha)
-        {
-            try
-            {
-                var usuario = Session.Query<Usuario>()
-                                        .FirstOrDefault(u => u.Email == email && u.Empresa != null && u.Empresa.IsAtivo);
-
-                if (usuario != null && PasswordHasher.VerifyPassword(senha, usuario.Senha, usuario.SaltSenha))
-                    return usuario;
-
-                return usuario;
-            }
-            catch (Exception ex)
-            {
-                throw new Exception("Erro ao obter usuário", ex);
-            }
-        }
-
         public Usuario GetUsuarioByEmail(string email)
         {
             try
             {
                 var usuario = Session.Query<Usuario>()
-                                        .FirstOrDefault(u => u.Email == email);
+                                        .FirstOrDefault(u => u.Email == email && u.Empresa != null && u.Empresa.IsAtivo);
 
                 return usuario;
             }

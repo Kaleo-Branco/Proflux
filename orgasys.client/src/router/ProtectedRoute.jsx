@@ -1,10 +1,13 @@
-﻿import { Navigate, Outlet } from 'react-router-dom';
+﻿import { Navigate, Outlet, useMatches } from 'react-router-dom';
 import Cookies from 'js-cookie';
 import api from '@/utils/api';
 import { useEffect, useState } from 'react';
+import authorizeService from '@/utils/authorizeService';
 
 export default function ProtectedRoute() {
     const [isValid, setIsValid] = useState(null);
+    const [hasPerm, setHasPerm] = useState(true);
+    const matches = useMatches();
 
     useEffect(() => {
         const checkAuth = async () => {
@@ -23,7 +26,19 @@ export default function ProtectedRoute() {
         checkAuth();
     }, []);
 
+    useEffect(() => {
+        const match = [...matches].reverse().find(m => m.handle && m.handle.permissao);
+        if (match && match.handle.permissao) {
+            setHasPerm(authorizeService.hasPermission(match.handle.permissao));
+        } else {
+            setHasPerm(true);
+        }
+    }, [matches]);
+
     if (isValid === null) return null;
 
-    return isValid ? <Outlet /> : <Navigate to="/" replace />;
+    if (!isValid) return <Navigate to="/" replace />;
+    if (!hasPerm) return <Navigate to="/unauthorized" replace />;
+
+    return <Outlet />;
 }
