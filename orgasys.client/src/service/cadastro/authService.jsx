@@ -1,6 +1,6 @@
 ﻿import api from '@/utils/api';
 
-const API_BASE_URL = 'api/auth';
+const API_BASE_URL = '/api/auth';
 
 const authService = {
     login: async (data) => {

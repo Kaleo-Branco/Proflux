@@ -4,6 +4,7 @@ using OrgaSys.Server.Core.Entidade.Movimentos;
 using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Core.Model.Movimentos;
 using OrgaSys.Server.Service.Services.Movimentos;
+using OrgaSys.Server.Service.Sistema;
 
 namespace OrgaSys.Server.Controllers.Movimento
 {
@@ -12,25 +13,29 @@ namespace OrgaSys.Server.Controllers.Movimento
     [Authorize]
     public class ProjetoController : BaseApiController
     {
-        private readonly ICurrentContextProvider _contextProvider;
         private readonly IAutoMapperToMapperMethods _mapper;
         private readonly IProjetoService _projetoService;
+        private readonly IUsuarioService _usuarioService;
 
-        public ProjetoController(ICurrentContextProvider contextProvider,
-            IProjetoService projetoService,
-            IAutoMapperToMapperMethods mapper
-            ) : base(contextProvider)
+        public ProjetoController(ICurrentContextProvider contextProvider, IProjetoService projetoService, IAutoMapperToMapperMethods mapper, IUsuarioService usuarioService) : base(contextProvider)
         {
             _projetoService = projetoService;
-            _contextProvider = contextProvider;
             _mapper = mapper;
+            _usuarioService = usuarioService;
         }
 
         [HttpGet]
+        [Route("all")]
         [Authorize]
-        public IActionResult GetAll()
+        public IActionResult GetAll([FromHeader] ProjetoFilterModel model)
         {
-            return Ok("ProjetoController::Get");
+            if (model == null)
+                return BadRequest("Modelo inválido.");
+
+            var projetos = _projetoService.ObterTodos(CurrentContext.CurrentEmpresaId, model.NomeProjeto, model.SituacaoProjeto, model.DataInicio, model.DataFinal);
+            var projetoModels = _mapper.ToMapper<List<ProjetoListModel>>(projetos);
+
+            return Ok(projetoModels);
         }
 
         [HttpGet]
@@ -38,7 +43,13 @@ namespace OrgaSys.Server.Controllers.Movimento
         [Authorize]
         public IActionResult GetById(int id)
         {
-            return Ok($"ProjetoController::GetById {id}");
+            if (id <= 0)
+                return BadRequest("ID inválido.");
+
+            var projeto = _projetoService.ObterPorId(CurrentContext.CurrentEmpresaId, id);
+            var projetoModel = _mapper.ToMapper<ProjetoModel>(projeto);
+
+            return Ok(projetoModel);
         }
 
         [HttpPost]

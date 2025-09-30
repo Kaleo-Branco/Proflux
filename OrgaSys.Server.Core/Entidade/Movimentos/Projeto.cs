@@ -1,4 +1,5 @@
 ﻿using OrgaSys.Server.Core.Domain.ValueObject;
+using OrgaSys.Server.Core.Entidade.Sistema;
 using OrgaSys.Server.Core.Entidade.Utility;
 
 namespace OrgaSys.Server.Core.Entidade.Movimentos

@@ -22,7 +22,7 @@ namespace OrgaSys.Server.Repository.Mappings.Movimentos
                 .LazyLoad();
             Map(x => x.EmpresaId)
                 .Not.Nullable();
-            Map(x => x.UsuarioCriacao)
+            Map(x => x.UsuarioCriacaoId)
                 .Not.Nullable();
             HasMany(x => x.Atividades)
                 .KeyColumn("Coluna")

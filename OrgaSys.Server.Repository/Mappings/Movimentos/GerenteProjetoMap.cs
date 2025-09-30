@@ -18,6 +18,8 @@ namespace OrgaSys.Server.Repository.Mappings.Movimentos
             Map(x => x.EntidadeGerente)
                 .CustomType<EnumStringType<TipoEntidade>>()
                 .Not.Nullable();
+            Map(x => x.EntidadeId)
+                .Not.Nullable();
             References(x => x.Projeto)
                 .Column("ProjetoId")
                 .Not.Nullable()
