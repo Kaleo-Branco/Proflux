@@ -16,7 +16,7 @@ namespace OrgaSys.Server.Repository.Repositories.Movimentos
                 .Where(x => x.EmpresaId == empresaId);
 
             if (!string.IsNullOrEmpty(nomeProjeto))
-                query.And(x => x.Titulo == nomeProjeto);
+                query.AndRestrictionOn(x => x.Titulo).IsLike(nomeProjeto, NHibernate.Criterion.MatchMode.Anywhere);
 
             switch (situacaoProjeto)
             {

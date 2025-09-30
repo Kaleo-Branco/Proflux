@@ -68,7 +68,7 @@ function FormCadastroProjeto({ projetoId, onClose }) {
         projetoService.create(payload)
             .then(() => {
                 showToast('success', 'Projeto salvo com sucesso');
-                onClose();
+                onClose(true);
             })
             .catch(error => {
                 showToast('error', 'Projeto create error:', error?.response || error);
@@ -106,14 +106,13 @@ function FormCadastroProjeto({ projetoId, onClose }) {
     }, [])
 
     return (
-        <Dialog open={true} onOpenChange={onClose}>
+        <Dialog open={true} onOpenChange={() => onClose(false)}>
             <DialogContent className="sm:max-w-[800px]">
                 <Form {...formProjeto}>
                     <form onSubmit={formProjeto.handleSubmit(salvarProjeto)}>
                         <DialogHeader>
                             <DialogTitle>{projetoId ? 'Editar Projeto' : 'Adicionar Projeto'}</DialogTitle>
                             <DialogDescription>
-                                Preencha os dados do projeto.
                             </DialogDescription>
                         </DialogHeader>
                         <div className="grid grid-cols-12 gap-4">
@@ -208,7 +207,7 @@ function FormCadastroProjeto({ projetoId, onClose }) {
                         </div>
                         <DialogFooter className="col-span-12 mt-4">
                             <DialogClose asChild>
-                                <Button variant="outline">Cancelar</Button>
+                                <Button variant="outline" onClick={() => onClose(false)}>Cancelar</Button>
                             </DialogClose>
                             <Button type="submit" disabled={isLoading}>
                                 {isLoading ? <Loader2Icon className="animate-spin" null /> : null}

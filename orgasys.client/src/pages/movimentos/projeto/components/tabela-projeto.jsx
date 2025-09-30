@@ -5,24 +5,22 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useToast } from '@/context/ToastContext'
 import helperService from '@/utils/helperService'
-import { SearchIcon, ArrowUpDown, Eye } from 'lucide-react'
-import React, { useEffect, useMemo, useState } from 'react'
+import { SearchIcon } from 'lucide-react'
+import React, { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import projetoService from '@/service/movimentos/projetoService'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Badge } from '@/components/ui/badge'
-import { Progress } from '@/components/ui/progress'
 import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from '@/components/ui/pagination'
-import { flexRender, getCoreRowModel, getPaginationRowModel, getSortedRowModel, useReactTable } from '@tanstack/react-table'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom'
+import ProjetoListaCard from '@/pages/movimentos/projeto/components/projeto-lista-card'
 
-function TabelaProjeto() {
-    const { showToast } = useToast();
-    const [isLoading, setIsLoading] = useState(false);
-    const [situacaoProjeto, setSituacaoProjeto] = useState([]);
-    const [projetosLista, setProjetosLista] = useState([]);
-    const navigate = useNavigate();
+function TabelaProjeto({ refresh }) {
+    const { showToast } = useToast()
+    const [isLoading, setIsLoading] = useState(false)
+    const [situacaoProjeto, setSituacaoProjeto] = useState([])
+    const [projetosLista, setProjetosLista] = useState([])
+    const [pageIndex, setPageIndex] = useState(0)
+    const [pageSize] = useState(8) // 8 cards por página
+    const navigate = useNavigate()
 
     const formBuscaProjetos = useForm({
         defaultValues: {
@@ -31,133 +29,36 @@ function TabelaProjeto() {
             dataInicio: "",
             dataFinal: "",
         }
-    });
+    })
 
     const buscaProjetos = async (filtro) => {
-        setIsLoading(true);
+        setIsLoading(true)
         projetoService.getAll(filtro)
             .then((response) => {
-                setProjetosLista(response.data || []);
+                setProjetosLista(response.data || [])
+                setPageIndex(0) // volta para primeira página ao buscar
             })
             .catch(() => {
-                showToast('error', 'Erro ao buscar projetos.');
+                showToast('error', 'Erro ao buscar projetos.')
             })
             .finally(() => {
-                setIsLoading(false);
-            });
-    };
+                setIsLoading(false)
+            })
+    }
 
     useEffect(() => {
         helperService.getSituacaoProjeto()
             .then((response) => setSituacaoProjeto(response.data || []))
-            .catch(() => { });
-    }, []);
+            .catch(() => { })
+    }, [])
 
     useEffect(() => {
-        const valores = formBuscaProjetos.getValues();
-        buscaProjetos(valores);
-    }, []);
+        const valores = formBuscaProjetos.getValues()
+        buscaProjetos(valores)
+    }, [refresh])
 
-    const columns = useMemo(() => [
-        {
-            accessorKey: 'nomeProjeto',
-            header: () => <div className="w-full text-left">Nome do Projeto</div>,
-            cell: ({ row }) => (
-                <div className="w-full capitalize">{row.getValue('nomeProjeto')}</div>
-            ),
-        },
-        {
-            accessorKey: 'situacao',
-            header: ({ column }) => (
-                <div className="w-full text-center">
-                    <Button
-                        variant="ghost"
-                        onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
-                    >
-                        Situação
-                        <ArrowUpDown />
-                    </Button>
-                </div>
-            ),
-            cell: ({ row }) => {
-                const situacao = row.getValue('situacao');
-                const descricao = row.original?.situacaoDescricao || situacao;
-
-                let variant = 'default';
-                if (situacao === 'Concluido') variant = 'secondary';
-                else if (situacao === 'Pausado') variant = 'outline';
-                else if (situacao === 'Cancelado') variant = 'destructive';
-
-                return (
-                    <div className="w-full flex justify-center">
-                        <Badge variant={variant}>{descricao}</Badge>
-                    </div>
-                );
-            },
-            sortingFn: 'alphanumeric',
-        },
-        {
-            accessorKey: 'progresso',
-            header: ({ column }) => (
-                <div className="w-full text-center">
-                    <Button
-                        variant="ghost"
-                        onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
-                    >
-                        Progresso
-                        <ArrowUpDown />
-                    </Button>
-                </div>
-            ),
-            cell: ({ row }) => {
-                const progresso = Number(row.getValue('progresso') || 0);
-                return (
-                    <div className="w-full flex items-center gap-3">
-                        <div className="min-w-40 w-full">
-                            <Progress value={progresso} />
-                        </div>
-                        <span className="text-sm text-muted-foreground w-10 text-right">{progresso}%</span>
-                    </div>
-                );
-            },
-            sortingFn: 'basic',
-        },
-        {
-            id: 'actions',
-            enableHiding: false,
-            cell: ({ row }) => {
-                const projeto = row.original;
-                return (
-                    <div className="text-right">
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button variant="outline">Opções</Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                                <DropdownMenuLabel>Detalhes do Projeto</DropdownMenuLabel>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem onClick={() => navigate(`/projeto/${projeto.id}`)}>
-                                    <Eye className="mr-2 h-4 w-4" /> Ver
-                                </DropdownMenuItem>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                    </div>
-                );
-            },
-        },
-    ], [navigate, showToast]);
-
-    const [sorting, setSorting] = useState([]);
-
-    const table = useReactTable({
-        data: projetosLista,
-        columns,
-        onSortingChange: setSorting,
-        getCoreRowModel: getCoreRowModel(),
-        getPaginationRowModel: getPaginationRowModel(),
-        getSortedRowModel: getSortedRowModel(),
-        state: { sorting },
-    });
+    const pageCount = Math.ceil(projetosLista.length / pageSize)
+    const projetosPagina = projetosLista.slice(pageIndex * pageSize, (pageIndex + 1) * pageSize)
 
     return (
         <div className="flex grid grid-cols-12 gap-4 p-4">
@@ -238,90 +139,63 @@ function TabelaProjeto() {
             </Card>
             <Card className="col-span-12">
                 <CardContent>
-                    <div className="overflow-hidden rounded-md border">
-                        <Table>
-                            <TableHeader>
-                                {table.getHeaderGroups().map((headerGroup) => (
-                                    <TableRow key={headerGroup.id}>
-                                        {headerGroup.headers.map((header) => (
-                                            <TableHead key={header.id}>
-                                                {header.isPlaceholder ? null : (
-                                                    flexRender(header.column.columnDef.header, header.getContext())
-                                                )}
-                                            </TableHead>
-                                        ))}
-                                    </TableRow>
-                                ))}
-                            </TableHeader>
-                            <TableBody>
-                                {table.getRowModel().rows?.length ? (
-                                    table.getRowModel().rows.map((row) => (
-                                        <TableRow key={row.id}>
-                                            {row.getVisibleCells().map((cell) => (
-                                                <TableCell key={cell.id}>
-                                                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                                                </TableCell>
-                                            ))}
-                                        </TableRow>
-                                    ))
-                                ) : (
-                                    <TableRow>
-                                        <TableCell colSpan={columns.length} className="h-24 text-center">
-                                            {isLoading ? 'Carregando...' : 'Nenhum resultado.'}
-                                        </TableCell>
-                                    </TableRow>
-                                )}
-                            </TableBody>
-                        </Table>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 py-4">
+                        {isLoading ? (
+                            <div className="col-span-4 text-center py-12">Carregando...</div>
+                        ) : projetosPagina.length ? (
+                            projetosPagina.map((projeto) => (
+                                <ProjetoListaCard key={projeto.id} projeto={projeto} />
+                            ))
+                        ) : (
+                            <div className="col-span-4 text-center py-12">Nenhum resultado.</div>
+                        )}
                     </div>
                     <div className="flex items-center justify-end space-x-2 py-4">
-                        <div className="space-x-2">
-                            <Pagination>
-                                <PaginationContent>
-                                    <PaginationItem>
-                                        <PaginationPrevious
+                        <Pagination>
+                            <PaginationContent>
+                                <PaginationItem>
+                                    <PaginationPrevious
+                                        href="#"
+                                        onClick={e => {
+                                            e.preventDefault()
+                                            if (pageIndex > 0) setPageIndex(pageIndex - 1)
+                                        }}
+                                        aria-disabled={pageIndex === 0}
+                                        className={pageIndex === 0 ? 'pointer-events-none opacity-50' : ''}
+                                    />
+                                </PaginationItem>
+                                {Array.from({ length: pageCount }).map((_, idx) => (
+                                    <PaginationItem key={idx}>
+                                        <PaginationLink
                                             href="#"
-                                            onClick={(e) => {
-                                                e.preventDefault();
-                                                table.previousPage();
+                                            isActive={pageIndex === idx}
+                                            onClick={e => {
+                                                e.preventDefault()
+                                                setPageIndex(idx)
                                             }}
-                                            aria-disabled={!table.getCanPreviousPage()}
-                                            className={!table.getCanPreviousPage() ? 'pointer-events-none opacity-50' : ''}
-                                        />
+                                        >
+                                            {idx + 1}
+                                        </PaginationLink>
                                     </PaginationItem>
-                                    {Array.from({ length: table.getPageCount() }).map((_, idx) => (
-                                        <PaginationItem key={idx}>
-                                            <PaginationLink
-                                                href="#"
-                                                isActive={table.getState().pagination?.pageIndex === idx}
-                                                onClick={(e) => {
-                                                    e.preventDefault();
-                                                    table.setPageIndex(idx);
-                                                }}
-                                            >
-                                                {idx + 1}
-                                            </PaginationLink>
-                                        </PaginationItem>
-                                    ))}
-                                    <PaginationItem>
-                                        <PaginationNext
-                                            href="#"
-                                            onClick={(e) => {
-                                                e.preventDefault();
-                                                table.nextPage();
-                                            }}
-                                            aria-disabled={!table.getCanNextPage()}
-                                            className={!table.getCanNextPage() ? 'pointer-events-none opacity-50' : ''}
-                                        />
-                                    </PaginationItem>
-                                </PaginationContent>
-                            </Pagination>
-                        </div>
+                                ))}
+                                <PaginationItem>
+                                    <PaginationNext
+                                        href="#"
+                                        onClick={e => {
+                                            e.preventDefault()
+                                            if (pageIndex < pageCount - 1) setPageIndex(pageIndex + 1)
+                                        }}
+                                        aria-disabled={pageIndex === pageCount - 1 || pageCount === 0}
+                                        className={pageIndex === pageCount - 1 || pageCount === 0 ? 'pointer-events-none opacity-50' : ''}
+                                    />
+                                </PaginationItem>
+                            </PaginationContent>
+                        </Pagination>
                     </div>
                 </CardContent>
             </Card>
         </div>
-    );
-};
+    )
+}
 
-export default TabelaProjeto;
+export default TabelaProjeto

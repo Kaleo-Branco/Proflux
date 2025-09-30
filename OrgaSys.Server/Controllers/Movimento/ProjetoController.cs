@@ -32,8 +32,7 @@ namespace OrgaSys.Server.Controllers.Movimento
             if (model == null)
                 return BadRequest("Modelo inválido.");
 
-            var empresaId = CurrentContext.CurrentEmpresaId;
-            var projetos = _projetoService.ObterTodos(empresaId, model.NomeProjeto, model.SituacaoProjeto, model.DataInicio, model.DataFinal);
+            var projetos = _projetoService.ObterTodos(CurrentContext.CurrentEmpresaId, model.NomeProjeto, model.SituacaoProjeto, model.DataInicio, model.DataFinal);
             var projetoModels = _mapper.ToMapper<List<ProjetoListModel>>(projetos);
 
             return Ok(projetoModels);

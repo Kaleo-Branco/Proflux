@@ -26,6 +26,7 @@ namespace OrgaSys.Server.AutoMapper
 
             CreateMap<Projeto, ProjetoListModel>()
                 .ForMember(dest => dest.NomeProjeto, src => src.MapFrom(x => x.Titulo))
+                .ForMember(dest => dest.Descricao, src => src.MapFrom(x => x.Descricao))
                 .ForMember(dest => dest.Situacao, src => src.MapFrom(x => x.Situacao))
                 .ForMember(dest => dest.SituacaoDescricao, src => src.MapFrom(x => x.Situacao.GetDescription()))
                 .ForMember(dest => dest.Progresso, src => src.MapFrom(x => x.SomaPontuacao.HasValue && x.SomaPontuacao.Value > 100 ? 100 : x.SomaPontuacao ?? 0))
