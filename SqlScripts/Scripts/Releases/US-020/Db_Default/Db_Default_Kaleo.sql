@@ -79,7 +79,8 @@ SELECT E.Id as EmpresaId, G.Id as GrupoId, P.Id as PermissaoId
 	   INNER JOIN Grupo G ON G.EmpresaId = E.Id
  WHERE NOT EXISTS(SELECT TOP 1 1 FROM PermissaoGrupo PG WHERE PG.EmpresaId = E.Id AND PG.GrupoId = G.Id AND PG.PermissaoId = P.Id)
    -- Filtros para encontrar a permissão específica
-   AND P.Codigo IN ('SIS.GRUPO', 'SIS.GRUPO_C', 'SIS.GRUPO_R', 'SIS.GRUPO_U', 'SIS.GRUPO_D', 'SIS.GRUPO_VINCULAR_USUARIO', 'SIS.GRUPO_INATIVAR_ATIVAR', 'SIS.EMPRESA_CONFIG')
+   AND P.Codigo IN ('SIS.GRUPO', 'SIS.GRUPO_C', 'SIS.GRUPO_R', 'SIS.GRUPO_U', 'SIS.GRUPO_D', 'SIS.GRUPO_VINCULAR_USUARIO', 'SIS.GRUPO_INATIVAR_ATIVAR', 'SIS.EMPRESA_CONFIG',
+   'SIS.EMPRESA', 'SIS.EMPRESA_C', 'SIS.EMPRESA_R', 'SIS.EMPRESA_U', 'SIS.EMPRESA_D', 'SIS.EMPRESA_CONFIG')
    --Seta as permissões para grupos que já possuem uma permissão em específico
    AND EXISTS(SELECT TOP 1 1
 				FROM Permissao P1

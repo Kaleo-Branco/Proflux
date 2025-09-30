@@ -1,6 +1,6 @@
 ﻿import api from '@/utils/api';
 
-const API_BASE_URL = 'api/grupo';
+const API_BASE_URL = '/api/grupo';
 
 const grupoService = {
     getAll: async () => {

@@ -1,38 +1,18 @@
-﻿import React from 'react';
-import api from '@/utils/api';
-import { useState, useEffect } from 'react';
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
-import { useForm } from 'react-hook-form';
-import {
-    useFormField,
-    Form,
-    FormItem,
-    FormLabel,
-    FormControl,
-    FormDescription,
-    FormMessage,
-    FormField,
-} from '@/components/ui/form';
-import {
-    Card,
-    CardHeader,
-    CardFooter,
-    CardTitle,
-    CardAction,
-    CardDescription,
-    CardContent,
-} from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+﻿import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Form, FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { MultiSelect } from '@/components/ui/multi-select';
-import { useToast } from '@/context/ToastContext';
-import grupoService from '@/service/cadastro/grupoService';
 import { Separator } from '@/components/ui/separator';
 import { Textarea } from '@/components/ui/textarea';
-import helperService from '@/utils/helperService';
-import projetoService from '@/service/movimentos/projetoService';
+import { useToast } from '@/context/ToastContext';
+import grupoService from '@/service/cadastro/grupoService';
 import usuarioService from '@/service/cadastro/usuarioService';
-import { CirclePlus, Trash2 } from 'lucide-react';
+import projetoService from '@/service/movimentos/projetoService';
+import { CirclePlus, Loader2Icon, Trash2 } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { useForm } from 'react-hook-form';
 
 function FormCadastroProjeto({ projetoId, onClose }) {
     const { showToast } = useToast();
@@ -85,12 +65,13 @@ function FormCadastroProjeto({ projetoId, onClose }) {
             colunas: colunas
         };
 
-        await projetoService.create(payload)
-            .then(response => {
-                showToast('success', 'Login realizado com sucesso.')
+        projetoService.create(payload)
+            .then(() => {
+                showToast('success', 'Projeto salvo com sucesso');
+                onClose(true);
             })
             .catch(error => {
-                showToast('error', 'Erro ao salvar projeto');
+                showToast('error', 'Projeto create error:', error?.response || error);
             })
             .finally(() => {
                 setIsLoading(false);
@@ -125,14 +106,13 @@ function FormCadastroProjeto({ projetoId, onClose }) {
     }, [])
 
     return (
-        <Dialog open={true} onOpenChange={onClose}>
+        <Dialog open={true} onOpenChange={() => onClose(false)}>
             <DialogContent className="sm:max-w-[800px]">
                 <Form {...formProjeto}>
                     <form onSubmit={formProjeto.handleSubmit(salvarProjeto)}>
                         <DialogHeader>
                             <DialogTitle>{projetoId ? 'Editar Projeto' : 'Adicionar Projeto'}</DialogTitle>
                             <DialogDescription>
-                                Preencha os dados do projeto.
                             </DialogDescription>
                         </DialogHeader>
                         <div className="grid grid-cols-12 gap-4">
@@ -176,7 +156,7 @@ function FormCadastroProjeto({ projetoId, onClose }) {
                                                 <MultiSelect
                                                     options={gerenteList}
                                                     onValueChange={field.onChange}
-                                                    value={field}
+                                                    value={field.value}
                                                 />
                                             </FormControl>
                                         </FormItem>
@@ -227,9 +207,10 @@ function FormCadastroProjeto({ projetoId, onClose }) {
                         </div>
                         <DialogFooter className="col-span-12 mt-4">
                             <DialogClose asChild>
-                                <Button variant="outline">Cancelar</Button>
+                                <Button variant="outline" onClick={() => onClose(false)}>Cancelar</Button>
                             </DialogClose>
-                            <Button type="submit">
+                            <Button type="submit" disabled={isLoading}>
+                                {isLoading ? <Loader2Icon className="animate-spin" null /> : null}
                                 Salvar
                             </Button>
                         </DialogFooter>

@@ -1,6 +1,6 @@
 ﻿import api from '@/utils/api';
 
-const API_BASE_URL = 'api/permissao';
+const API_BASE_URL = '/api/permissao';
 
 const menuService = {
     getMenuConfig: async () => {

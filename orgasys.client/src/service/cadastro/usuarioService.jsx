@@ -1,6 +1,6 @@
 ﻿import api from '@/utils/api';
 
-const API_BASE_URL = 'api/usuario';
+const API_BASE_URL = '/api/usuario';
 
 const usuarioService = {
     getAll: async () => {

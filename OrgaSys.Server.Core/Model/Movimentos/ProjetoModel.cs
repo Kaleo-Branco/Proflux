@@ -1,0 +1,19 @@
+﻿using OrgaSys.Server.Core.Domain.ValueObject;
+using OrgaSys.Server.Core.Entidade.Utility;
+
+namespace OrgaSys.Server.Core.Model.Movimentos
+{
+    public class ProjetoModel : EntidadeBase<int>
+    {
+        public string Titulo { get; set; }
+        public string? Descricao { get; set; }
+        public string Situacao { get; set; }
+        public string SituacaoDescricao { get; set; }
+        public DateTime DataCriacao { get; set; }
+        public DateTime? DataConclusao { get; set; }
+        public DateTime? DataInicio { get; set; }
+        public int EmpresaId { get; set; }
+        public IList<ColunaModel>? Colunas { get; set; }
+        public int? SomaPontuacao { get; set; }
+    }
+}
