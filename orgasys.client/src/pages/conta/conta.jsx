@@ -20,21 +20,21 @@ function Conta() {
     const { showToast } = useToast();
     const formUsuario = useForm({
         defaultValues: {
-            nome: '',
-            apelido: '',
-            documento: '',
-            funcao: '',
-            email: '',
-            dataNascimento: '',
-            telefone: '',
-            celular: '',
-            endereco: '',
-            cep: '',
-            numero: '',
-            cidade: '',
-            uf: '',
-            bairro: '',
-            observacao: ''
+            nome: null,
+            apelido: null,
+            documento: null,
+            funcao: null,
+            dataNascimento: null,
+            email: null,
+            telefone: null,
+            celular: null,
+            endereco: null,
+            cep: null,
+            numero: null,
+            cidade: null,
+            uf: null,
+            bairro: null,
+            observacao: null
         }
     });
 
@@ -110,7 +110,7 @@ function Conta() {
                         <Form {...formUsuario}>
                             <form onSubmit={formUsuario.handleSubmit(onSubmit)}>
                                 <CardContent>
-                                    <UsuarioFields formUsuario={formUsuario} estadosBrasil={estadosBrasil} />
+                                    <UsuarioFields formUsuario={formUsuario} estadosBrasil={estadosBrasil} disableEmail={true} />
                                 </CardContent>
                                 <CardFooter className="flex justify-end">
                                     <Button type="submit" className="mt-6">Salvar</Button>

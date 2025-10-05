@@ -5,6 +5,8 @@ using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Core.Model.Sistema;
 using OrgaSys.Server.Core.Model.Sistema.ComboBox;
 using OrgaSys.Server.Model;
+using OrgaSys.Server.Model.Sistema;
+using OrgaSys.Server.Service.Services.Sistema;
 using OrgaSys.Server.Service.Sistema;
 
 namespace OrgaSys.Server.Controllers.Sistema
@@ -17,10 +19,12 @@ namespace OrgaSys.Server.Controllers.Sistema
     {
         private readonly IUsuarioService _usuarioService;
         private readonly IAutoMapperToMapperMethods _mapper;
-        public UsuarioController(IUsuarioService usuarioService, ICurrentContextProvider contextProvider, IAutoMapperToMapperMethods mapper) : base(contextProvider)
+        private readonly IGrupoService _grupoService;
+        public UsuarioController(IUsuarioService usuarioService, ICurrentContextProvider contextProvider, IAutoMapperToMapperMethods mapper, IGrupoService grupoService) : base(contextProvider)
         {
             _usuarioService = usuarioService;
             _mapper = mapper;
+            _grupoService = grupoService;
         }
 
         [HttpGet]
@@ -39,9 +43,9 @@ namespace OrgaSys.Server.Controllers.Sistema
 
         [HttpGet]
         [Route("all")]
-        public IActionResult GetAll()
+        public IActionResult GetAll([FromHeader] UsuarioFilterModel usuarioFilterModel)
         {
-            var usuarios = _usuarioService.GetAllUsuarios(CurrentContext.CurrentEmpresaId);
+            var usuarios = _usuarioService.GetAllUsuarios(usuarioFilterModel.BuscarPor, usuarioFilterModel.Status, CurrentContext.CurrentEmpresaId);
 
             var usuarioModel = _mapper.ToMapper<IList<UsuarioResponseModel>>(usuarios);
 
@@ -52,20 +56,20 @@ namespace OrgaSys.Server.Controllers.Sistema
         [Route("list")]
         public IActionResult GetList()
         {
-            var usuarios = _usuarioService.GetAllUsuarios(CurrentContext.CurrentEmpresaId);
+            var usuarios = _usuarioService.GetAllUsuarios(null, null, CurrentContext.CurrentEmpresaId);
             var usuarioModel = _mapper.ToMapper<IList<UsuarioCombobox>>(usuarios);
 
             return Ok(usuarioModel);
         }
 
         [HttpPost]
-        public IActionResult CreateNew([FromBody] UsuarioRequest usuarioRequest)
+        public IActionResult CreateNew([FromBody] UsuarioUpdateRequest usuarioUpdateRequest)
         {
-            if (usuarioRequest == null)
+            if (usuarioUpdateRequest == null)
                 return BadRequest();
 
-            _usuarioService.CadastrarUsuario(CurrentContext.CurrentEmpresaId, usuarioRequest.Nome, usuarioRequest.Apelido, usuarioRequest.Documento, usuarioRequest.Funcao, usuarioRequest.Email, usuarioRequest.Telefone, usuarioRequest.Celular,
-                usuarioRequest.Endereco, usuarioRequest.Cep, usuarioRequest.Numero, usuarioRequest.Cidade, usuarioRequest.Uf, usuarioRequest.Bairro, usuarioRequest.Observacao, usuarioRequest.Senha, false);
+            _usuarioService.CadastrarUsuario(CurrentContext.CurrentEmpresaId, usuarioUpdateRequest.Nome, usuarioUpdateRequest.Apelido, usuarioUpdateRequest.Documento, usuarioUpdateRequest.Funcao, usuarioUpdateRequest.Email, usuarioUpdateRequest.Telefone, usuarioUpdateRequest.Celular,
+                usuarioUpdateRequest.Endereco, usuarioUpdateRequest.Cep, usuarioUpdateRequest.Numero, usuarioUpdateRequest.Cidade, usuarioUpdateRequest.Uf, usuarioUpdateRequest.Bairro, usuarioUpdateRequest.Observacao, usuarioUpdateRequest.DataNascimento, usuarioUpdateRequest.GrupoIds);
 
             return OkSuccess();
         }
@@ -74,10 +78,7 @@ namespace OrgaSys.Server.Controllers.Sistema
         [Route("{usuarioId}")]
         public IActionResult Update(int usuarioId, [FromBody] UsuarioUpdateRequest usuarioUpdateRequest)
         {
-            if (usuarioUpdateRequest == null)
-                return BadRequest();
-
-            if (CurrentContext.CurrentUsuarioId != usuarioId)
+            if (usuarioUpdateRequest == null || usuarioId <= 0)
                 return BadRequest();
 
             var usuario = _usuarioService.GetById(usuarioId);
@@ -85,11 +86,52 @@ namespace OrgaSys.Server.Controllers.Sistema
             if (usuario == null)
                 return NotFound();
 
+            var listaGrupos = _grupoService.ObterPorIds(usuarioUpdateRequest.GrupoIds);
+
+            if (listaGrupos == null || !listaGrupos.Any())
+                return BadRequest("É obrigatório informar ao menos um grupo válido para o usuário.");
+
+            usuario.Grupos = listaGrupos;
+
             _mapper.ToMapper(usuarioUpdateRequest, usuario);
 
             _usuarioService.Salvar(usuario);
 
             return Ok(new { success = true, id = usuario.Id });
+        }
+
+        [HttpDelete]
+        [Route("{usuarioId}")]
+        public IActionResult Delete(int usuarioId)
+        {
+            if (usuarioId <= 0)
+                return BadRequest();
+
+            var usuario = _usuarioService.GetById(usuarioId);
+
+            if (usuario == null)
+                return NotFound();
+
+            _usuarioService.Deletar(usuario);
+
+            return OkSuccess();
+        }
+
+        [HttpPost]
+        [Route("ativar-inativar/{usuarioId}")]
+        public IActionResult AtivarInativar(int usuarioId)
+        {
+            if (usuarioId <= 0)
+                return BadRequest();
+
+            var usuario = _usuarioService.GetById(usuarioId);
+
+            if (usuario == null)
+                return NotFound();
+
+            _usuarioService.AtivarInativar(usuario);
+
+            return OkSuccess();
         }
     }
 }

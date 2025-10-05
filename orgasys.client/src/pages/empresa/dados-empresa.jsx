@@ -11,6 +11,7 @@ import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader,
 import { Button } from '@/components/ui/button';
 import { DataTableGrupo } from '@/pages/empresa/components/tabela-grupo';
 import authorizeService from "@/utils/authorizeService";
+import TabelaUsuarioEmpresa from './components/tabela-usuario-empresa';
 
 function DadosEmpresa() {
     const [empresa, setEmpresa] = useState(null);
@@ -96,6 +97,8 @@ function DadosEmpresa() {
     const isPermiteConfiguracao = authorizeService.hasPermission("SIS.EMPRESA_CONFIG");
     // Permissão para editar empresa
     const isPermiteEditarEmpresa = authorizeService.hasPermission("SIS.EMPRESA_U");
+    // Permissao para usuario
+    const isPermiteUsuario = authorizeService.hasPermission("SIS.USUARIO_R")
 
     return (
         <>
@@ -113,7 +116,8 @@ function DadosEmpresa() {
                         <Tabs defaultValue={
                             isPermiteDadosBasicos ? "dados-basicos" :
                             isPermiteConfiguracao ? "configuracao" :
-                            isPermiteGrupos ? "grupo" : undefined
+                            isPermiteGrupos ? "grupo" :
+                            isPermiteUsuario ? "usuario" : undefined
                         }>
                             <TabsList>
                                 {isPermiteDadosBasicos && (
@@ -124,6 +128,9 @@ function DadosEmpresa() {
                                 )}
                                 {isPermiteGrupos && (
                                     <TabsTrigger value="grupo">Grupos</TabsTrigger>
+                                )}
+                                {isPermiteUsuario && (
+                                    <TabsTrigger value="usuario">Usuários</TabsTrigger>
                                 )}
                             </TabsList>
                             {isPermiteDadosBasicos && (
@@ -158,6 +165,13 @@ function DadosEmpresa() {
                                 <TabsContent value="grupo">
                                     <Card className="w-full pl-6 pr-6">
                                         <DataTableGrupo />
+                                    </Card>
+                                </TabsContent>
+                            )}
+                            {isPermiteUsuario && (
+                                <TabsContent value="usuario">
+                                    <Card className="w-full pl-6 pr-6">
+                                        <TabelaUsuarioEmpresa />
                                     </Card>
                                 </TabsContent>
                             )}

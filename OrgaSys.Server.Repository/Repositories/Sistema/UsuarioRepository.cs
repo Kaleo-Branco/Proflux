@@ -1,6 +1,7 @@
 ﻿using FluentNHibernate.Data;
 using NHibernate;
 using NHibernate.Criterion;
+using OrgaSys.Server.Core.Domain.ValueObject;
 using OrgaSys.Server.Core.Entidade.Sistema;
 using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Repository.Repositories.Infra;
@@ -60,7 +61,7 @@ namespace OrgaSys.Server.Repository.Repositories.Sistema
                                                     .Where(() => permissaoGrupoAlias.Permissao.Id == permissaoAlias.Id)
                                                     .And(u => u.Id == usuario.Id)
                                                     .And(u => permissaoGrupoAlias.Empresa.Id == idEmpresa)
-                                                    .SelectList(list => 
+                                                    .SelectList(list =>
                                                         list.Select(Projections.Property(() => permissaoGrupoAlias.Permissao.Id))
                                                     )
                                                     .DetachedCriteria;
@@ -73,13 +74,31 @@ namespace OrgaSys.Server.Repository.Repositories.Sistema
             }
         }
 
-        public IList<Usuario> GetAllUsuarios(int empresaId)
+        public IList<Usuario> GetAllUsuarios(string? buscarPor, StatusUsuario? status, int empresaId)
         {
             try
             {
-                return Session.Query<Usuario>()
-                                .Where(u => u.Empresa.Id == empresaId && u.IsAtivo)
-                                .ToList();
+                var query = Session.QueryOver<Usuario>()
+                                .Where(u => u.Empresa.Id == empresaId);
+
+                if (!string.IsNullOrWhiteSpace(buscarPor))
+                {
+                    var buscarPorLike = $"%{buscarPor}%";
+                    query.Where(
+                        Restrictions.Disjunction()
+                            .Add(Restrictions.InsensitiveLike(Projections.Property<Usuario>(u => u.Nome), buscarPor, MatchMode.Anywhere))
+                            .Add(Restrictions.InsensitiveLike(Projections.Property<Usuario>(u => u.Apelido), buscarPor, MatchMode.Anywhere))
+                            .Add(Restrictions.InsensitiveLike(Projections.Property<Usuario>(u => u.Email), buscarPor, MatchMode.Anywhere))
+                            .Add(Restrictions.InsensitiveLike(Projections.Property<Usuario>(u => u.Documento), buscarPor, MatchMode.Anywhere))
+                    );
+                }
+
+                if (status.HasValue)
+                {
+                    query.And(u => u.Status == status.Value);
+                }
+
+                return query.List();
             }
             catch (Exception ex)
             {
@@ -112,9 +131,23 @@ namespace OrgaSys.Server.Repository.Repositories.Sistema
 
                 return usuario ?? string.Empty;
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 throw new Exception("Erro ao obter nome do usuário", ex);
+            }
+        }
+
+        public Usuario GetUsuarioByEmailAndEmpresaId(string email, int empresaId)
+        {
+            try
+            {
+                var usuario = Session.Query<Usuario>()
+                                        .FirstOrDefault(u => u.Email == email && u.Empresa.Id == empresaId && u.Empresa.IsAtivo);
+                return usuario;
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("Erro ao obter usuário", ex);
             }
         }
     }

@@ -25,5 +25,6 @@ namespace OrgaSys.Server.Model
         public string Uf { get; set; }
         public string Bairro { get; set; }
         public string Observacao { get; set; }
+        public DateTime? DataNascimento { get; set; }
     }
 }

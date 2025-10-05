@@ -1,4 +1,6 @@
 ﻿using Microsoft.Extensions.Configuration;
+using NHibernate;
+using OrgaSys.Server.Core.Domain.ValueObject;
 using OrgaSys.Server.Core.Entidade.Sistema;
 using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Core.Model.Authorization;
@@ -13,12 +15,14 @@ namespace OrgaSys.Server.Service.Sistema
         private readonly IEmpresaService _empresaService;
         private readonly IConfiguration _configuration;
         private readonly IEmailService _emailService;
-        public UsuarioService(IUsuarioRepository usuarioRepository, IEmpresaService empresaService, IConfiguration configuration, IEmailService emailService)
+        private readonly IGrupoRepository _grupoRepository;
+        public UsuarioService(IUsuarioRepository usuarioRepository, IEmpresaService empresaService, IConfiguration configuration, IEmailService emailService, IGrupoRepository grupoRepository)
         {
             _usuarioRepository = usuarioRepository;
             _empresaService = empresaService;
             _configuration = configuration;
             _emailService = emailService;
+            _grupoRepository = grupoRepository;
         }
 
         public Usuario GetById(int usuarioId)
@@ -76,12 +80,25 @@ namespace OrgaSys.Server.Service.Sistema
         }
 
         public void CadastrarUsuario(int empredaId, string nome, string apelido, string documento, string funcao, string email, string telefone, string celular,
-            string endereco, string cep, string numero, string cidade, string uf, string bairro, string observacao, string senha, bool isNovoUsuarioDoSistema = false)
+            string endereco, string cep, string numero, string cidade, string uf, string bairro, string observacao, DateTime? dataAniversario, IList<int> gruposIds)
         {
             var empresa = _empresaService.GetById(empredaId);
 
             if (empresa == null || !empresa.IsAtivo)
-                throw new ArgumentException("Empresa não encontrada.");
+                throw new FactoringException("Empresa não encontrada.");
+
+            if (gruposIds == null || !gruposIds.Any())
+                throw new FactoringException("É necessário informar ao menos um grupo para o usuário.");
+
+            var usuariosExistente = _usuarioRepository.GetUsuarioByEmail(email);
+
+            if (usuariosExistente != null)
+                throw new FactoringException("Já existe um usuário cadastrado com o email informado.");
+
+            IList<Grupo> grupos = _grupoRepository.ObterGruposPorIds(gruposIds);
+
+            if (grupos.Count != gruposIds.Count)
+                throw new FactoringException("Um ou mais grupos informados não foram encontrados.");
 
             Usuario usuario = new Usuario
             {
@@ -100,35 +117,22 @@ namespace OrgaSys.Server.Service.Sistema
                 Uf = uf,
                 Bairro = bairro,
                 Observacao = observacao,
-                DataCadastro = DateTime.UtcNow
+                DataCadastro = DateTime.UtcNow,
+                DataNascimento = dataAniversario.Value,
+                Grupos = grupos
             };
 
-            if (isNovoUsuarioDoSistema)
-            {
-                usuario.Senha = senha;
-
-                if (!usuario.ValidarSenha())
-                    throw new ArgumentException("A senha deve conter pelo menos 8 caracteres, incluindo uma letra maiúscula, uma minúscula e um número.");
-
-                var (hash, salt) = PasswordHasher.HashPassword(senha);
-
-                usuario.Senha = hash;
-                usuario.SaltSenha = salt;
-                usuario.ValidarDados();
-
-            } else
-            {
-                var senhaAleatoria = usuario.GerarSenhaAleatoria();
-                var (hash, salt) = PasswordHasher.HashPassword(senhaAleatoria);
-                usuario.Senha = hash;
-                usuario.SaltSenha = salt;
-                usuario.IsSolicitarNovaSenha = true;
-
-
-                _emailService.EnviarSenhaTemporaria(usuario.Email, senhaAleatoria);
-            }
+            var senhaAleatoria = usuario.GerarSenhaAleatoria();
+            var (hash, salt) = PasswordHasher.HashPassword(senhaAleatoria);
+            usuario.Senha = hash;
+            usuario.SaltSenha = salt;
+            usuario.IsSolicitarNovaSenha = true;
+            usuario.Status = StatusUsuario.Ativo;
+            usuario.IsAtivo = true;
 
             _usuarioRepository.Salvar(usuario);
+
+            _emailService.EnviarSenhaTemporaria(usuario.Email, senhaAleatoria);
         }
 
         public IList<Usuario> ObterTodosPorGrupoId(int grupoId)
@@ -139,12 +143,12 @@ namespace OrgaSys.Server.Service.Sistema
             return _usuarioRepository.ObterTodosPorGrupoId(grupoId);
         }
 
-        public IList<Usuario> GetAllUsuarios(int empresaId)
+        public IList<Usuario> GetAllUsuarios(string? buscarPor, StatusUsuario? status, int empresaId)
         {
             if (empresaId <= 0)
                 throw new ArgumentException(KeyMessages.Utils.IdNãoInformado);
 
-            return _usuarioRepository.GetAllUsuarios(empresaId);
+            return _usuarioRepository.GetAllUsuarios(buscarPor, status, empresaId);
         }
 
         public IList<Usuario> ObterPorIds(IList<int> ids)
@@ -163,6 +167,54 @@ namespace OrgaSys.Server.Service.Sistema
             usuario.ValidarDados();
 
             _usuarioRepository.Salvar(usuario);
+        }
+
+        public void Deletar(Usuario usuario)
+        {
+            if (usuario == null)
+                throw new ArgumentException(KeyMessages.Usuario.UsuarioNaoInformado);
+
+            using (var transaction = _usuarioRepository.Session.GetCurrentTransaction()?.IsActive == true ? null : _usuarioRepository.Session.BeginTransaction())
+            {
+                try
+                {
+                    usuario.IsDeletado = true;
+                    usuario.IsAtivo = false;
+
+                    _usuarioRepository.Session.Update(usuario);
+
+                    transaction?.Commit();
+                }catch (Exception ex)
+                {
+                    transaction?.Rollback();
+                    throw new FactoringException(KeyMessages.Usuario.ErroAoDeletarUsuario, ex);
+                }
+            }
+        }
+
+        public void AtivarInativar(Usuario usuario)
+        {
+            if (usuario == null)
+                throw new ArgumentException(KeyMessages.Usuario.UsuarioNaoInformado);
+
+            if (usuario.IsDeletado)
+                throw new FactoringException("Usuário está deletado, não é possível ativar/inativar.");
+
+            using (var transaction = _usuarioRepository.Session.GetCurrentTransaction()?.IsActive == true ? null : _usuarioRepository.Session.BeginTransaction())
+            {
+                try
+                {
+                    usuario.IsAtivo = !usuario.IsAtivo;
+                    usuario.Status = usuario.IsAtivo ? StatusUsuario.Ativo : StatusUsuario.Inativo;
+                    _usuarioRepository.Session.Update(usuario);
+                    transaction?.Commit();
+                }
+                catch (Exception ex)
+                {
+                    transaction?.Rollback();
+                    throw new FactoringException(KeyMessages.Usuario.ErroAoAtivarInativarUsuario, ex);
+                }
+            }
         }
 
         private bool IsSenhaValida(Usuario usuario, string senha)
