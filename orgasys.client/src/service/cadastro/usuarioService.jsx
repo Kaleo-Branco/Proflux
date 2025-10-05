@@ -3,8 +3,8 @@
 const API_BASE_URL = '/api/usuario';
 
 const usuarioService = {
-    getAll: async () => {
-        return await api.get(`${API_BASE_URL}/all`);
+    getAll: async (params) => {
+        return await api.get(`${API_BASE_URL}/all`, { params });
     },
 
     getById: async (id) => {
@@ -25,7 +25,11 @@ const usuarioService = {
 
     delete: async (id) => {
         return await api.delete(`${API_BASE_URL}/${id}`);
-    }
+    },
+
+    ativarInativar: async (id) => {
+        return await api.post(`${API_BASE_URL}/ativar-inativar/${id}`);
+    },
 };
 
 export default usuarioService;

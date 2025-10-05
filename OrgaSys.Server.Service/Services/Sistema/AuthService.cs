@@ -46,6 +46,7 @@ namespace OrgaSys.Server.Service.Services.Sistema
             usuario.DataCadastro = DateTime.UtcNow;
             usuario.IsAtivo = true;
             usuario.IsDeletado = false;
+            usuario.Status = StatusUsuario.Ativo;
             usuario.Senha = novoCadastroRequestModel.Usuario.Senha;
 
             if (!usuario.ValidarSenha())
@@ -178,6 +179,39 @@ namespace OrgaSys.Server.Service.Services.Sistema
             // Limpar o código de confirmação e a data de expiração após a redefinição da senha
             usuario.CodigoConfirmacaoSenha = null;
             usuario.DataExpiracaoCodigoConfirmacaoSenha = null;
+
+            _usuarioRepository.Salvar(usuario);
+        }
+
+        public void ChangePassword(string email, string senhaAtual, string novaSenha)
+        {
+            if (string.IsNullOrEmpty(email))
+                throw new FactoringException("O email não pode ser nulo ou vazio.", nameof(email));
+
+            if (string.IsNullOrEmpty(senhaAtual))
+                throw new FactoringException("A senha atual não pode ser nula ou vazia.", nameof(senhaAtual));
+
+            if (string.IsNullOrEmpty(novaSenha))
+                throw new FactoringException("A nova senha não pode ser nula ou vazia.", nameof(novaSenha));
+
+            var usuario = _usuarioRepository.GetUsuarioByEmail(email);
+
+            if (usuario == null || !usuario.IsAtivo || usuario.IsDeletado)
+                throw new FactoringException("Usuário não encontrado ou inativo.");
+
+            if (!usuario.IsSolicitarNovaSenha)
+                throw new FactoringException("O usuário não está autorizado a alterar a senha.");
+
+            if (!PasswordHasher.VerifyPassword(senhaAtual, usuario.Senha, usuario.SaltSenha))
+                throw new FactoringException("A senha atual está incorreta.");
+
+            if (!usuario.ValidarSenha())
+                throw new ArgumentException("A senha deve conter pelo menos 8 caracteres, incluindo uma letra maiúscula, uma minúscula e um número.");
+
+            var (hash, salt) = PasswordHasher.HashPassword(novaSenha);
+            usuario.Senha = hash;
+            usuario.SaltSenha = salt;
+            usuario.IsSolicitarNovaSenha = false;
 
             _usuarioRepository.Salvar(usuario);
         }

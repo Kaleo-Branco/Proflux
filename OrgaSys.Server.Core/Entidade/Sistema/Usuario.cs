@@ -10,19 +10,19 @@ namespace OrgaSys.Server.Core.Entidade.Sistema
         public virtual string Nome { get; set; }
         public virtual string Apelido { get; set; }
         public virtual string Documento { get; set; }
-        public virtual string Funcao { get; set; }
+        public virtual string? Funcao { get; set; }
         public virtual string Email { get; set; }
         public virtual IList<Grupo> Grupos { get; set; }
-        public virtual DateTime DataNascimento { get; set; }
-        public virtual string Telefone { get; set; }
-        public virtual string Celular { get; set; }
-        public virtual string Endereco { get; set; }
-        public virtual string Cep { get; set; }
-        public virtual string Numero { get; set; }
-        public virtual string Cidade { get; set; }
-        public virtual string Uf { get; set; }
-        public virtual string Bairro { get; set; }
-        public virtual string Observacao { get; set; }
+        public virtual DateTime? DataNascimento { get; set; }
+        public virtual string? Telefone { get; set; }
+        public virtual string? Celular { get; set; }
+        public virtual string? Endereco { get; set; }
+        public virtual string? Cep { get; set; }
+        public virtual string? Numero { get; set; }
+        public virtual string? Cidade { get; set; }
+        public virtual string? Uf { get; set; }
+        public virtual string? Bairro { get; set; }
+        public virtual string? Observacao { get; set; }
         public virtual Empresa Empresa { get; set; }
         public virtual DateTime DataCadastro { get; set; }
         public virtual bool IsDeletado { get; set; }
@@ -122,15 +122,13 @@ namespace OrgaSys.Server.Core.Entidade.Sistema
         {
             const string valid = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890!@#$%&*";
             var res = new char[tamanho];
-            using (var rng = new System.Security.Cryptography.RNGCryptoServiceProvider())
+            var uintBuffer = new byte[sizeof(uint)];
+            using var rng = System.Security.Cryptography.RandomNumberGenerator.Create();
+            for (int i = 0; i < tamanho; i++)
             {
-                var uintBuffer = new byte[sizeof(uint)];
-                for (int i = 0; i < tamanho; i++)
-                {
-                    rng.GetBytes(uintBuffer);
-                    uint num = BitConverter.ToUInt32(uintBuffer, 0);
-                    res[i] = valid[(int)(num % (uint)valid.Length)];
-                }
+                rng.GetBytes(uintBuffer);
+                uint num = BitConverter.ToUInt32(uintBuffer, 0);
+                res[i] = valid[(int)(num % (uint)valid.Length)];
             }
             return new string(res);
         }

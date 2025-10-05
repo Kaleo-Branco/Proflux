@@ -20,6 +20,9 @@ const authService = {
     resetPassword: async (data) => {
         return await api.post(`${API_BASE_URL}/reset-password`, data);
     },
+    changePassword: async (data) => {
+        return await api.post(`${API_BASE_URL}/change-password`, data);
+    },
 };
 
 export default authService;

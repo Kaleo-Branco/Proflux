@@ -10,5 +10,6 @@ namespace OrgaSys.Server.Service.Services.Sistema
         void Update(Grupo grupo);
         void VincularUsuariosAoGrupo(Grupo grupo, IList<Usuario> usuarios);
         void DesvincularUsuariosDoGrupo(Grupo grupo, Usuario usuario);
+        IList<Grupo> ObterPorIds(IList<int> ids);
     }
 }

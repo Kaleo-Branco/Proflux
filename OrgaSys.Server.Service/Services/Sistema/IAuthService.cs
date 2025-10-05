@@ -7,5 +7,6 @@ namespace OrgaSys.Server.Service.Services.Sistema
         void NovoAcessoSistema(NovoCadastroRequestModel novoCadastroRequestModel);
         void ForgotPassword(string email);
         void ResetPassword(string email, string novaSenha, string codigoVerificacao);
+        void ChangePassword(string email, string senhaAtual, string novaSenha);
     }
 }

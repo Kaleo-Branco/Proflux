@@ -15,6 +15,7 @@ namespace OrgaSys.Server.AutoMapper
                 .ReverseMap();
 
             CreateMap<Grupo, GrupoCombobox>()
+                .ForMember(dest => dest.Id, opt => opt.MapFrom(src => src.Id))
                 .ForMember(dest => dest.Text, opt => opt.MapFrom(src => src.Nome))
                 .ForMember(dest => dest.AdditionalData, opt => opt.MapFrom(src => new { id = src.Id, nome = src.Nome, tipoEntidade = TipoEntidade.GrupoPermissa.ToString() }))
                 .ReverseMap();

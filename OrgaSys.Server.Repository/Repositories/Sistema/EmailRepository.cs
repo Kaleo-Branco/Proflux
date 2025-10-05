@@ -37,7 +37,7 @@ namespace OrgaSys.Server.Repository.Repositories.Sistema
 
         public async Task EnviarSenhaTemporariaAsync(string destinatario, string senhaTemporaria)
         {
-            string assunto = "Sua Senha Temporária";
+            string assunto = "Sua Senha Temporária - Proflux";
             string corpo = $"Olá!\n\nSua senha temporária de acesso é: {senhaTemporaria}\n\nPor favor, altere-a no primeiro acesso.";
 
             await EnviarEmailAsync(destinatario, assunto, corpo);

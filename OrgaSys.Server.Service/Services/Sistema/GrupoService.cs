@@ -121,7 +121,16 @@ namespace OrgaSys.Server.Service.Services.Sistema
                     throw new FactoringException("Erro ao desvincular usuário do grupo.");
                 }
             }
+        }
 
+        public IList<Grupo> ObterPorIds(IList<int> ids)
+        {
+            if (ids == null || !ids.Any())
+                throw new Exception("É obrigatório informar ao menos um ID.");
+
+            var grupos = _grupoRepository.ObterGruposPorIds(ids);
+
+            return grupos;
         }
     }
 }

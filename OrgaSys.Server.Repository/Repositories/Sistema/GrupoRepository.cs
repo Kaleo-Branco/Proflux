@@ -58,5 +58,19 @@ namespace OrgaSys.Server.Repository.Repositories.Sistema
                 }
             }
         }
+
+        public IList<Grupo> ObterGruposPorIds(IList<int> gruposIds)
+        {
+            try
+            {
+                return Session.Query<Grupo>()
+                            .Where(g => gruposIds.Contains(g.Id) && g.IsAtivo && !g.IsDeletado)
+                            .ToList();
+            }
+            catch
+            {
+                throw new FactoringException(KeyMessages.Grupo.GrupoErroAoObterGrupo);
+            }
+        }
     }
 }

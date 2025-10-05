@@ -8,5 +8,6 @@ namespace OrgaSys.Server.Repository.Repositories.Sistema
         IList<Grupo> GetAllGrupos(int empresaId);
         void Create(Grupo grupo);
         void Update(Grupo grupo);
+        IList<Grupo> ObterGruposPorIds(IList<int> gruposIds);
     }
 }
