@@ -26,7 +26,9 @@ namespace OrgaSys.Server.AutoMapper
                .ForMember(dest => dest.Empresa, scr => scr.Ignore())
                .ForMember(dest => dest.Status, scr => scr.Ignore());
 
-            CreateMap<Usuario, UsuarioResponseModel>();
+            CreateMap<Usuario, UsuarioResponseModel>()
+                .ForMember(dest => dest.Situacao, scr => scr.MapFrom(u => u.Status.GetDescription()))
+                .ForMember(dest => dest.Documento, scr => scr.MapFrom(u => u.Documento.FormataCpfCnpj()));
 
             CreateMap<Empresa, EmpresaModel>()
                 .ForMember(dest => dest.TipoPessoa, opt => opt.MapFrom(src => src.TipoPessoa.ToString()))

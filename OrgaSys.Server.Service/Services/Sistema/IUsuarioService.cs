@@ -8,10 +8,12 @@ namespace OrgaSys.Server.Service.Sistema
     {
         LoginModel Login(string email, string password);
         Usuario GetById(int usuario);
-        void CadastrarUsuario(int empresaId, string nome, string apelido, string documento, string funcao, string email, string telefone, string celular, string endereco, string cep, string numero, string cidade, string uf, string bairro, string observacao, string senha, bool isNovoUsuarioDoSistema = false);
+        void CadastrarUsuario(int empresaId, string nome, string apelido, string documento, string funcao, string email, string telefone, string celular, string endereco, string cep, string numero, string cidade, string uf, string bairro, string observacao, DateTime? dataAniversario, IList<int> gruposIds);
         IList<Usuario> ObterTodosPorGrupoId(int grupoId);
-        IList<Usuario> GetAllUsuarios(int empresaId);
+        IList<Usuario> GetAllUsuarios(string? buscarPor, StatusUsuario? status, int empresaId);
         IList<Usuario> ObterPorIds(IList<int> ids);
         void Salvar(Usuario usuario);
+        void Deletar(Usuario usuario);
+        void AtivarInativar(Usuario usuario);
     }
 }

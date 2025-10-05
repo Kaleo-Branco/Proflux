@@ -139,6 +139,33 @@ namespace OrgaSys.Server.Repository.Repositories.Infra
 
             return Session.Load<TEntity>(id);
         }
+
+        /// <summary>
+        /// Obtém todos os registros da entidade.
+        /// </summary>
+        /// <returns>Lista de entidades.</returns>
+        public IList<TEntity> ObterTodos()
+        {
+            return Session.Query<TEntity>().ToList();
+        }
+
+        /// <summary>
+        /// Obter todos com lista ids
+        /// </summary>
+        /// <returns>Lista de entidades.</returns>
+        public IList<TEntity> ObterPorIds(IEnumerable<int> ids)
+        {
+            var lista = new List<TEntity>();
+            foreach (var id in ids)
+            {
+                var entidade = ObterPorId(id);
+                if (entidade != null)
+                {
+                    lista.Add(entidade);
+                }
+            }
+            return lista;
+        }
     }
 }
 

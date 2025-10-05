@@ -4,10 +4,9 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { IMaskInput } from "react-imask";
 import PropTypes from "prop-types";
-import authorizeService from '@/utils/authorizeService';
 
-export default function UsuarioFields({ formUsuario, estadosBrasil }) {
-    const userId = authorizeService.getUserId();
+export default function UsuarioFields({ formUsuario, estadosBrasil, disableEmail = false }) {
+    const isDisableEmail = disableEmail;
 
     return (
         <div className="flex flex-col md:flex-row gap-8">
@@ -39,6 +38,39 @@ export default function UsuarioFields({ formUsuario, estadosBrasil }) {
                             </FormLabel>
                             <FormControl>
                                 <Input placeholder="Digite seu apelido" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
+                    )}
+                />
+                <FormField
+                    control={formUsuario.control}
+                    name="funcao"
+                    render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Função</FormLabel>
+                            <FormControl>
+                                <Input placeholder="Digite a função do usuário" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
+                    )}
+                />
+                <FormField
+                    control={formUsuario.control}
+                    name="dataNascimento"
+                    rules={{ required: 'Data de nascimento é obrigatória' }}
+                    render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>
+                                Data de Nascimento <span className="text-red-500">*</span>
+                            </FormLabel>
+                            <FormControl>
+                                <Input
+                                    type="date"
+                                    placeholder="Selecione a data de nascimento"
+                                    {...field}
+                                />
                             </FormControl>
                             <FormMessage />
                         </FormItem>
@@ -83,7 +115,7 @@ export default function UsuarioFields({ formUsuario, estadosBrasil }) {
                                 <Input
                                     placeholder="Digite seu email"
                                     {...field}
-                                    disabled={!!userId}
+                                    disabled={!!isDisableEmail}
                                 />
                             </FormControl>
                             <FormMessage />
@@ -249,4 +281,5 @@ export default function UsuarioFields({ formUsuario, estadosBrasil }) {
 UsuarioFields.propTypes = {
     formUsuario: PropTypes.object.isRequired,
     estadosBrasil: PropTypes.array.isRequired,
+    disableEmail: PropTypes.bool,
 };

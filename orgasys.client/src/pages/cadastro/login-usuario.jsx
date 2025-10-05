@@ -55,6 +55,13 @@ function LoginUsuario() {
     const [otpDialogOpen, setOtpDialogOpen] = useState(false);
     const [resetDialogOpen, setResetDialogOpen] = useState(false);
 
+    // Novo estado para dialog de nova senha
+    const [changePasswordDialogOpen, setChangePasswordDialogOpen] = useState(false);
+    const [newPassword, setNewPassword] = useState('');
+    const [confirmNewPassword, setConfirmNewPassword] = useState('');
+    const [changePasswordError, setChangePasswordError] = useState('');
+    const [pendingLogin, setPendingLogin] = useState(null); // Para guardar email e senha originais
+
     const [forgotEmail, setForgotEmail] = useState('');
     const [forgotEmailError, setForgotEmailError] = useState('');
     const [otpCode, setOtpCode] = useState('');
@@ -74,11 +81,16 @@ function LoginUsuario() {
     const onSubmit = async (data) => {
         setIsLoading(true);
         setLoading(true);
+        setChangePasswordError('');
         await authService.login(data)
             .then(response => {
+                if (response.isSolicitarNovaSenha) {
+                    setPendingLogin(data); // Guarda email e senha originais
+                    setChangePasswordDialogOpen(true);
+                    return;
+                }
                 Cookies.set('token', response.token, { expires: 1 / 24, secure: true, sameSite: 'strict' });
                 Cookies.set('refreshToken', response.refreshToken, { expires: 7, secure: true, sameSite: 'strict' });
-                showToast('success', 'Login realizado com sucesso!');
                 navigate('/home');
             })
             .catch(error => {
@@ -155,6 +167,38 @@ function LoginUsuario() {
         } catch (err) {
             setResetPasswordError(
                 err?.response?.data?.message || 'Erro ao redefinir senha.'
+            );
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleChangePassword = async () => {
+        setChangePasswordError('');
+        if (!newPassword || !confirmNewPassword) {
+            setChangePasswordError('Preencha ambos os campos de senha.');
+            return;
+        }
+        if (newPassword !== confirmNewPassword) {
+            setChangePasswordError('As senhas não coincidem.');
+            return;
+        }
+        setLoading(true);
+        try {
+            await authService.changePassword({
+                email: pendingLogin?.email,
+                currentPassword: pendingLogin?.password,
+                newPassword: newPassword
+            });
+            showToast('success', 'Senha alterada com sucesso! Faça login novamente.');
+            setChangePasswordDialogOpen(false);
+            setNewPassword('');
+            setConfirmNewPassword('');
+            setPendingLogin(null);
+            form.reset();
+        } catch (err) {
+            setChangePasswordError(
+                err?.response?.data?.message || 'Erro ao alterar senha.'
             );
         } finally {
             setLoading(false);
@@ -340,6 +384,50 @@ function LoginUsuario() {
                         <Button onClick={handleResetPassword} disabled={loading}>
                             {loading ? <Loader2Icon className="animate-spin" /> : null}
                             Redefinir senha
+                        </Button>
+                        <DialogClose asChild>
+                            <Button variant="outline" disabled={loading}>Cancelar</Button>
+                        </DialogClose>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* Dialog: Troca de senha (novo fluxo) */}
+            <Dialog open={changePasswordDialogOpen} onOpenChange={setChangePasswordDialogOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Alterar senha</DialogTitle>
+                        <DialogDescription>
+                            Sua senha precisa ser alterada antes de acessar o sistema.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="flex flex-col gap-4 mt-2">
+                        <label htmlFor="newPassword" className="text-sm font-medium">Nova senha</label>
+                        <Input
+                            id="newPassword"
+                            type="password"
+                            value={newPassword}
+                            onChange={e => setNewPassword(e.target.value)}
+                            placeholder="Digite a nova senha"
+                            disabled={loading}
+                        />
+                        <label htmlFor="confirmNewPassword" className="text-sm font-medium">Confirmação de senha</label>
+                        <Input
+                            id="confirmNewPassword"
+                            type="password"
+                            value={confirmNewPassword}
+                            onChange={e => setConfirmNewPassword(e.target.value)}
+                            placeholder="Confirme a nova senha"
+                            disabled={loading}
+                        />
+                        {changePasswordError && (
+                            <span className="text-red-500 text-xs">{changePasswordError}</span>
+                        )}
+                    </div>
+                    <DialogFooter>
+                        <Button onClick={handleChangePassword} disabled={loading}>
+                            {loading ? <Loader2Icon className="animate-spin" /> : null}
+                            Alterar senha
                         </Button>
                         <DialogClose asChild>
                             <Button variant="outline" disabled={loading}>Cancelar</Button>

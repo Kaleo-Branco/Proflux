@@ -4,6 +4,7 @@ using OrgaSys.Server.Core.Entidade.Sistema;
 using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Core.Model.Sistema;
 using OrgaSys.Server.Core.Model.Sistema.ComboBox;
+using OrgaSys.Server.Infra;
 using OrgaSys.Server.Model;
 using OrgaSys.Server.Model.Sistema;
 using OrgaSys.Server.Service.Services.Sistema;
@@ -190,7 +191,7 @@ namespace OrgaSys.Server.Controllers.Sistema
 
             var usuario = _usuarioService.GetById(usuarioId);
 
-            if (usuario == null || !usuario.IsAtivo)
+            if (usuario == null || usuario.IsDeletado)
                 return NotFound();
 
             _grupoService.DesvincularUsuariosDoGrupo(grupo, usuario);

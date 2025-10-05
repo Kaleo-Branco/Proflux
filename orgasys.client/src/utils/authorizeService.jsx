@@ -21,6 +21,7 @@ const getPermissoes = () => {
 /**
  * Retorna a lista de grupos do usuário logado.
  * Cada grupo possui: id, nome, isAdministrador.
+ * @return {objectList}
  */
 const getUserGroups = () => {
   const usuario = getUsuario();
@@ -29,6 +30,7 @@ const getUserGroups = () => {
 
 /**
  * Retorna o ID do usuário logado ou null se não estiver disponível.
+ * @return {int}
  */
 const getUserId = () => {
   const usuario = getUsuario();
@@ -57,11 +59,21 @@ const hasPermission = (codigoPermissao) => {
 
 /**
  * Verifica se o usuário é administrador (pertence a algum grupo administrador).
+ * @returns {boolean}
  */
-const isAdmin = () => {
+const isInGrupoAdmin = () => {
     const grupos = getUserGroups();
     return grupos.some(g => g.isAdministrador);
 };
+
+/**
+ * Verifica se o usuário tem isAdmin = true
+ * @returns {boolean}
+ */
+const isAdmin = () => {
+    const usuario = getUsuario();
+    return usuario.isAdmin;
+}
 
 const authorizeService = {
   getUsuario,
@@ -70,6 +82,7 @@ const authorizeService = {
   getPermissoes,
   hasPermission,
   getUserId,
+  isInGrupoAdmin,
   isAdmin
 };
 

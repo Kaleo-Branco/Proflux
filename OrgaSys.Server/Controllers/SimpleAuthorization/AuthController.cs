@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Core.Model.Sistema;
+using OrgaSys.Server.Model.Auth;
 using OrgaSys.Server.Service.Services.Sistema;
 using OrgaSys.Server.Service.Sistema;
 using System.Collections.Concurrent;
@@ -32,6 +33,9 @@ namespace OrgaSys.Server.Controllers.SimpleAuthorization
         public IActionResult Login([FromBody] LoginRequest request) 
         {
             var loginModel = _usuarioService.Login(request.Email, request.Password);
+
+            if (loginModel.Usuario.IsSolicitarNovaSenha)
+                return Ok(new { loginModel.Usuario.IsSolicitarNovaSenha });
 
             if (!SessionFactoryContainer.Current.IsContain("tenant"))
             {
@@ -92,6 +96,7 @@ namespace OrgaSys.Server.Controllers.SimpleAuthorization
                 email = loginModel.Usuario.Email,
                 empresaId = loginModel.Empresa.Id,
                 apelido = loginModel.Usuario.Apelido,
+                isAdmin = loginModel.Usuario.IsAdmin,
                 grupo = loginModel.Usuario.Grupos?
                                     .Where(g => g != null)
                                     .Select(g => new {
@@ -193,6 +198,24 @@ namespace OrgaSys.Server.Controllers.SimpleAuthorization
             try
             {
                 _authService.ResetPassword(request.Email, request.NewPassword, request.ResetCode);
+                return Ok(new { message = "Senha alterada com sucesso!" });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        [HttpPost]
+        [Route("change-password")]
+        public IActionResult ChangePassword([FromBody] ChangePasswordRequest request)
+        {
+            if (request == null || string.IsNullOrEmpty(request.CurrentPassword) || string.IsNullOrEmpty(request.NewPassword) || string.IsNullOrWhiteSpace(request.Email))
+                return BadRequest(new { message = "Senha atual e nova senha são obrigatórios" });
+
+            try
+            {
+                _authService.ChangePassword(request.Email, request.CurrentPassword, request.NewPassword);
                 return Ok(new { message = "Senha alterada com sucesso!" });
             }
             catch (Exception ex)
