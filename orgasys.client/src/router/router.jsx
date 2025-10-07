@@ -14,6 +14,7 @@ import Unauthorized from '../pages/Unauthorized';
 import Conta from '../pages/conta/conta';
 
 import projetoService from '../service/movimentos/projetoService';
+import dashboardService from '../service/dashboard/dashboardService';
 
 const router = createBrowserRouter([
     {
@@ -32,6 +33,14 @@ const router = createBrowserRouter([
                 children: [
                     {
                         path: '/home',
+                        loader: async () => {
+                            try {
+                                const response = await dashboardService.getMeuDashboard();
+                                return response.data;
+                            } catch (err) {
+                                throw new Response("Erro ao carregar dashboard", { status: 500 });
+                            }
+                        },
                         Component: PaginaPrincipal,
                     },
                     {

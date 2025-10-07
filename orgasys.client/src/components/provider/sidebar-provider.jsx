@@ -32,6 +32,7 @@ import {
 	MoreHorizontal,
 	ChevronDown,
 	Blocks,
+	ShieldUser,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import menuService from '@/service/menu/menuService';
@@ -75,18 +76,41 @@ export default function SidebarComponent() {
 			</SidebarHeader>
 			<SidebarContent className="flex-1 px-2 py-4">
 				<SidebarMenu>
-					<SidebarMenuItem>
-						<SidebarMenuButton onClick={() => navigate('/home')}>
-							<LayoutDashboard className="mr-2 h-5 w-5" />
-							Dashboard
-						</SidebarMenuButton>
-					</SidebarMenuItem>
+					<Collapsible className="group/collapsible">
+						<SidebarMenuItem>
+							<CollapsibleTrigger asChild>
+								<SidebarMenuButton className="cursor-pointer">
+									<LayoutDashboard className="mr-2 h-5 w-5" />
+									Dashboard
+									<SidebarMenuBadge>
+										<ChevronDown className="mr-2 h-5 w-5" />
+									</SidebarMenuBadge>
+								</SidebarMenuButton>
+							</CollapsibleTrigger>
+							<CollapsibleContent>
+								<SidebarMenuSub>
+									<SidebarMenuSubItem>
+										<SidebarMenuSubButton className="cursor-pointer" onClick={() => navigate('/home')}>
+											<LayoutDashboard className="mr-2 h-5 w-5" />
+											Meu Dashboard
+										</SidebarMenuSubButton>
+									</SidebarMenuSubItem>
+									<SidebarMenuSubItem>
+										<SidebarMenuSubButton className="cursor-pointer" disabled>
+											<ShieldUser className="mr-2 h-5 w-5" />
+											Gerencia de Projetos
+										</SidebarMenuSubButton>
+									</SidebarMenuSubItem>
+								</SidebarMenuSub>
+							</CollapsibleContent>
+						</SidebarMenuItem>
+					</Collapsible>
 				</SidebarMenu>
 				<div className="mt-6 mb-2 px-4 text-xs font-semibold text-white/60 uppercase tracking-wider">
 					Sistema
 				</div>
 				<SidebarMenu>
-					<Collapsible defaultOpen className="group/collapsible">
+					<Collapsible className="group/collapsible">
 						{menuItems.map((menuItem) => (
 							<SidebarMenuItem key={`${menuItem.id}-${menuItem.codigo}`}>
 								<CollapsibleTrigger asChild>
