@@ -134,7 +134,6 @@ function PaginaPrincipal() {
                     FIM DASHBOARD DOA DADOS PESSOAIS DO USUÁRIO
                 */}
             </Accordion>
-
         </>
     );
 };

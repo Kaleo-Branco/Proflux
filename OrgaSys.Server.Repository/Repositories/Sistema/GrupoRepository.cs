@@ -72,5 +72,20 @@ namespace OrgaSys.Server.Repository.Repositories.Sistema
                 throw new FactoringException(KeyMessages.Grupo.GrupoErroAoObterGrupo);
             }
         }
+
+        public bool IsUsuarioGerenteGrupo(int usuarioId, int empresaId)
+        {
+            try
+            {
+                var query = Session.QueryOver<Grupo>()
+                                   .Where(g => g.UsuarioResponsavelId == usuarioId && g.Empresa.Id == empresaId).RowCount() > 0;
+
+                return query;
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("Erro ao verificar se o usuário é gerente de grupo", ex);
+            }
+        }
     }
 }

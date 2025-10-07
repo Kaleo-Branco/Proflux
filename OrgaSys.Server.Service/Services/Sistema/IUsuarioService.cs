@@ -15,5 +15,6 @@ namespace OrgaSys.Server.Service.Sistema
         void Salvar(Usuario usuario);
         void Deletar(Usuario usuario);
         void AtivarInativar(Usuario usuario);
+        bool IsUsuarioGerenteGrupo(int usuarioId, int empresaId);
     }
 }

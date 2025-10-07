@@ -36,9 +36,12 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import menuService from '@/service/menu/menuService';
+import authorizeService from "@/utils/authorizeService";
+
 export default function SidebarComponent() {
 	const navigate = useNavigate();
 	const [menuItems, setMenuItems] = useState([]);
+	const isUsuarioGerente = authorizeService.isUsuarioGerente();
 
 	const iconesMap = {
 		PlusCircle,
@@ -95,12 +98,14 @@ export default function SidebarComponent() {
 											Meu Dashboard
 										</SidebarMenuSubButton>
 									</SidebarMenuSubItem>
-									<SidebarMenuSubItem>
-										<SidebarMenuSubButton className="cursor-pointer" disabled>
-											<ShieldUser className="mr-2 h-5 w-5" />
-											Gerencia de Projetos
-										</SidebarMenuSubButton>
-									</SidebarMenuSubItem>
+									{isUsuarioGerente && (
+										<SidebarMenuSubItem>
+											<SidebarMenuSubButton className="cursor-pointer" disabled>
+												<ShieldUser className="mr-2 h-5 w-5" />
+												Gerencia de Projetos
+											</SidebarMenuSubButton>
+										</SidebarMenuSubItem>
+									)}
 								</SidebarMenuSub>
 							</CollapsibleContent>
 						</SidebarMenuItem>

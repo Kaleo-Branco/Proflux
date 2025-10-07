@@ -4,6 +4,7 @@ using OrgaSys.Server.Core.Domain.ValueObject;
 using OrgaSys.Server.Core.Entidade.Sistema;
 using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Core.Model.Authorization;
+using OrgaSys.Server.Repository.Repositories.Movimentos;
 using OrgaSys.Server.Repository.Repositories.Sistema;
 using OrgaSys.Server.Service.Services.Sistema;
 
@@ -16,13 +17,15 @@ namespace OrgaSys.Server.Service.Sistema
         private readonly IConfiguration _configuration;
         private readonly IEmailService _emailService;
         private readonly IGrupoRepository _grupoRepository;
-        public UsuarioService(IUsuarioRepository usuarioRepository, IEmpresaService empresaService, IConfiguration configuration, IEmailService emailService, IGrupoRepository grupoRepository)
+        private readonly IGerenteProjetoRepository _gerenteProjetoRepository;
+        public UsuarioService(IUsuarioRepository usuarioRepository, IEmpresaService empresaService, IConfiguration configuration, IEmailService emailService, IGrupoRepository grupoRepository, IGerenteProjetoRepository gerenteProjetoRepository)
         {
             _usuarioRepository = usuarioRepository;
             _empresaService = empresaService;
             _configuration = configuration;
             _emailService = emailService;
             _grupoRepository = grupoRepository;
+            _gerenteProjetoRepository = gerenteProjetoRepository;
         }
 
         public Usuario GetById(int usuarioId)
@@ -215,6 +218,26 @@ namespace OrgaSys.Server.Service.Sistema
                     throw new FactoringException(KeyMessages.Usuario.ErroAoAtivarInativarUsuario, ex);
                 }
             }
+        }
+
+        public bool IsUsuarioGerenteGrupo(int usuarioId, int empresaId)
+        {
+            if (usuarioId <= 0)
+                throw new ArgumentException(KeyMessages.Utils.IdNãoInformado);
+
+            if (empresaId <= 0)
+                throw new ArgumentException(KeyMessages.Utils.IdNãoInformado);
+
+            bool isGerente = false;
+
+            isGerente = _grupoRepository.IsUsuarioGerenteGrupo(usuarioId, empresaId);
+
+            if (!isGerente)
+            {
+                isGerente = _gerenteProjetoRepository.IsUsuarioGerenteProjeto(usuarioId, empresaId);
+            }
+
+            return isGerente;
         }
 
         private bool IsSenhaValida(Usuario usuario, string senha)
