@@ -25,7 +25,7 @@ namespace OrgaSys.Server.Repository.Mappings.Movimentos
             Map(x => x.UsuarioCriacaoId)
                 .Not.Nullable();
             HasMany(x => x.Atividades)
-                .KeyColumn("Coluna")
+                .KeyColumn("ColunaId")
                 .Cascade.AllDeleteOrphan()
                 .ExtraLazyLoad()
                 .Inverse()

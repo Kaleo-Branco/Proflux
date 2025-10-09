@@ -29,10 +29,15 @@ namespace OrgaSys.Server.Repository.Mappings.Movimentos
                 .Nullable();
             Map(x => x.Ordem)
                 .Nullable();
-            References(x => x.ColunaId)
+            Map(x => x.ColunaId)
                 .Not.Nullable();
-            References(x => x.ProjetoId)
+            Map(x => x.ProjetoId)
                 .Not.Nullable();
+            Map(x => x.CriteriosAceite)
+                .CustomSqlType("VARCHAR(MAX)")
+                .Nullable();
+            Map(x => x.DataPrazo)
+                .Nullable();
             Map(x => x.EmpresaId)
                 .Not.Nullable();
             Map(x => x.UsuarioCriacaoId)
@@ -47,7 +52,6 @@ namespace OrgaSys.Server.Repository.Mappings.Movimentos
                 .Nullable();
             Version(x => x.Versao);
             Where($"{nameof(Atividade.IsDeletado)} = 0");
-
         }
     }
 }
