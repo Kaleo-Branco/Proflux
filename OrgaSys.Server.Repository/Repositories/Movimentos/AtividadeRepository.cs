@@ -1,9 +1,7 @@
-﻿using NHibernate.Criterion;
-using OrgaSys.Server.Core.Domain.ValueObject;
+﻿using OrgaSys.Server.Core.Domain.ValueObject;
 using OrgaSys.Server.Core.Entidade.Movimentos;
 using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Repository.Repositories.Infra;
-using System.Data;
 
 namespace OrgaSys.Server.Repository.Repositories.Movimentos
 {
@@ -22,12 +20,12 @@ namespace OrgaSys.Server.Repository.Repositories.Movimentos
 
                 if (projetoId.HasValue)
                 {
-                    query.And(a => a.Projeto.Id == projetoId);
+                    query.And(a => a.ProjetoId == projetoId);
                 }
 
                 if (usuarioResponsavelId.HasValue)
                 {
-                    query.And(a => a.UsuarioResponsavel == usuarioResponsavelId);
+                    query.And(a => a.USuarioResponsavelId == usuarioResponsavelId);
                 }
 
                 if (situacaoAtividade.HasValue)

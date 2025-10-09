@@ -64,6 +64,7 @@ const router = createBrowserRouter([
                             }
                         },
                         Component: Projeto,
+                        handle: { permissao: "MOV.PROJETO_R" }
                     },
                     {
                         path: '/conta',

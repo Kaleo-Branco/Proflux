@@ -11,6 +11,7 @@ import projetoService from '@/service/movimentos/projetoService';
 import { Card, CardContent } from '@/components/ui/card';
 import helperService from '@/utils/helperService';
 import { SearchIcon, ArrowUpDown, Eye, ListFilter } from 'lucide-react';
+import ProjetoColuna from "./components/projeto-coluna";
 
 function Projeto() {
     const projetoResolve = useLoaderData().data;
@@ -33,14 +34,12 @@ function Projeto() {
         }
     });
 
-    console.log(projetoResolve);
-
     const buscaAtividades = async (filtro) => {
 
     };
 
     return (
-        <div>
+        <div className="h-screen flex flex-col">
             <PageHeader
                 title={`${formProjeto.formState.defaultValues.titulo}`}
                 breadcrumbs={[
@@ -67,7 +66,7 @@ function Projeto() {
                                         )}
                                     />
                                     <div className="grid grid-flow-col justify-items-center">
-                                        <Button variant="secondary" onClick={() => {
+                                        <Button  variant="secondary" onClick={() => {
                                             if (filtroAvancado)
                                                 setFiltroAvancado(false)
                                             else
@@ -77,7 +76,7 @@ function Projeto() {
                                         </Button>
                                     </div>
                                     <div className="flex flex-row-reverse col-span-3 place-items-end">
-                                        <Button type="submit" disabled={isLoading}>
+                                        <Button className="cursor-pointer" type="submit" disabled={isLoading}>
                                             <SearchIcon className="mr-2 h-4 w-4" />
                                             {isLoading ? 'Buscando...' : 'Buscar'}
                                         </Button>
@@ -127,6 +126,17 @@ function Projeto() {
                         </form>
                     </Form>
                 </Card>
+                <div className="col-span-12">
+                    <div className="flex flex-row gap-2 overflow-x-auto h-screen flex-col">
+                        {formProjeto.formState.defaultValues.colunas.map((coluna) => (
+                            <ProjetoColuna
+                                key={coluna.id}
+                                coluna={coluna}
+                                atividades={null}
+                            />
+                        ))}
+                    </div>
+                </div>
             </div>
         </div>
     );

@@ -29,25 +29,19 @@ namespace OrgaSys.Server.Repository.Mappings.Movimentos
                 .Nullable();
             Map(x => x.Ordem)
                 .Nullable();
-            References(x => x.Coluna)
-                .Column("ColunaId")
-                .Not.Nullable()
-                .LazyLoad();
-            References(x => x.Projeto)
-                .Column("ProjetoId")
-                .Not.Nullable()
-                .LazyLoad();
+            References(x => x.ColunaId)
+                .Not.Nullable();
+            References(x => x.ProjetoId)
+                .Not.Nullable();
             Map(x => x.EmpresaId)
                 .Not.Nullable();
             Map(x => x.UsuarioCriacaoId)
                 .Not.Nullable();
-            Map(x => x.UsuarioResponsavel)
+            Map(x => x.USuarioResponsavelId)
                 .Nullable();
             Map(x => x.DataCriacao)
                 .Not.Nullable();
             Map(x => x.DataDelecao)
-                .Nullable();
-            Map(x => x.DataPrazo)
                 .Nullable();
             Map(x => x.UsuarioDelecaoId)
                 .Nullable();

@@ -127,7 +127,7 @@ function TabelaProjeto({ refresh }) {
                                     )}
                                 />
                                 <div className="flex flex-row-reverse col-span-2 place-items-end">
-                                    <Button type="submit" disabled={isLoading}>
+                                    <Button className="cursor-pointer" type="submit" disabled={isLoading}>
                                         <SearchIcon className="mr-2 h-4 w-4" />
                                         {isLoading ? 'Buscando...' : 'Buscar'}
                                     </Button>

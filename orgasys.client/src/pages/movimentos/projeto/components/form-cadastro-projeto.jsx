@@ -79,15 +79,6 @@ function FormCadastroProjeto({ projetoId, onClose }) {
     };
 
     useEffect(() => {
-        if (projetoId) {
-
-        } else {
-            setProjeto(null);
-            setIsLoading(false);
-        }
-    }, [projetoId]);
-
-    useEffect(() => {
         Promise.all([
             usuarioService.getList(),
             grupoService.getList()
