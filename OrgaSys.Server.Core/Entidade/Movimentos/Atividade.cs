@@ -16,7 +16,7 @@ namespace OrgaSys.Server.Core.Entidade.Movimentos
         public virtual int ProjetoId { get; set; }
         public virtual int EmpresaId { get; set; }
         public virtual int UsuarioCriacaoId { get; set; }
-        public virtual int? USuarioResponsavelId { get; set; }
+        public virtual int? UsuarioResponsavelId { get; set; }
         public virtual DateTime? DataPrazo { get; set; }
         public virtual DateTime DataCriacao { get; set; }
         public virtual bool IsDeletado { get; set; }

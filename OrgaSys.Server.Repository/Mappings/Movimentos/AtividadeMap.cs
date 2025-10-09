@@ -42,7 +42,7 @@ namespace OrgaSys.Server.Repository.Mappings.Movimentos
                 .Not.Nullable();
             Map(x => x.UsuarioCriacaoId)
                 .Not.Nullable();
-            Map(x => x.USuarioResponsavelId)
+            Map(x => x.UsuarioResponsavelId)
                 .Nullable();
             Map(x => x.DataCriacao)
                 .Not.Nullable();

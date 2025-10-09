@@ -25,7 +25,7 @@ namespace OrgaSys.Server.Repository.Repositories.Movimentos
 
                 if (usuarioResponsavelId.HasValue)
                 {
-                    query.And(a => a.USuarioResponsavelId == usuarioResponsavelId);
+                    query.And(a => a.UsuarioResponsavelId == usuarioResponsavelId);
                 }
 
                 if (situacaoAtividade.HasValue)
