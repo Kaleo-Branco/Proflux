@@ -5,6 +5,7 @@ using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Core.Model.Sistema;
 using OrgaSys.Server.Core.Model.Sistema.ComboBox;
 using OrgaSys.Server.Model;
+using OrgaSys.Server.Model.Gerencia;
 using OrgaSys.Server.Model.Sistema;
 using OrgaSys.Server.Service.Services.Sistema;
 using OrgaSys.Server.Service.Sistema;
@@ -132,6 +133,20 @@ namespace OrgaSys.Server.Controllers.Sistema
             _usuarioService.AtivarInativar(usuario);
 
             return OkSuccess();
+        }
+
+        [HttpGet]
+        [Route("gerencia")]
+        public IActionResult GetUsuariosForGerencia([FromHeader] GerenciFilterModel gerenciaFilterModel)
+        {
+            var usuario = _usuarioService.GetById(CurrentContext.CurrentUsuarioId);
+
+            if (usuario == null)
+                return NotFound();
+
+            var usuarios = _usuarioService.GetUsuariosForGerencia(usuario, gerenciaFilterModel.BuscarPor, CurrentContext.CurrentEmpresaId, gerenciaFilterModel.DataInicio, gerenciaFilterModel.DataFim, gerenciaFilterModel.TipoDataGerencia, gerenciaFilterModel.IsApenasGerenciados);
+
+            return Ok(usuarios);
         }
     }
 }

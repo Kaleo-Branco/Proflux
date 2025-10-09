@@ -1,11 +1,14 @@
 ﻿using Microsoft.Extensions.Configuration;
 using NHibernate;
 using OrgaSys.Server.Core.Domain.ValueObject;
+using OrgaSys.Server.Core.Entidade.Movimentos;
 using OrgaSys.Server.Core.Entidade.Sistema;
 using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Core.Model.Authorization;
+using OrgaSys.Server.Core.Model.Gerencia;
 using OrgaSys.Server.Repository.Repositories.Movimentos;
 using OrgaSys.Server.Repository.Repositories.Sistema;
+using OrgaSys.Server.Service.Services.Movimentos;
 using OrgaSys.Server.Service.Services.Sistema;
 
 namespace OrgaSys.Server.Service.Sistema
@@ -18,7 +21,10 @@ namespace OrgaSys.Server.Service.Sistema
         private readonly IEmailService _emailService;
         private readonly IGrupoRepository _grupoRepository;
         private readonly IGerenteProjetoRepository _gerenteProjetoRepository;
-        public UsuarioService(IUsuarioRepository usuarioRepository, IEmpresaService empresaService, IConfiguration configuration, IEmailService emailService, IGrupoRepository grupoRepository, IGerenteProjetoRepository gerenteProjetoRepository)
+        private readonly IAtividadeRepository _atividadeRepository;
+        private readonly IProjetoService _projetoService;
+
+        public UsuarioService(IUsuarioRepository usuarioRepository, IEmpresaService empresaService, IConfiguration configuration, IEmailService emailService, IGrupoRepository grupoRepository, IGerenteProjetoRepository gerenteProjetoRepository, IAtividadeRepository atividadeRepository, IProjetoService projetoService)
         {
             _usuarioRepository = usuarioRepository;
             _empresaService = empresaService;
@@ -26,6 +32,8 @@ namespace OrgaSys.Server.Service.Sistema
             _emailService = emailService;
             _grupoRepository = grupoRepository;
             _gerenteProjetoRepository = gerenteProjetoRepository;
+            _atividadeRepository = atividadeRepository;
+            _projetoService = projetoService;
         }
 
         public Usuario GetById(int usuarioId)
@@ -138,12 +146,12 @@ namespace OrgaSys.Server.Service.Sistema
             _emailService.EnviarSenhaTemporaria(usuario.Email, senhaAleatoria);
         }
 
-        public IList<Usuario> ObterTodosPorGrupoId(int grupoId)
+        public IList<Usuario> ObterTodosPorGrupoId(int grupoId, string? buscarPor = null)
         {
             if (grupoId == 0)
                 throw new ArgumentException(KeyMessages.Utils.IdNãoInformado);
 
-            return _usuarioRepository.ObterTodosPorGrupoId(grupoId);
+            return _usuarioRepository.ObterTodosPorGrupoId(grupoId, buscarPor);
         }
 
         public IList<Usuario> GetAllUsuarios(string? buscarPor, StatusUsuario? status, int empresaId)
@@ -238,6 +246,65 @@ namespace OrgaSys.Server.Service.Sistema
             }
 
             return isGerente;
+        }
+
+        public IList<UsuarioGerenciaModel> GetUsuariosForGerencia(Usuario usuario, string? buscarPor, int empresaId, DateTime? dataInicio = null, DateTime? dataFim = null, TipoDataGerencia? tipoDataGerencia = null, bool isApenasGerenciados = false)
+        {
+            if (empresaId <= 0)
+                throw new ArgumentException(KeyMessages.Utils.IdNãoInformado);
+
+            if (usuario == null)
+                throw new ArgumentException(KeyMessages.Usuario.UsuarioNaoInformado);
+
+            IList<Usuario> usuarios = new List<Usuario>();
+            
+            var grupos = _grupoRepository.Session.QueryOver<Grupo>()
+                            .Where(g => g.UsuarioResponsavelId == usuario.Id && g.Empresa.Id == empresaId && g.IsAtivo && !g.IsDeletado)
+                            .List();
+
+            if (grupos != null || grupos.Any())
+            {
+                foreach (var grupo in grupos)
+                {
+                    if (grupo.IsDeletado || !grupo.IsAtivo)
+                        continue;
+
+                    if (grupo.UsuarioResponsavelId == usuario.Id)
+                    {
+                        var usuariosDoGrupo = ObterTodosPorGrupoId(grupo.Id, buscarPor);
+
+                        if (usuariosDoGrupo != null && usuariosDoGrupo.Any())
+                        {
+                            if (usuarios == null)
+                                usuarios = new List<Usuario>();
+
+                            foreach (var usu in usuariosDoGrupo)
+                            {
+                                if (usuarios.All(u => u.Id != usu.Id))
+                                    usuarios.Add(usu);
+                            }
+                        }
+                    }
+                }
+            }
+
+            return usuarios.Select(u =>
+            {
+                var atividades = _atividadeRepository.ObterAtividades(empresaId, usuarioResponsavelId: u.Id, dataInicio: dataInicio, dataFinal: dataFim, tipoDataGerencia: tipoDataGerencia);
+                var projetosParticipantes = _projetoService.ObterProjetosDoUsuario(u);
+
+                return new UsuarioGerenciaModel
+                {
+                    Id = u.Id,
+                    Nome = u.Nome,
+                    Email = u.Email,
+                    StatusDescription = u.Status.GetDescription(),
+                    QtdeAtividadesAbertas = atividades.Where(a => a.Situacao == SituacaoAtividade.AFazer || a.Situacao == SituacaoAtividade.EmProgresso).Count(),
+                    QtdeAtividadesConcluidas = atividades.Where(a => a.Situacao == SituacaoAtividade.Concluido).Count(),
+                    QtdeAtividadesEmAtraso = atividades.Where(a => (a.Situacao == SituacaoAtividade.AFazer || a.Situacao == SituacaoAtividade.EmProgresso) && a.DataPrazo.HasValue && a.DataPrazo < DateTime.UtcNow).Count(),
+                    QtdeProjetosAtivos = projetosParticipantes.Where(p => p.Situacao == SituacaoProjeto.EmAndamento).Count(),
+                };
+            }).ToList();
         }
 
         private bool IsSenhaValida(Usuario usuario, string senha)

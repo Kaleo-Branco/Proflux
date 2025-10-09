@@ -14,12 +14,14 @@ namespace OrgaSys.Server.Core.Entidade.Movimentos
         public virtual int? Ordem { get; set; }
         public virtual Coluna Coluna { get; set; }
         public virtual Projeto Projeto { get; set; }
-        public virtual int Empresa { get; set; }
-        public virtual int UsuarioCriacao { get; set; }
+        public virtual int EmpresaId { get; set; }
+        public virtual int UsuarioCriacaoId { get; set; }
+        public virtual int UsuarioResponsavel { get; set; }
         public virtual DateTime DataCriacao { get; set; }
         public virtual bool IsDeletado { get; set; }
         public virtual DateTime? DataDelecao { get; set; }
-        public virtual int? UsuarioDelecao { get; set; }
+        public virtual int? UsuarioDelecaoId { get; set; }
+        public virtual DateTime? DataPrazo { get; set; }
         public virtual int Versao { get; set; }
     }
 }

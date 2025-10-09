@@ -12,6 +12,7 @@ import ProjetoLista from '../pages/movimentos/projeto/projeto-lista';
 import Projeto from '../pages/movimentos/projeto/projeto';
 import Unauthorized from '../pages/Unauthorized';
 import Conta from '../pages/conta/conta';
+import Gerencia from '../pages/gerencia/gerencia-lista';
 
 import projetoService from '../service/movimentos/projetoService';
 import dashboardService from '../service/dashboard/dashboardService';
@@ -67,6 +68,10 @@ const router = createBrowserRouter([
                     {
                         path: '/conta',
                         Component: Conta
+                    },
+                    {
+                        path: '/gerencia',
+                        Component: Gerencia
                     }
                 ]
             },

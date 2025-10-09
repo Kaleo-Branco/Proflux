@@ -140,4 +140,12 @@ namespace OrgaSys.Server.Core.Domain.ValueObject
         Usuario,
         GrupoPermissa,
     }
+
+    public enum TipoDataGerencia
+    {
+        [Description("Data Criação")]
+        DataCriacao,
+        [Description("Data Prazo")]
+        DataPrazo
+    }
 }

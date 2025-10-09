@@ -15,6 +15,10 @@ const helperService = {
 
     getSituacaoProjeto: async () => {
         return await api.get(`${API_BASE_URL}/SituacaoProjeto`);
+    },
+
+    getTipoDataGerencia: async () => {
+        return await api.get(`${API_BASE_URL}/TipoDataGerencia`);
     }
 }
 

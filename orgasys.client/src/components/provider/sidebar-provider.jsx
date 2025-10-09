@@ -100,9 +100,9 @@ export default function SidebarComponent() {
 									</SidebarMenuSubItem>
 									{isUsuarioGerente && (
 										<SidebarMenuSubItem>
-											<SidebarMenuSubButton className="cursor-pointer" disabled>
+											<SidebarMenuSubButton className="cursor-pointer" onClick={() => navigate('/gerencia')}>
 												<ShieldUser className="mr-2 h-5 w-5" />
-												Gerencia de Projetos
+												Gerencia
 											</SidebarMenuSubButton>
 										</SidebarMenuSubItem>
 									)}

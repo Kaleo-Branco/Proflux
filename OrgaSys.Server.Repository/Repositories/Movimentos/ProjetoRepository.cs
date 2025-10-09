@@ -1,5 +1,6 @@
 ﻿using OrgaSys.Server.Core.Domain.ValueObject;
 using OrgaSys.Server.Core.Entidade.Movimentos;
+using OrgaSys.Server.Core.Entidade.Sistema;
 using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Repository.Repositories.Infra;
 
@@ -47,6 +48,18 @@ namespace OrgaSys.Server.Repository.Repositories.Movimentos
             {
                 query.And(x => x.DataCriacao <= dataFinal.Value);
             }
+
+            return query.List();
+        }
+
+        public IList<Projeto> ObterProjetosDoUsuario(Usuario usuario)
+        {
+            ParticipanteProjeto participanteProjetoAlias = null;
+
+            var query = Session.QueryOver<Projeto>()
+                .JoinAlias(x => x.Participantes, () => participanteProjetoAlias)
+                .Where(() => participanteProjetoAlias.TipoEntidade == TipoEntidade.Usuario)
+                .And(() => participanteProjetoAlias.EntidadeId == usuario.Id);
 
             return query.List();
         }

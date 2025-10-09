@@ -30,6 +30,10 @@ const usuarioService = {
     ativarInativar: async (id) => {
         return await api.post(`${API_BASE_URL}/ativar-inativar/${id}`);
     },
+
+    getUsuariosForGerencia: async (params) => {
+        return await api.get(`${API_BASE_URL}/gerencia`, { params });
+    }
 };
 
 export default usuarioService;

@@ -1,5 +1,6 @@
 ﻿using OrgaSys.Server.Core.Domain.ValueObject;
 using OrgaSys.Server.Core.Entidade.Movimentos;
+using OrgaSys.Server.Core.Entidade.Sistema;
 using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Repository.Repositories.Movimentos;
 
@@ -101,6 +102,14 @@ namespace OrgaSys.Server.Service.Services.Movimentos
                 transaction.Rollback();
                 throw new Exception("Erro ao salvar projeto.", ex);
             }
+        }
+
+        public IList<Projeto> ObterProjetosDoUsuario(Usuario usuario)
+        {
+            if (usuario == null)
+                throw new FactoringException("Usuário não pode ser null.");
+
+            return _projetoRepository.ObterProjetosDoUsuario(usuario);
         }
     }
 }
