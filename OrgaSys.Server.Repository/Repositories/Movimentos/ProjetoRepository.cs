@@ -1,4 +1,5 @@
-﻿using OrgaSys.Server.Core.Domain.ValueObject;
+﻿using NHibernate.Criterion;
+using OrgaSys.Server.Core.Domain.ValueObject;
 using OrgaSys.Server.Core.Entidade.Movimentos;
 using OrgaSys.Server.Core.Entidade.Sistema;
 using OrgaSys.Server.Core.Infra;
@@ -56,12 +57,30 @@ namespace OrgaSys.Server.Repository.Repositories.Movimentos
         {
             ParticipanteProjeto participanteProjetoAlias = null;
 
+            // Coleta os IDs dos grupos do usuário
+            var grupoIds = usuario.Grupos?.Select(g => g.Id).ToList() ?? new List<int>();
+
             var query = Session.QueryOver<Projeto>()
                 .JoinAlias(x => x.Participantes, () => participanteProjetoAlias)
-                .Where(() => participanteProjetoAlias.TipoEntidade == TipoEntidade.Usuario)
-                .And(() => participanteProjetoAlias.EntidadeId == usuario.Id);
+                .Where(
+                    Restrictions.Disjunction()
+                        // Projetos onde o usuário está vinculado diretamente
+                        .Add(Restrictions.And(
+                            Restrictions.Eq(Projections.Property(() => participanteProjetoAlias.TipoEntidade), TipoEntidade.Usuario),
+                            Restrictions.Eq(Projections.Property(() => participanteProjetoAlias.EntidadeId), usuario.Id)
+                        ))
+                        // Projetos onde algum grupo do usuário está vinculado
+                        .Add(
+                            grupoIds.Any()
+                                ? Restrictions.And(
+                                    Restrictions.Eq(Projections.Property(() => participanteProjetoAlias.TipoEntidade), TipoEntidade.GrupoPermissa),
+                                    Restrictions.In(Projections.Property(() => participanteProjetoAlias.EntidadeId), grupoIds)
+                                )
+                                : Restrictions.Eq(Projections.Property(() => participanteProjetoAlias.EntidadeId), -1)
+                        )
+                );
 
-            return query.List();
+            return query.List().GroupBy(p => p.Id).Select(g => g.First()).ToList();
         }
     }
 }
