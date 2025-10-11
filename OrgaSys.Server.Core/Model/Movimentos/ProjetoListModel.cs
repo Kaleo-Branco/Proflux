@@ -4,6 +4,7 @@ namespace OrgaSys.Server.Core.Model.Movimentos
 {
     public class ProjetoListModel : EntidadeBase<int>
     {
+        public int Id { get; set; }
         public string NomeProjeto { get; set; }
         public string Descricao { get; set; }
         public IList<GerenteProjetoListModel>? GerentesProjeto { get; set; }

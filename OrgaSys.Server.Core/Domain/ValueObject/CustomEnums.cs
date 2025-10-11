@@ -132,7 +132,8 @@ namespace OrgaSys.Server.Core.Domain.ValueObject
         EmProgresso,
         [Description("Concluído")]
         Concluido,
-        Bloqueado
+        Bloqueado,
+        Atraso
     }
 
     public enum  TipoEntidade

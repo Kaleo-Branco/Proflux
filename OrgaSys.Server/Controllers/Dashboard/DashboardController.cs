@@ -1,6 +1,10 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using OrgaSys.Server.Core.Domain.ValueObject;
 using OrgaSys.Server.Core.Infra;
+using OrgaSys.Server.Model.Movimentos;
+using OrgaSys.Server.Repository.Repositories.Movimentos;
+using OrgaSys.Server.Service.Services.Movimentos;
 
 namespace OrgaSys.Server.Controllers.Dashboard
 {
@@ -11,34 +15,82 @@ namespace OrgaSys.Server.Controllers.Dashboard
     {
         private readonly ICurrentContextProvider _contextProvider;
         private readonly IAutoMapperToMapperMethods _mapper;
-        public DashboardController(ICurrentContextProvider contextProvider, IAutoMapperToMapperMethods mapper) : base(contextProvider)
+        private readonly IAtividadeService _atividadeService;
+        public DashboardController(ICurrentContextProvider contextProvider, IAutoMapperToMapperMethods mapper, IAtividadeService atividadeService) : base(contextProvider)
         {
             _mapper = mapper;
+            _atividadeService = atividadeService;
         }
 
         [HttpGet]
         [Route("meu-dashboard")]
-        public ActionResult GetMeuDashboard()
+        public ActionResult GetMeuDashboard([FromQuery] string filtro = null, [FromQuery] SituacaoAtividade? situacaoAtividade = null)
         {
+            DateTime? dataInicio = null;
+            DateTime? dataFinal = null;
+
+            switch (filtro)
+            {
+                case "mes":
+                    dataInicio = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
+                    dataFinal = dataInicio.Value.AddMonths(1).AddDays(-1);
+                    break;
+                case "6meses":
+                    dataInicio = DateTime.Now.AddMonths(-5).Date;
+                    dataInicio = new DateTime(dataInicio.Value.Year, dataInicio.Value.Month, 1);
+                    dataFinal = new DateTime(DateTime.Now.Year, DateTime.Now.Month, DateTime.DaysInMonth(DateTime.Now.Year, DateTime.Now.Month));
+                    break;
+                case "ano":
+                    dataInicio = new DateTime(DateTime.Now.Year, 1, 1);
+                    dataFinal = new DateTime(DateTime.Now.Year, 12, 31);
+                    break;
+                case "total":
+                default:
+                    break;
+            }
+
+            var atividade = _atividadeService.ObterAtividades(
+                CurrentContext.CurrentEmpresaId,
+                usuarioResponsavelId: CurrentContext.CurrentUsuarioId,
+                dataInicio: dataInicio,
+                dataFinal: dataFinal
+            );
+
+            var atividadeLista = _atividadeService.ObterAtividades(
+                CurrentContext.CurrentEmpresaId,
+                usuarioResponsavelId: CurrentContext.CurrentUsuarioId,
+                dataInicio: dataInicio,
+                dataFinal: dataFinal,
+                situacaoAtividade: situacaoAtividade
+            );
+
+            var atividadeListaModel = _mapper.ToMapper<List<AtividadeModel>>(atividadeLista);
+
+            var resumoAtividadesPorMes = _atividadeService.ObterResumoAtividadesPorMes(
+                CurrentContext.CurrentEmpresaId,
+                CurrentContext.CurrentUsuarioId,
+                dataInicio,
+                dataFinal
+            );
+
             var dashBoard = new
             {
                 dadosPessoais = new
                 {
-                    qtdeProjetoParticipante = 5,
-                    qtdeAtividadesVinculadas = 25,
-                    qtdeAtividadesAtrasadas = 2
+                    qtdeAtividadesAFazer = atividade.Where(a => a.Situacao == SituacaoAtividade.AFazer).Count(),
+                    qtdeAtividadesEmProgresso = atividade.Where(a => a.Situacao == SituacaoAtividade.EmProgresso).Count(),
+                    qtdeAtividadesConcluidas = atividade.Where(a => a.Situacao == SituacaoAtividade.Concluido).Count(),
+                    qtdeAtividadesEmAtraso = atividade.Where(a => a.Situacao != SituacaoAtividade.Concluido && a.DataPrazo != null && a.DataPrazo < DateTime.Now).Count(),
                 },
                 graficoAtividade = new
                 {
-                    chartData = new[]
+                    chartData = resumoAtividadesPorMes.Select(m => new
                     {
-                        new { mes = "Janeiro", taskCompleted = 40, taskLate = 5, totalTask = 50 },
-                        new { mes = "Fevereiro", taskCompleted = 28, taskLate = 4, totalTask = 35 },
-                        new { mes = "Março", taskCompleted = 20, taskLate = 3, totalTask = 25 },
-                        new { mes = "Abril", taskCompleted = 30, taskLate = 2, totalTask = 33 },
-                        new { mes = "Maio", taskCompleted = 18, taskLate = 5, totalTask = 25 },
-                        new { mes = "Junho", taskCompleted = 22, taskLate = 1, totalTask = 24 },
-                    },
+                        mes = m.Mes,
+                        taskCompleted = m.TaskCompleted,
+                        taskLate = m.TaskLate,
+                        totalTask = m.TotalTask
+                    }).ToArray(),
                     chartConfig = new
                     {
                         taskCompleted = new
@@ -58,31 +110,7 @@ namespace OrgaSys.Server.Controllers.Dashboard
                         }
                     }
                 },
-                graficoProjetosIniciadosFinalizados = new
-                {
-                    chartData = new[]
-                    {
-                        new { mes = "Janeiro", projetosIniciado = 12, projetosFinalizados = 8 },
-                        new { mes = "Fevereiro", projetosIniciado = 20, projetosFinalizados = 15 },
-                        new { mes = "Março", projetosIniciado = 7, projetosFinalizados = 10 },
-                        new { mes = "Abril", projetosIniciado = 18, projetosFinalizados = 22 },
-                        new { mes = "Maio", projetosIniciado = 14, projetosFinalizados = 12 },
-                        new { mes = "Junho", projetosIniciado = 9, projetosFinalizados = 16 },
-                    },
-                    chartConfig = new 
-                    {
-                        projetosIniciado = new
-                        {
-                            label = "Iniciados",
-                            color = "#778899",
-                        },
-                        projetosFinalizados = new 
-                        {
-                            label = "Finalizados",
-                            color = "#3CB371",
-                        }
-                    }
-                }     
+                atividadeLista = atividadeListaModel
             };
 
             return Ok(dashBoard);

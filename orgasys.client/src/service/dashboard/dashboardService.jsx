@@ -1,10 +1,10 @@
-import api from '@/utils/api';
+﻿import api from '@/utils/api';
 
 const API_URL = '/api/dashboard';
 
 const dashboardService = {
-    async getMeuDashboard() {
-        return await api.get(`${API_URL}/meu-dashboard`);
+    async getMeuDashboard(params = {}) {
+        return await api.get(`${API_URL}/meu-dashboard`, { params });
     },
 
     async getDashboardGerencial() {

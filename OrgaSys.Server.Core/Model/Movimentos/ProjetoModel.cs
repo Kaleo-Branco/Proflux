@@ -15,5 +15,6 @@ namespace OrgaSys.Server.Core.Model.Movimentos
         public int EmpresaId { get; set; }
         public IList<ColunaModel>? Colunas { get; set; }
         public int? SomaPontuacao { get; set; }
+        public decimal? PorcentagemConcluido { get; set; }
     }
 }
