@@ -9,5 +9,12 @@ namespace OrgaSys.Server.Repository.Repositories.Movimentos
         public ParticipanteProjetoRepository(ISessionProvider sessionProvider) : base(sessionProvider)
         {
         }
+
+        public IList<ParticipanteProjeto> GetParticipanteProjeto(int empresaId, int projetoId)
+        {
+            return Session.Query<ParticipanteProjeto>()
+                .Where(pp => pp.EmpresaId == empresaId && pp.Projeto.Id == projetoId)
+                .ToList();
+        }
     }
 }

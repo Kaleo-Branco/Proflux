@@ -63,6 +63,19 @@ namespace OrgaSys.Server.Controllers.Sistema
             return Ok(usuarioModel);
         }
 
+        [HttpGet]
+        [Route("projeto/{projetoId}/list")]
+        public IActionResult GetListPorProjeto(int projetoId)
+        {
+            if (projetoId <= 0)
+                return BadRequest();
+
+            var usuarios = _usuarioService.GetUsuariosPorProjeto(CurrentContext.CurrentEmpresaId, projetoId);
+            var usuarioModel = _mapper.ToMapper<IList<UsuarioCombobox>>(usuarios);
+
+            return Ok(usuarioModel);
+        }
+
         [HttpPost]
         public IActionResult CreateNew([FromBody] UsuarioUpdateRequest usuarioUpdateRequest)
         {

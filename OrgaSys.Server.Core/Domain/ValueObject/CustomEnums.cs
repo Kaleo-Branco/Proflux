@@ -148,4 +148,12 @@ namespace OrgaSys.Server.Core.Domain.ValueObject
         [Description("Data Prazo")]
         DataPrazo
     }
+
+    public enum PriotidadeTarefa
+    {
+        Baixa,
+        Media,
+        Alta,
+        Urgente
+    }
 }

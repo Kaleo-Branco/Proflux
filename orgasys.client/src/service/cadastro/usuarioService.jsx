@@ -33,6 +33,10 @@ const usuarioService = {
 
     getUsuariosForGerencia: async (params) => {
         return await api.get(`${API_BASE_URL}/gerencia`, { params });
+    },
+
+    getListPorProjeto: async (projetoId) => {
+        return await api.get(`${API_BASE_URL}/projeto/${projetoId}/list`);
     }
 };
 

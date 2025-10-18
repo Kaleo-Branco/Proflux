@@ -1,5 +1,4 @@
-﻿using MimeKit.Encodings;
-using NHibernate.Criterion;
+﻿using NHibernate.Criterion;
 using OrgaSys.Server.Core.Domain.ValueObject;
 using OrgaSys.Server.Core.Entidade.Sistema;
 using OrgaSys.Server.Repository.Repositories.Infra;

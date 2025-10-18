@@ -11,7 +11,7 @@ import grupoService from '@/service/cadastro/grupoService';
 import usuarioService from '@/service/cadastro/usuarioService';
 import projetoService from '@/service/movimentos/projetoService';
 import { CirclePlus, Loader2Icon, Trash2 } from 'lucide-react';
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 function FormCadastroProjeto({ projetoId, onClose }) {

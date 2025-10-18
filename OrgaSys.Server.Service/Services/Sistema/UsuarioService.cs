@@ -23,8 +23,9 @@ namespace OrgaSys.Server.Service.Sistema
         private readonly IGerenteProjetoRepository _gerenteProjetoRepository;
         private readonly IAtividadeRepository _atividadeRepository;
         private readonly IProjetoService _projetoService;
+        private readonly IParticipanteProjetoService _participanteProjetoService;
 
-        public UsuarioService(IUsuarioRepository usuarioRepository, IEmpresaService empresaService, IConfiguration configuration, IEmailService emailService, IGrupoRepository grupoRepository, IGerenteProjetoRepository gerenteProjetoRepository, IAtividadeRepository atividadeRepository, IProjetoService projetoService)
+        public UsuarioService(IUsuarioRepository usuarioRepository, IEmpresaService empresaService, IConfiguration configuration, IEmailService emailService, IGrupoRepository grupoRepository, IGerenteProjetoRepository gerenteProjetoRepository, IAtividadeRepository atividadeRepository, IProjetoService projetoService, IParticipanteProjetoService participanteProjetoService)
         {
             _usuarioRepository = usuarioRepository;
             _empresaService = empresaService;
@@ -34,6 +35,7 @@ namespace OrgaSys.Server.Service.Sistema
             _gerenteProjetoRepository = gerenteProjetoRepository;
             _atividadeRepository = atividadeRepository;
             _projetoService = projetoService;
+            _participanteProjetoService = participanteProjetoService;
         }
 
         public Usuario GetById(int usuarioId)
@@ -313,6 +315,34 @@ namespace OrgaSys.Server.Service.Sistema
                 return true;
 
             return false;
+        }
+
+        public IList<Usuario> GetUsuariosPorProjeto(int empresaId, int projetoId)
+        {
+            if (projetoId <= 0)
+                throw new ArgumentException(KeyMessages.Utils.IdNãoInformado);
+
+            var projeto = _projetoService.ObterPorId(empresaId, projetoId);
+
+            if (projeto == null)
+                throw new FactoringException("Projeto não encontrado.");
+
+            var participantes = _participanteProjetoService.GetParticipanteProjeto(empresaId, projetoId);
+
+            IList<Usuario> usuariosProjeto = new List<Usuario>();
+
+            var usuarios = participantes.Select(p => p.TipoEntidade == TipoEntidade.Usuario).ToList();
+            var grupos = participantes.Select(p => p.TipoEntidade == TipoEntidade.GrupoPermissa).ToList();
+
+            if (usuarios != null && usuarios.Count > 0)
+            {
+            }
+
+            if (grupos != null && grupos.Count > 0)
+            {
+            }
+
+            return usuariosProjeto;
         }
     }
 }
