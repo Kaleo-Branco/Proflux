@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.AspNetCore.Mvc;
+using OrgaSys.Server.Core.Domain.ValueObject;
 using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Core.Model.Sistema;
 using OrgaSys.Server.Model.Auth;
@@ -89,7 +90,8 @@ namespace OrgaSys.Server.Controllers.SimpleAuthorization
                 expiry
             );
 
-            bool isUsuarioGerente = _usuarioService.IsUsuarioGerenteGrupo(loginModel.Usuario.Id, loginModel.Empresa.Id);
+            if (_usuarioService.IsUsuarioGerenteGrupo(loginModel.Usuario.Id, loginModel.Empresa.Id))
+                permissoes.Add(PermissionKey.Gerentencia.Principal);
 
             var usuario = new
             {
@@ -99,7 +101,6 @@ namespace OrgaSys.Server.Controllers.SimpleAuthorization
                 empresaId = loginModel.Empresa.Id,
                 apelido = loginModel.Usuario.Apelido,
                 isAdmin = loginModel.Usuario.IsAdmin,
-                isUsuarioGerente = isUsuarioGerente,
                 grupo = loginModel.Usuario.Grupos?
                                     .Where(g => g != null)
                                     .Select(g => new {

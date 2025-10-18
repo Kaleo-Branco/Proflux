@@ -80,8 +80,7 @@ const isAdmin = () => {
  * @returns {boolean}
  */
 const isUsuarioGerente = () => {
-    const usuario = getUsuario();
-    return usuario.isUsuarioGerente;
+    return hasPermission('GERENTE');
 }
 
 const authorizeService = {

@@ -48,8 +48,13 @@ namespace OrgaSys.Server.Repository.Mappings.Movimentos
                 .Not.Nullable();
             Map(x => x.DataDelecao)
                 .Nullable();
+            Map(x => x.DataConclusao)
+                .Nullable();
             Map(x => x.UsuarioDelecaoId)
                 .Nullable();
+            Map(x => x.IsDeletado)
+                .Default("0")
+                .Not.Nullable();
             Version(x => x.Versao);
             Where($"{nameof(Atividade.IsDeletado)} = 0");
         }

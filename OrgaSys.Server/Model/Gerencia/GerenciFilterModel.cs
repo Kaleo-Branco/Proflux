@@ -9,5 +9,6 @@ namespace OrgaSys.Server.Model.Gerencia
         public DateTime? DataFim { get; set; }
         public TipoDataGerencia TipoDataGerencia { get; set; }
         public bool IsApenasGerenciados { get; set; }
+        public int? ProjetoId { get; set; }
     }
 }

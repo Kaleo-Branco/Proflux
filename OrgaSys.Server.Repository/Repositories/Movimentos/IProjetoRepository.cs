@@ -14,5 +14,6 @@ namespace OrgaSys.Server.Repository.Repositories.Movimentos
     {
         IList<Projeto> ObterTodos(int empresaId, string? nomeProjeto, SituacaoProjeto situacaoProjeto, DateTime? dataInicio = null, DateTime? dataFinal = null);
         IList<Projeto> ObterProjetosDoUsuario(Usuario usuario);
+        IList<Projeto> GetProjetosForGerencia(Usuario usuario, int empresaId, string? buscarPor, DateTime? dataInicio = null, DateTime? dataFim = null, TipoDataProjeto? tipoDataProjeto = null, SituacaoProjeto? situacaoProjeto = null);
     }
 }

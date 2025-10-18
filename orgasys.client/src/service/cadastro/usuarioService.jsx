@@ -33,7 +33,11 @@ const usuarioService = {
 
     getUsuariosForGerencia: async (params) => {
         return await api.get(`${API_BASE_URL}/gerencia`, { params });
-    }
+    },
+
+    getUsuarioForGerenciaById: async (id) => {
+        return await api.get(`${API_BASE_URL}/gerencia/usuario/${id}`);
+    },
 };
 
 export default usuarioService;

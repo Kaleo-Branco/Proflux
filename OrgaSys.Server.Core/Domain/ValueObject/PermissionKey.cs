@@ -13,6 +13,11 @@
                 public const string Editar = "MOV.PROJETO_U";
                 public const string Deletar = "MOV.PROJETO_D";
             }
-        } 
+        }
+
+        public static class Gerentencia
+        {
+            public const string Principal = "GERENTE";
+        }
     }
 }

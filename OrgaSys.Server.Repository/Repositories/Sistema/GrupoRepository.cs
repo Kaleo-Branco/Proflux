@@ -87,5 +87,20 @@ namespace OrgaSys.Server.Repository.Repositories.Sistema
                 throw new Exception("Erro ao verificar se o usuário é gerente de grupo", ex);
             }
         }
+
+        public List<int> GetGruposIdsPorGerente(int usuarioId, int empresaId)
+        {
+            try
+            {
+                return Session.Query<Grupo>()
+                            .Where(g => g.UsuarioResponsavelId == usuarioId && g.Empresa.Id == empresaId)
+                            .Select(g => g.Id)
+                            .ToList();
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("Erro ao obter os IDs dos grupos gerenciados pelo usuário", ex);
+            }
+        }
     }
 }

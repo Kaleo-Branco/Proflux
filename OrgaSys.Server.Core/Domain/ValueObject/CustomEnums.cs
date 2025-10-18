@@ -149,4 +149,24 @@ namespace OrgaSys.Server.Core.Domain.ValueObject
         [Description("Data Prazo")]
         DataPrazo
     }
+
+    public enum TipoDataProjeto
+    {
+        [Description("Data Criação")]
+        DataCriacao,
+        [Description("Data Inicio")]
+        DataInicio,
+        [Description("Data Conclusão")]
+        DataConclusao
+    }
+
+    public enum TipoDataAtividade
+    {
+        [Description("Data Criação")]
+        DataCriacao,
+        [Description("Data Prazo")]
+        DataPrazo,
+        [Description("Data Conclusão")]
+        DataConclusao
+    }
 }

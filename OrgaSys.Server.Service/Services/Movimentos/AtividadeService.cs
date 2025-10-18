@@ -13,9 +13,9 @@ namespace OrgaSys.Server.Service.Services.Movimentos
             _atividadeRepository = atividadeRepository;
         }
 
-        public IList<Atividade>ObterAtividades(int empresaId, int? projetoId = null, int? usuarioResponsavelId = null, SituacaoAtividade? situacaoAtividade = null, DateTime? dataInicio = null, DateTime? dataFinal = null, TipoDataGerencia? tipoDataGerencia = null)
+        public IList<Atividade>ObterAtividades(int empresaId, int? projetoId = null, int? usuarioResponsavelId = null, SituacaoAtividade? situacaoAtividade = null, DateTime? dataInicio = null, DateTime? dataFinal = null, TipoDataGerencia? tipoDataGerencia = null, bool isMostrarApenasSemUsuario = false)
         {
-            return _atividadeRepository.ObterAtividades(empresaId, projetoId, usuarioResponsavelId, situacaoAtividade, dataInicio, dataFinal, tipoDataGerencia);
+            return _atividadeRepository.ObterAtividades(empresaId, projetoId, usuarioResponsavelId, situacaoAtividade, dataInicio, dataFinal, tipoDataGerencia, isMostrarApenasSemUsuario);
         }
 
         public IList<AtividadeDashboard> ObterResumoAtividadesPorMes(int empresaId, int? usuarioResponsavelId = null, DateTime? dataInicio = null, DateTime? dataFinal = null)

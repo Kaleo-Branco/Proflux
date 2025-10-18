@@ -10,5 +10,6 @@ namespace OrgaSys.Server.Repository.Repositories.Sistema
         void Update(Grupo grupo);
         IList<Grupo> ObterGruposPorIds(IList<int> gruposIds);
         bool IsUsuarioGerenteGrupo(int usuarioId, int empresaId);
+        List<int> GetGruposIdsPorGerente(int usuarioId, int empresaId);
     }
 }

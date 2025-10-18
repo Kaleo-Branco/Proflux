@@ -12,7 +12,7 @@ namespace OrgaSys.Server.Repository.Repositories.Movimentos
         {
         }
 
-        public IList<Atividade> ObterAtividades(int empresaId, int? projetoId = null, int? usuarioResponsavelId = null, SituacaoAtividade? situacaoAtividade = null, DateTime? dataInicio = null, DateTime? dataFinal = null, TipoDataGerencia? tipoDataGerencia = null)
+        public IList<Atividade> ObterAtividades(int empresaId, int? projetoId = null, int? usuarioResponsavelId = null, SituacaoAtividade? situacaoAtividade = null, DateTime? dataInicio = null, DateTime? dataFinal = null, TipoDataGerencia? tipoDataGerencia = null, bool isMostrarApenasSemUsuario = false)
         {
             try
             {
@@ -40,6 +40,11 @@ namespace OrgaSys.Server.Repository.Repositories.Movimentos
                     {
                         query.And(a => a.Situacao == situacaoAtividade);
                     }
+                }
+
+                if (isMostrarApenasSemUsuario)
+                {
+                    query.And(a => a.UsuarioResponsavelId == null);
                 }
 
                 if (dataInicio.HasValue || dataFinal.HasValue)

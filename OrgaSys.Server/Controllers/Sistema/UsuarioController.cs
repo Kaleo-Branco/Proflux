@@ -148,5 +148,15 @@ namespace OrgaSys.Server.Controllers.Sistema
 
             return Ok(usuarios);
         }
+
+        [HttpGet]
+        [Route("gerencia/usuario/{usuarioId}")]
+        public IActionResult GetUsuarioForGerenciaById(int usuarioId)
+        {
+            if (usuarioId <= 0)
+                return BadRequest();
+
+            return Ok();
+        }
     }
 }

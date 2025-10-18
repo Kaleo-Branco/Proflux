@@ -22,6 +22,21 @@ const projetoService = {
         const response = await api.get(`${API_URL}/${id}`);
         return response;
     },
+
+    async getProjetoGerencia(params) {
+        const response = await api.get(`${API_URL}/gerencia`, { params });
+        return response;
+    },
+
+    async getProjetoForGerenciaById(id, params) {
+        const response = await api.get(`${API_URL}/gerencia/projeto/${id}`, { params });
+        return response;
+    },
+
+    async getAtividades(id, params) {
+        const response = await api.get(`${API_URL}/${id}/atividades`, { params });
+        return response;
+    }
 };
 
 export default projetoService;

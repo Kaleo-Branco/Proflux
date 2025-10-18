@@ -111,5 +111,16 @@ namespace OrgaSys.Server.Service.Services.Movimentos
 
             return _projetoRepository.ObterProjetosDoUsuario(usuario);
         }
+
+        public IList<Projeto> GetProjetosForGerencia(Usuario usuario, int empresaId, string? buscarPor, DateTime? dataInicio = null, DateTime? dataFim = null, TipoDataProjeto? tipoDataProjeto = null, SituacaoProjeto? situacaoProjeto = null)
+        {
+            if (empresaId <= 0)
+                throw new FactoringException("ID da empresa inválido.");
+
+            var projetos = _projetoRepository.GetProjetosForGerencia(usuario, empresaId, buscarPor, dataInicio, dataFim, tipoDataProjeto, situacaoProjeto);
+
+
+            return projetos;
+        }
     }
 }

@@ -1,8 +1,10 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using OrgaSys.Server.Core.Domain.ValueObject;
 using OrgaSys.Server.Core.Entidade.Movimentos;
 using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Core.Model.Movimentos;
+using OrgaSys.Server.Model.Movimentos;
 using OrgaSys.Server.Service.Services.Movimentos;
 using OrgaSys.Server.Service.Sistema;
 
@@ -16,12 +18,14 @@ namespace OrgaSys.Server.Controllers.Movimento
         private readonly IAutoMapperToMapperMethods _mapper;
         private readonly IProjetoService _projetoService;
         private readonly IUsuarioService _usuarioService;
+        private readonly IAtividadeService _atividadeService;
 
-        public ProjetoController(ICurrentContextProvider contextProvider, IProjetoService projetoService, IAutoMapperToMapperMethods mapper, IUsuarioService usuarioService) : base(contextProvider)
+        public ProjetoController(ICurrentContextProvider contextProvider, IProjetoService projetoService, IAutoMapperToMapperMethods mapper, IUsuarioService usuarioService, IAtividadeService atividadeService) : base(contextProvider)
         {
             _projetoService = projetoService;
             _mapper = mapper;
             _usuarioService = usuarioService;
+            _atividadeService = atividadeService;
         }
 
         [HttpGet]
@@ -82,6 +86,88 @@ namespace OrgaSys.Server.Controllers.Movimento
         public IActionResult Delete(int id) 
         {
             return Ok($"ProjetoController::Delete {id}");
+        }
+
+        [HttpGet]
+        [Route("gerencia")]
+        public IActionResult Gerencia([FromHeader] ProjetoGerenciaFilters projetoGerenciaFilters)
+        {
+            var usuario = _usuarioService.GetById(CurrentContext.CurrentUsuarioId);
+
+            if (usuario == null)
+                return NotFound();
+
+            var projetos = _projetoService.GetProjetosForGerencia(usuario, CurrentContext.CurrentEmpresaId, projetoGerenciaFilters.BuscarPor, projetoGerenciaFilters.DataInicio, projetoGerenciaFilters.DataFim, projetoGerenciaFilters.TipoDataProjeto, projetoGerenciaFilters.SituacaoProjeto);
+
+            var projetoModels = _mapper.ToMapper<List<ProjetoGerenciaModel>>(projetos);
+
+            return Ok(projetoModels);
+        }
+
+        [HttpGet]
+        [Route("gerencia/projeto/{projetoId}")]
+        public IActionResult GetProjetoForGerenciaById(int projetoId, [FromHeader] ProjetoGerenciaFilters projetoGerenciaFilters)
+        {
+            if (projetoId <= 0)
+                return BadRequest();
+
+            var projeto = _projetoService.ObterPorId(CurrentContext.CurrentEmpresaId, projetoId);
+            var projetoModel = _mapper.ToMapper<ProjetoModel>(projeto);
+
+            var atividades = _atividadeService.ObterAtividades(CurrentContext.CurrentEmpresaId, projetoId, dataInicio: projetoGerenciaFilters.DataInicio, dataFinal: projetoGerenciaFilters.DataFim);
+
+            int total = atividades.Count(a => !a.IsDeletado);
+            int concluidas = atividades.Count(a => !a.IsDeletado && a.Situacao == SituacaoAtividade.Concluido);
+            double progresso = total > 0 ? (double)concluidas / total * 100 : 0;
+
+            var statusDistribuicao = atividades
+                .Where(a => !a.IsDeletado)
+                .GroupBy(a => a.Situacao)
+                .Select(g => new { name = g.Key.GetDescription(), Quantidade = g.Count() })
+                .ToList();
+
+            var gerenciaProjeto = new
+            {
+                dadosGerais = new
+                {
+                    titulo = projeto.Titulo,
+                    descricao = projeto.Descricao,
+                    situacao = projeto.Situacao,
+                    situacaoDescricao = projeto.Situacao.GetDescription(),
+                    dataCriacao = projeto.DataCriacao.ToString("dd/MM/yyyy"),
+                    somaPontuacao = projeto.SomaPontuacao,
+                    qtdeGerentes = projeto.Gerentes?.Count(),
+                    qtdeParticipantes = 2
+                },
+                progressoProjeto = new
+                {
+                    progresso = projetoModel.PorcentagemConcluido,
+                    graficoProgresso = new
+                    {
+                        progressoPercentual = progresso,
+                        totalAtividades = total,
+                        atividadesConcluidas = concluidas,
+                        distribuicaoStatus = statusDistribuicao
+                    }
+                }
+            };
+
+            return Ok(gerenciaProjeto);
+        }
+
+        [HttpGet]
+        [Route("{projetoId}/atividades")]
+        public IActionResult GetAtividades(int projetoId, [FromHeader] AtividadeFilterModel atividadeFilterModel)
+        {
+            if (projetoId <= 0)
+                return BadRequest();
+
+            var atividades = _atividadeService.ObterAtividades(CurrentContext.CurrentEmpresaId, projetoId, atividadeFilterModel.UsuarioResponsavelId, atividadeFilterModel.SituacaoAtividade,
+                atividadeFilterModel.DataInicio, atividadeFilterModel.DataFim, atividadeFilterModel.TipoDataAtividade, atividadeFilterModel.IsMostrarApenasSemUsuario);
+
+            var atividadeModels = _mapper.ToMapper<List<AtividadeModel>>(atividades);
+
+            return Ok(atividadeModels);
         }
     }
 }

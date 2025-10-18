@@ -1,4 +1,5 @@
 ﻿using AutoMapper;
+using OrgaSys.Server.Controllers.Movimento;
 using OrgaSys.Server.Core.Domain.ValueObject;
 using OrgaSys.Server.Core.Entidade.Movimentos;
 using OrgaSys.Server.Core.Infra;
@@ -69,6 +70,26 @@ namespace OrgaSys.Server.AutoMapper
                 .ForMember(dest => dest.Situacao, src => src.MapFrom(x => x.Situacao.HasValue ? x.Situacao.Value.ToString() : null))
                 .ForMember(dest => dest.SituacaoDescription, src => src.MapFrom(x => x.Situacao.HasValue ? x.Situacao.Value.GetDescription() : null))
                 .ForMember(dest => dest.ProjetoId, src => src.MapFrom(x => x.ProjetoId));
+
+            CreateMap<Projeto, ProjetoGerenciaModel>()
+                .ForMember(dest => dest.Situacao, src => src.MapFrom(x => x.Situacao.ToString()))
+                .ForMember(dest => dest.SituacaoDescricao, src => src.MapFrom(x => x.Situacao.GetDescription()))
+                .ForMember(dest => dest.Progresso, src => src.MapFrom(x =>
+                    x.Situacao == SituacaoProjeto.Concluido
+                        ? 100m
+                        : (x.Atividades != null && x.Atividades.Count > 0
+                            ? Math.Round(
+                                (decimal)x.Atividades.Count(a => a.Situacao == SituacaoAtividade.Concluido) / x.Atividades.Count * 100, 2)
+                            : 0m
+                        )
+                ))
+                .ForMember(dest => dest.QtdeParticipantesProjetos, src => src.MapFrom(x => x.Participantes != null ? x.Participantes.Count : 0))
+                .ForMember(dest => dest.SomaPontuacao, src => src.MapFrom(x => x.SomaPontuacao.HasValue ? x.SomaPontuacao.Value : 0))
+                .ForMember(dest => dest.PrazoDecorrido, src => src.MapFrom(x =>
+                    x.DataConclusao.HasValue
+                        ? (x.DataConclusao.Value - x.DataCriacao).Days
+                        : (DateTime.UtcNow - x.DataCriacao).Days
+                ));
         }
     }
 }
