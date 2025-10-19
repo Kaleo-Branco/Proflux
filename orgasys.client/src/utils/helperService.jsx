@@ -29,6 +29,10 @@ const helperService = {
         return await api.get(`${API_BASE_URL}/TipoDataGerencia`);
     },
 
+    getPriotidadeTarefa: async () => {
+        return await api.get(`${API_BASE_URL}/PriotidadeTarefa`);
+    },
+
     getTipoDataProjeto: async () => {
         return await api.get(`${API_BASE_URL}/TipoDataProjeto`);
     },

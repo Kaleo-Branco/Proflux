@@ -23,8 +23,9 @@ namespace OrgaSys.Server.Service.Sistema
         private readonly IGerenteProjetoRepository _gerenteProjetoRepository;
         private readonly IAtividadeRepository _atividadeRepository;
         private readonly IProjetoService _projetoService;
+        private readonly IParticipanteProjetoService _participanteProjetoService;
 
-        public UsuarioService(IUsuarioRepository usuarioRepository, IEmpresaService empresaService, IConfiguration configuration, IEmailService emailService, IGrupoRepository grupoRepository, IGerenteProjetoRepository gerenteProjetoRepository, IAtividadeRepository atividadeRepository, IProjetoService projetoService)
+        public UsuarioService(IUsuarioRepository usuarioRepository, IEmpresaService empresaService, IConfiguration configuration, IEmailService emailService, IGrupoRepository grupoRepository, IGerenteProjetoRepository gerenteProjetoRepository, IAtividadeRepository atividadeRepository, IProjetoService projetoService, IParticipanteProjetoService participanteProjetoService)
         {
             _usuarioRepository = usuarioRepository;
             _empresaService = empresaService;
@@ -34,6 +35,7 @@ namespace OrgaSys.Server.Service.Sistema
             _gerenteProjetoRepository = gerenteProjetoRepository;
             _atividadeRepository = atividadeRepository;
             _projetoService = projetoService;
+            _participanteProjetoService = participanteProjetoService;
         }
 
         public Usuario GetById(int usuarioId)
@@ -313,6 +315,120 @@ namespace OrgaSys.Server.Service.Sistema
                 return true;
 
             return false;
+        }
+
+        public IList<Usuario> GetUsuariosPorProjeto(int empresaId, int projetoId)
+        {
+            if (projetoId <= 0)
+                throw new ArgumentException(KeyMessages.Utils.IdNãoInformado);
+
+            var projeto = _projetoService.ObterPorId(empresaId, projetoId);
+
+            if (projeto == null)
+                throw new FactoringException("Projeto não encontrado.");
+
+            var participantes = _participanteProjetoService.GetParticipanteProjeto(empresaId, projetoId);
+
+            IList<Usuario> usuariosProjeto = new List<Usuario>();
+
+            var usuarios = participantes.Where(p => p.TipoEntidade == TipoEntidade.Usuario).ToList();
+            var grupos = participantes.Where(p => p.TipoEntidade == TipoEntidade.GrupoPermissa).ToList();
+
+            var usuariosParticipantesLista = null as IList<Usuario>;
+
+            if (usuarios != null && usuarios.Count > 0)
+            {
+                usuariosParticipantesLista = ObterPorIds(usuarios.Select(u => u.EntidadeId).ToList());
+                if (usuariosParticipantesLista != null && usuariosParticipantesLista.Count > 0)
+                {
+                    foreach (var usuario in usuariosParticipantesLista)
+                    {
+                        if (usuariosProjeto.All(u => u.Id != usuario.Id))
+                            usuariosProjeto.Add(usuario);
+                    }
+                }
+            }
+
+            if (grupos != null && grupos.Count > 0)
+            {
+                foreach (var grupoParticipante in grupos)
+                {
+                    var usuariosGrupo = ObterTodosPorGrupoId(grupoParticipante.EntidadeId);
+                    if (usuariosGrupo != null && usuariosGrupo.Count > 0)
+                    {
+                        foreach (var usuario in usuariosGrupo)
+                        {
+                            if (usuariosProjeto.All(u => u.Id != usuario.Id))
+                                usuariosProjeto.Add(usuario);
+                        }
+                    }
+                }
+
+            }
+
+            return usuariosProjeto;
+        }
+
+        public IList<UsuarioProjetoGerencia> GetParticipantesProjetoGerencia(int empresaId, int projetoId)
+        {
+            if (projetoId <= 0)
+                throw new ArgumentException(KeyMessages.Utils.IdNãoInformado);
+
+            var projeto = _projetoService.ObterPorId(empresaId, projetoId);
+
+            if (projeto == null)
+                throw new FactoringException("Projeto não encontrado.");
+
+            var participantes = _participanteProjetoService.GetParticipanteProjeto(empresaId, projetoId);
+
+            IList<Usuario> usuariosProjeto = GetUsuariosPorProjeto(empresaId, projetoId);
+
+            IList<UsuarioProjetoGerencia> usuarioProjetoGerencias = new List<UsuarioProjetoGerencia>();
+
+            foreach (var usuario in usuariosProjeto)
+            {
+                var atividadesDoUsuario = projeto.Atividades?.Where(a => a.UsuarioResponsavelId != null && a.UsuarioResponsavelId == usuario.Id).ToList() ?? new List<Atividade>();
+
+                // Total de pontos do usuário (soma de pontuacao para as atividades do usuário)
+                var usuarioTotalPontosInt = atividadesDoUsuario
+                                            .Where(a => a.Pontuacao.HasValue)
+                                            .Sum(a => a.Pontuacao) ?? 0;
+
+                // Total de pontos do projeto (soma de pontuacao para todas as atividades do projeto)
+                var projetoTotalPontosInt = projeto.Atividades != null
+                                            ? projeto.Atividades.Where(a => a.Pontuacao.HasValue).Sum(a => a.Pontuacao) ?? 0
+                                            : 0;
+
+                // Média de pontos das atividades do usuário
+                var mediaPontosUsuario = atividadesDoUsuario
+                                            .Where(a => a.Pontuacao.HasValue)
+                                            .Select(a => (decimal)a.Pontuacao!.Value)
+                                            .DefaultIfEmpty(0m)
+                                            .Average();
+
+                // Percentual de pontos do projeto que este usuário é responsável
+                var percentualPontosResponsavel = projetoTotalPontosInt > 0
+                                            ? (decimal)usuarioTotalPontosInt / (decimal)projetoTotalPontosInt * 100m
+                                            : 0m;
+
+                var usuarioProjetoGerencia = new UsuarioProjetoGerencia
+                {
+                    Id = usuario.Id,
+                    Nome = usuario.Nome,
+                    Email = usuario.Email,
+                    StatusDescription = usuario.Status.GetDescription(),
+                    QtdeAtividadesAbertas = atividadesDoUsuario.Count(a => a.Situacao == SituacaoAtividade.AFazer || a.Situacao == SituacaoAtividade.EmProgresso),
+                    QtdeAtividadesConcluidas = atividadesDoUsuario.Count(a => a.Situacao == SituacaoAtividade.Concluido),
+                    QtdeAtividadesEmAtraso = atividadesDoUsuario.Count(a => (a.Situacao == SituacaoAtividade.AFazer || a.Situacao == SituacaoAtividade.EmProgresso) && a.DataPrazo.HasValue && a.DataPrazo < DateTime.UtcNow),
+                    MediaPontosProjeto = mediaPontosUsuario,
+                    TotalPontosProjeto = projetoTotalPontosInt,
+                    PercentualResponsavelConclusaoProjeto = percentualPontosResponsavel
+                };
+
+                usuarioProjetoGerencias.Add(usuarioProjetoGerencia);
+            }
+
+            return usuarioProjetoGerencias;
         }
     }
 }

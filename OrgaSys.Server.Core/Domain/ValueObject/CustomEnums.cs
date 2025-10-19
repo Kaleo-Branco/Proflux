@@ -150,6 +150,14 @@ namespace OrgaSys.Server.Core.Domain.ValueObject
         DataPrazo
     }
 
+    public enum PriotidadeTarefa
+    {
+        Baixa,
+        Media,
+        Alta,
+        Urgente
+    }
+
     public enum TipoDataProjeto
     {
         [Description("Data Criação")]

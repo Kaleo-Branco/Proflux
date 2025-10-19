@@ -18,5 +18,7 @@ namespace OrgaSys.Server.Service.Sistema
         void AtivarInativar(Usuario usuario);
         bool IsUsuarioGerenteGrupo(int usuarioId, int empresaId);
         IList<UsuarioGerenciaModel> GetUsuariosForGerencia(Usuario usuario, string? buscarPor, int empresaId, DateTime? dataInicio = null, DateTime? dataFim = null, TipoDataGerencia? tipoDataGerencia = null, bool isApenasGerenciados = false);
+        IList<Usuario> GetUsuariosPorProjeto(int empresaId, int projetoId);
+        IList<UsuarioProjetoGerencia> GetParticipantesProjetoGerencia(int empresaId, int projetoId);
     }
 }

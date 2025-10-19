@@ -5,5 +5,6 @@ namespace OrgaSys.Server.Repository.Repositories.Movimentos
 {
     public interface IParticipanteProjetoRepository : IRepository<ParticipanteProjeto>
     {
+        IList<ParticipanteProjeto> GetParticipanteProjeto(int empresaId, int projetoId);
     }
 }

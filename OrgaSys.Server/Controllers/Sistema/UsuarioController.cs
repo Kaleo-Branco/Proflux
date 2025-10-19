@@ -63,6 +63,19 @@ namespace OrgaSys.Server.Controllers.Sistema
             return Ok(usuarioModel);
         }
 
+        [HttpGet]
+        [Route("projeto/{projetoId}/list")]
+        public IActionResult GetParticipantesDoProjeto(int projetoId)
+        {
+            if (projetoId <= 0)
+                return BadRequest();
+
+            var usuarios = _usuarioService.GetUsuariosPorProjeto(CurrentContext.CurrentEmpresaId, projetoId);
+            var usuarioModel = _mapper.ToMapper<IList<UsuarioCombobox>>(usuarios);
+
+            return Ok(usuarioModel);
+        }
+
         [HttpPost]
         public IActionResult CreateNew([FromBody] UsuarioUpdateRequest usuarioUpdateRequest)
         {
@@ -157,6 +170,19 @@ namespace OrgaSys.Server.Controllers.Sistema
                 return BadRequest();
 
             return Ok();
+        }
+
+        [HttpGet]
+        [Route("gerencia/{projetoId}/participantes")]
+        public IActionResult GetParticipantesProjetoGerencia(int projetoId)
+        {
+            if (projetoId <= 0)
+                return BadRequest();
+
+            var usuarios = _usuarioService.GetParticipantesProjetoGerencia(CurrentContext.CurrentEmpresaId, projetoId);
+            
+
+            return Ok(usuarios);
         }
     }
 }

@@ -12,6 +12,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import helperService from '@/utils/helperService';
 import { SearchIcon, ArrowUpDown, Eye, ListFilter } from 'lucide-react';
 import ProjetoColuna from "./components/projeto-coluna";
+import AdicionarParticipanteProjetoSheet from "./components/adicionar-particitante-projeto-sheet";
 
 function Projeto() {
     const projetoResolve = useLoaderData().data;
@@ -36,6 +37,25 @@ function Projeto() {
 
     const buscaAtividades = async (filtro) => {
 
+    };
+
+    const handleParticipanteCriado = (usuario) => {
+        // Expecting `usuario` to be an object with at least { id, nome }.
+        if (!usuario) return;
+        try {
+            const option = {
+                value: usuario.id ? usuario.id.toString() : String(usuario),
+                label: usuario.nome || usuario.label || `Usuário ${usuario.id || usuario}`
+            };
+            setUsuariosProjeto(prev => {
+                // avoid duplicates by id/value
+                if (prev.some(p => p.value === option.value)) return prev;
+                return [...prev, option];
+            });
+            showToast('success', 'Participante adicionado localmente.');
+        } catch (e) {
+            // fallback: do nothing
+        }
     };
 
     return (
@@ -65,7 +85,7 @@ function Projeto() {
                                             </FormItem>
                                         )}
                                     />
-                                    <div className="grid grid-flow-col justify-items-center">
+                                    <div className="grid grid-flow-col col-span-2 justify-items-center">
                                         <Button  variant="secondary" onClick={() => {
                                             if (filtroAvancado)
                                                 setFiltroAvancado(false)
@@ -74,8 +94,12 @@ function Projeto() {
                                         }}>
                                             <ListFilter />
                                         </Button>
+                                        <AdicionarParticipanteProjetoSheet
+                                            projetoId={formProjeto.formState.defaultValues.id}
+                                            onParticipanteCriado={handleParticipanteCriado}
+                                        />
                                     </div>
-                                    <div className="flex flex-row-reverse col-span-3 place-items-end">
+                                    <div className="flex flex-row-reverse col-span-2 place-items-end">
                                         <Button className="cursor-pointer" type="submit" disabled={isLoading}>
                                             <SearchIcon className="mr-2 h-4 w-4" />
                                             {isLoading ? 'Buscando...' : 'Buscar'}
