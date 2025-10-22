@@ -2,8 +2,10 @@
 using OrgaSys.Server.Core.Entidade.Sistema;
 using OrgaSys.Server.Core.Model.Authorization;
 using OrgaSys.Server.Core.Model.Gerencia;
+using System;
+using System.Collections.Generic;
 
-namespace OrgaSys.Server.Service.Sistema
+namespace OrgaSys.Server.Service.Services.Sistema
 {
     public interface IUsuarioService
     {
@@ -17,8 +19,9 @@ namespace OrgaSys.Server.Service.Sistema
         void Deletar(Usuario usuario);
         void AtivarInativar(Usuario usuario);
         bool IsUsuarioGerenteGrupo(int usuarioId, int empresaId);
-        IList<UsuarioGerenciaModel> GetUsuariosForGerencia(Usuario usuario, string? buscarPor, int empresaId, DateTime? dataInicio = null, DateTime? dataFim = null, TipoDataGerencia? tipoDataGerencia = null, bool isApenasGerenciados = false);
+        IList<UsuarioProjetoGerenciaModel> GetUsuariosForGerencia(Usuario usuario, string? buscarPor, int empresaId, DateTime? dataInicio = null, DateTime? dataFim = null, TipoDataGerencia? tipoDataGerencia = null, bool isApenasGerenciados = false);
+        UsuarioGerenciaModel GetUsuarioForGerenciaById(int usuarioId, int empresaId, DateTime? dataInicio, DateTime? dataFim, TipoDataGerencia? tipoDataGerencia, int? projetoId = null);
         IList<Usuario> GetUsuariosPorProjeto(int empresaId, int projetoId);
-        IList<UsuarioProjetoGerencia> GetParticipantesProjetoGerencia(int empresaId, int projetoId);
+        IList<UsuarioProjetoGerencia> GetParticipantesProjetoGerencia(int empresaId, int projetoId, string? buscarPor, DateTime? dataInicio = null, DateTime? dataFim = null, TipoDataGerencia? tipoDataGerencia = null);
     }
 }

@@ -163,26 +163,30 @@ namespace OrgaSys.Server.Controllers.Sistema
         }
 
         [HttpGet]
-        [Route("gerencia/usuario/{usuarioId}")]
-        public IActionResult GetUsuarioForGerenciaById(int usuarioId)
+        [Route("gerencia/{usuarioId}")]
+        public IActionResult GetUsuarioForGerenciaById(int usuarioId, [FromHeader] GerenciFilterModel gerenciaFilterModel)
         {
             if (usuarioId <= 0)
                 return BadRequest();
 
-            return Ok();
+            var usuario = _usuarioService.GetUsuarioForGerenciaById(usuarioId, CurrentContext.CurrentEmpresaId, gerenciaFilterModel.DataInicio, gerenciaFilterModel.DataFim, gerenciaFilterModel.TipoDataGerencia, gerenciaFilterModel.ProjetoId);
+
+            if (usuario == null)
+                return NotFound();
+
+            return Ok(usuario);
         }
 
         [HttpGet]
         [Route("gerencia/{projetoId}/participantes")]
-        public IActionResult GetParticipantesProjetoGerencia(int projetoId)
+        public IActionResult GetParticipantesProjetoGerencia(int projetoId, [FromHeader] GerenciFilterModel gerenciaFilterModel)
         {
             if (projetoId <= 0)
                 return BadRequest();
 
-            var usuarios = _usuarioService.GetParticipantesProjetoGerencia(CurrentContext.CurrentEmpresaId, projetoId);
-            
+            var usuariosProjetoGerencia = _usuarioService.GetParticipantesProjetoGerencia(CurrentContext.CurrentEmpresaId, projetoId, gerenciaFilterModel.BuscarPor, gerenciaFilterModel.DataInicio, gerenciaFilterModel.DataFim, gerenciaFilterModel.TipoDataGerencia);            
 
-            return Ok(usuarios);
+            return Ok(usuariosProjetoGerencia);
         }
     }
 }

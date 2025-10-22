@@ -58,15 +58,16 @@ namespace OrgaSys.Server.Repository.Repositories.Movimentos
             return query.List();
         }
 
-        public IList<Projeto> ObterProjetosDoUsuario(Usuario usuario)
+        public IList<Projeto> ObterProjetosDoUsuario(Usuario usuario, string? nomeProjeto, DateTime? dataInicio, DateTime? dataFinal)
         {
             ParticipanteProjeto participanteProjetoAlias = null;
+            Projeto projetoAlias = null;
 
             // Coleta os IDs dos grupos do usuário
             var grupoIds = usuario.Grupos?.Select(g => g.Id).ToList() ?? new List<int>();
 
-            var query = Session.QueryOver<Projeto>()
-                .JoinAlias(x => x.Participantes, () => participanteProjetoAlias)
+            var query = Session.QueryOver(() => projetoAlias)
+                .JoinAlias(() => projetoAlias.Participantes, () => participanteProjetoAlias)
                 .Where(
                     Restrictions.Disjunction()
                         // Projetos onde o usuário está vinculado diretamente
@@ -84,6 +85,24 @@ namespace OrgaSys.Server.Repository.Repositories.Movimentos
                                 : Restrictions.Eq(Projections.Property(() => participanteProjetoAlias.EntidadeId), -1)
                         )
                 );
+
+            if (!string.IsNullOrEmpty(nomeProjeto))
+            {
+                query.AndRestrictionOn(() => projetoAlias.Titulo).IsLike(nomeProjeto, MatchMode.Anywhere);
+            }
+
+            if (dataInicio.HasValue && dataFinal.HasValue)
+            {
+                query.AndRestrictionOn(() => projetoAlias.DataCriacao).IsBetween(dataInicio.Value).And(dataFinal.Value);
+            }
+            else if (dataInicio.HasValue)
+            {
+                query.And(() => projetoAlias.DataCriacao >= dataInicio.Value);
+            }
+            else if (dataFinal.HasValue)
+            {
+                query.And(() => projetoAlias.DataCriacao <= dataFinal.Value);
+            }
 
             return query.List().GroupBy(p => p.Id).Select(g => g.First()).ToList();
         }

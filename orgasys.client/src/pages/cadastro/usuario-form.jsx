@@ -69,7 +69,7 @@ function UsuarioForm({ onSubmit, onBack }) {
                                 required: !userId ? 'Senha é obrigatório' : false // só exige senha se não houver userId
                             }}
                             render={({ field }) => (
-                                <FormItem>
+                                <FormItem className="mt-6">
                                     <FormLabel>Senha <span className="text-red-500">*</span></FormLabel>
                                     <FormControl>
                                         <input
@@ -96,25 +96,6 @@ function UsuarioForm({ onSubmit, onBack }) {
                                         </FormControl>
                                         <span>
                                             Li e concordo com a Política de Privacidade e os Termos de Uso.<br />
-                                            <span className="text-xs text-gray-600">Ao marcar este campo, você está confirmando que todos os dados que forneceu estão corretos e são reais!</span>
-                                        </span>
-                                    </div>
-                                    <FormMessage />
-                                </FormItem>
-                            )}
-                        />
-                        <FormField
-                            control={formUsuario.control}
-                            name="confirmacaoDados"
-                            rules={{ required: 'Você deve aceitar os termos' }}
-                            render={({ field }) => (
-                                <FormItem className="mt-6">
-                                    <div className="flex items-start gap-2">
-                                        <FormControl>
-                                            <Checkbox checked={field.value} onCheckedChange={field.onChange} required />
-                                        </FormControl>
-                                        <span>
-                                            Confirmo meus dados<br />
                                             <span className="text-xs text-gray-600">Ao marcar este campo, você está confirmando que todos os dados que forneceu estão corretos e são reais!</span>
                                         </span>
                                     </div>

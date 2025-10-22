@@ -10,6 +10,8 @@ using OrgaSys.Server.Repository.Repositories.Movimentos;
 using OrgaSys.Server.Repository.Repositories.Sistema;
 using OrgaSys.Server.Service.Services.Movimentos;
 using OrgaSys.Server.Service.Services.Sistema;
+using System.Linq;
+using OrgaSys.Server.Core.Model.Sistema;
 
 namespace OrgaSys.Server.Service.Sistema
 {
@@ -24,8 +26,9 @@ namespace OrgaSys.Server.Service.Sistema
         private readonly IAtividadeRepository _atividadeRepository;
         private readonly IProjetoService _projetoService;
         private readonly IParticipanteProjetoService _participanteProjetoService;
+        private readonly IAutoMapperToMapperMethods _mapper;
 
-        public UsuarioService(IUsuarioRepository usuarioRepository, IEmpresaService empresaService, IConfiguration configuration, IEmailService emailService, IGrupoRepository grupoRepository, IGerenteProjetoRepository gerenteProjetoRepository, IAtividadeRepository atividadeRepository, IProjetoService projetoService, IParticipanteProjetoService participanteProjetoService)
+        public UsuarioService(IUsuarioRepository usuarioRepository, IEmpresaService empresaService, IConfiguration configuration, IEmailService emailService, IGrupoRepository grupoRepository, IGerenteProjetoRepository gerenteProjetoRepository, IAtividadeRepository atividadeRepository, IProjetoService projetoService, IParticipanteProjetoService participanteProjetoService, IAutoMapperToMapperMethods mapper)
         {
             _usuarioRepository = usuarioRepository;
             _empresaService = empresaService;
@@ -36,6 +39,7 @@ namespace OrgaSys.Server.Service.Sistema
             _atividadeRepository = atividadeRepository;
             _projetoService = projetoService;
             _participanteProjetoService = participanteProjetoService;
+            _mapper = mapper;
         }
 
         public Usuario GetById(int usuarioId)
@@ -250,7 +254,7 @@ namespace OrgaSys.Server.Service.Sistema
             return isGerente;
         }
 
-        public IList<UsuarioGerenciaModel> GetUsuariosForGerencia(Usuario usuario, string? buscarPor, int empresaId, DateTime? dataInicio = null, DateTime? dataFim = null, TipoDataGerencia? tipoDataGerencia = null, bool isApenasGerenciados = false)
+        public IList<UsuarioProjetoGerenciaModel> GetUsuariosForGerencia(Usuario usuario, string? buscarPor, int empresaId, DateTime? dataInicio = null, DateTime? dataFim = null, TipoDataGerencia? tipoDataGerencia = null, bool isApenasGerenciados = false)
         {
             if (empresaId <= 0)
                 throw new ArgumentException(KeyMessages.Utils.IdNãoInformado);
@@ -293,9 +297,9 @@ namespace OrgaSys.Server.Service.Sistema
             return usuarios.Select(u =>
             {
                 var atividades = _atividadeRepository.ObterAtividades(empresaId, usuarioResponsavelId: u.Id, dataInicio: dataInicio, dataFinal: dataFim, tipoDataGerencia: tipoDataGerencia);
-                var projetosParticipantes = _projetoService.ObterProjetosDoUsuario(u);
+                var projetosParticipantes = _projetoService.ObterProjetosDoUsuario(u, null, null, null);
 
-                return new UsuarioGerenciaModel
+                return new UsuarioProjetoGerenciaModel
                 {
                     Id = u.Id,
                     Nome = u.Nome,
@@ -307,6 +311,45 @@ namespace OrgaSys.Server.Service.Sistema
                     QtdeProjetosAtivos = projetosParticipantes.Where(p => p.Situacao == SituacaoProjeto.EmAndamento).Count(),
                 };
             }).ToList();
+        }
+
+        public UsuarioGerenciaModel GetUsuarioForGerenciaById(int usuarioId, int empresaId, DateTime? dataInicio, DateTime? dataFim, TipoDataGerencia? tipoDataGerencia, int? projetoId = null)
+        {
+            var usuario = _usuarioRepository.ObterPorId(usuarioId);
+            if (usuario == null)
+                return null;
+
+            var atividades = _atividadeRepository.ObterAtividades(empresaId, projetoId: projetoId, usuarioResponsavelId: usuarioId, dataInicio: dataInicio, dataFinal: dataFim, tipoDataGerencia: tipoDataGerencia);
+            var projetos = _projetoService.ObterProjetosDoUsuario(usuario, null, null, null);
+
+            var totalPontos = atividades.Where(a => a.Situacao == SituacaoAtividade.Concluido).Sum(a => a.Pontuacao ?? 0);
+            
+            var mediaPontos = atividades.Any() 
+                ? atividades.Where(a => a.Pontuacao.HasValue).Select(a => (decimal)a.Pontuacao.Value).DefaultIfEmpty(0m).Average()
+                : 0;
+
+            var distribuicaoStatus = atividades
+                .GroupBy(a => a.Situacao)
+                .Select(g => new GraficoGerenciaModel
+                {
+                    Name = g.Key.GetDescription(),
+                    Quantidade = g.Count()
+                }).ToList();
+
+            var model = new UsuarioGerenciaModel
+            {
+                Usuario = _mapper.ToMapper<UsuarioModel>(usuario),
+                TotalProjetos = projetos.Count,
+                TotalAtividades = atividades.Count,
+                TotalAtividadesConcluidas = atividades.Count(a => a.Situacao == SituacaoAtividade.Concluido),
+                TotalAtividadesAbertas = atividades.Count(a => a.Situacao == SituacaoAtividade.AFazer || a.Situacao == SituacaoAtividade.EmProgresso),
+                TotalAtividadesEmAtraso = atividades.Count(a => (a.Situacao == SituacaoAtividade.AFazer || a.Situacao == SituacaoAtividade.EmProgresso) && a.DataPrazo.HasValue && a.DataPrazo < DateTime.UtcNow),
+                TotalPontos = totalPontos,
+                MediaPontos = mediaPontos,
+                DistribuicaoStatusAtividades = distribuicaoStatus
+            };
+
+            return model;
         }
 
         private bool IsSenhaValida(Usuario usuario, string senha)
@@ -369,7 +412,7 @@ namespace OrgaSys.Server.Service.Sistema
             return usuariosProjeto;
         }
 
-        public IList<UsuarioProjetoGerencia> GetParticipantesProjetoGerencia(int empresaId, int projetoId)
+        public IList<UsuarioProjetoGerencia> GetParticipantesProjetoGerencia(int empresaId, int projetoId, string? buscarPor, DateTime? dataInicio = null, DateTime? dataFim = null, TipoDataGerencia? tipoDataGerencia = null)
         {
             if (projetoId <= 0)
                 throw new ArgumentException(KeyMessages.Utils.IdNãoInformado);
@@ -383,11 +426,51 @@ namespace OrgaSys.Server.Service.Sistema
 
             IList<Usuario> usuariosProjeto = GetUsuariosPorProjeto(empresaId, projetoId);
 
+            // aplica filtro 'buscarPor' no nome ou documento do usuário (LIKE anywhere)
+            if (!string.IsNullOrWhiteSpace(buscarPor))
+            {
+                var term = buscarPor.Trim().ToLowerInvariant();
+                usuariosProjeto = usuariosProjeto
+                    .Where(u =>
+                        (!string.IsNullOrEmpty(u.Nome) && u.Nome.ToLowerInvariant().Contains(term)) ||
+                        (!string.IsNullOrEmpty(u.Documento) && u.Documento.ToLowerInvariant().Contains(term))
+                    ).ToList();
+            }
+
             IList<UsuarioProjetoGerencia> usuarioProjetoGerencias = new List<UsuarioProjetoGerencia>();
 
             foreach (var usuario in usuariosProjeto)
             {
-                var atividadesDoUsuario = projeto.Atividades?.Where(a => a.UsuarioResponsavelId != null && a.UsuarioResponsavelId == usuario.Id).ToList() ?? new List<Atividade>();
+                // monta query inicial das atividades do projeto e filtra por responsável
+                var atividadesQuery = (projeto.Atividades ?? Enumerable.Empty<Atividade>())
+                                        .Where(a => a.UsuarioResponsavelId != null && a.UsuarioResponsavelId == usuario.Id);
+
+                // se foi informado TipoDataGerencia, aplica filtro por intervalo nas atividades do usuário
+                if (tipoDataGerencia.HasValue)
+                {
+                    // normalize dates (start inclusive, end inclusive end-of-day)
+                    DateTime? start = dataInicio?.Date;
+                    DateTime? end = dataFim?.Date;
+                    if (end.HasValue)
+                        end = end.Value.Date.AddDays(1).AddTicks(-1);
+
+                    if (tipoDataGerencia.Value == TipoDataGerencia.DataCriacao)
+                    {
+                        if (start.HasValue)
+                            atividadesQuery = atividadesQuery.Where(a => a.DataCriacao >= start.Value);
+                        if (end.HasValue)
+                            atividadesQuery = atividadesQuery.Where(a => a.DataCriacao <= end.Value);
+                    }
+                    else if (tipoDataGerencia.Value == TipoDataGerencia.DataPrazo)
+                    {
+                        if (start.HasValue)
+                            atividadesQuery = atividadesQuery.Where(a => a.DataPrazo.HasValue && a.DataPrazo.Value >= start.Value);
+                        if (end.HasValue)
+                            atividadesQuery = atividadesQuery.Where(a => a.DataPrazo.HasValue && a.DataPrazo.Value <= end.Value);
+                    }
+                }
+
+                var atividadesDoUsuario = atividadesQuery.ToList();
 
                 // Total de pontos do usuário (soma de pontuacao para as atividades do usuário)
                 var usuarioTotalPontosInt = atividadesDoUsuario
@@ -399,6 +482,10 @@ namespace OrgaSys.Server.Service.Sistema
                                             ? projeto.Atividades.Where(a => a.Pontuacao.HasValue).Sum(a => a.Pontuacao) ?? 0
                                             : 0;
 
+                var totalPontosAtividadeConcluidas = projeto.Atividades != null 
+                                                    ? projeto.Atividades.Where(a => a.Pontuacao.HasValue && a.UsuarioResponsavelId == usuario.Id && a.Situacao == SituacaoAtividade.Concluido).Sum(a => a.Pontuacao) 
+                                                    ?? 0 : 0;
+
                 // Média de pontos das atividades do usuário
                 var mediaPontosUsuario = atividadesDoUsuario
                                             .Where(a => a.Pontuacao.HasValue)
@@ -407,9 +494,9 @@ namespace OrgaSys.Server.Service.Sistema
                                             .Average();
 
                 // Percentual de pontos do projeto que este usuário é responsável
-                var percentualPontosResponsavel = projetoTotalPontosInt > 0
-                                            ? (decimal)usuarioTotalPontosInt / (decimal)projetoTotalPontosInt * 100m
-                                            : 0m;
+                var percentualPontosResponsavel = Math.Round(projetoTotalPontosInt > 0
+                                            ? (decimal)totalPontosAtividadeConcluidas / (decimal)projetoTotalPontosInt * 100m
+                                            : 0m);
 
                 var usuarioProjetoGerencia = new UsuarioProjetoGerencia
                 {
@@ -421,7 +508,7 @@ namespace OrgaSys.Server.Service.Sistema
                     QtdeAtividadesConcluidas = atividadesDoUsuario.Count(a => a.Situacao == SituacaoAtividade.Concluido),
                     QtdeAtividadesEmAtraso = atividadesDoUsuario.Count(a => (a.Situacao == SituacaoAtividade.AFazer || a.Situacao == SituacaoAtividade.EmProgresso) && a.DataPrazo.HasValue && a.DataPrazo < DateTime.UtcNow),
                     MediaPontosProjeto = mediaPontosUsuario,
-                    TotalPontosProjeto = projetoTotalPontosInt,
+                    TotalPontosProjeto = usuarioTotalPontosInt,
                     PercentualResponsavelConclusaoProjeto = percentualPontosResponsavel
                 };
 

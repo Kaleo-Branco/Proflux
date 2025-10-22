@@ -20,6 +20,7 @@ import projetoService from "@/service/movimentos/projetoService";
 import helperService from "@/utils/helperService";
 import usuarioService from "@/service/cadastro/usuarioService";
 import { Input } from "@/components/ui/input";
+import { useNavigate } from "react-router-dom";
 
 function getDefaultMonthDates() {
     const now = new Date();
@@ -37,6 +38,7 @@ function GerenciaUsuario() {
     const dadosGerais = data?.dadosGerais || {};
     const progressoProjeto = data?.progressoProjeto || {};
     const COLORS = ['#A9A9A9', '#0088FE', '#3CB371', '#ef4444'];
+    const navigate = useNavigate();
     // Inicializa datas com primeiro e último dia do mês atual
     const defaultDates = getDefaultMonthDates();
 
@@ -144,7 +146,7 @@ function GerenciaUsuario() {
                 tipoDataGerencia: filtrosUsuarios.tipoDataGerencia,
             };
 
-            const response = await usuarioService.getUsuariosForGerencia(params);
+            const response = await usuarioService.getParticipantesProjetoGerencia(projetoId, params);
             setUsuarios(response.data || []);
         } catch {
             setUsuarios([]);
@@ -441,7 +443,6 @@ function GerenciaUsuario() {
                                         {atividadesPaginadas.map(atividade => (
                                             <TableRow
                                                 key={atividade.id}
-                                                className="cursor-pointer"
                                             >
                                                 <TableCell className="text-center">{atividade.id}</TableCell>
                                                 <TableCell>{atividade.titulo}</TableCell>
@@ -607,21 +608,29 @@ function GerenciaUsuario() {
                                 <Table className="mt-4 flex-1">
                                     <TableHeader>
                                         <TableRow>
+                                            <TableHead className="text-center">Código</TableHead>
                                             <TableHead>Nome</TableHead>
                                             <TableHead>Email</TableHead>
                                             <TableHead className="text-center">Abertas</TableHead>
                                             <TableHead className="text-center">Concluídas</TableHead>
                                             <TableHead className="text-center">Em Atraso</TableHead>
+                                            <TableHead className="text-center">Média de Pontos</TableHead>
+                                            <TableHead className="text-center">Total de Pontos</TableHead>
+                                            <TableHead className="text-center">Percentual Responsável Conclusão</TableHead>
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
                                         {usuariosPaginados.map(usuario => (
-                                            <TableRow key={usuario.email}>
+                                            <TableRow key={usuario.id} className="cursor-pointer" onClick={() => navigate(`/gerencia/usuario/${usuario.id}`)}>
+                                                <TableCell className="text-center">{usuario.id}</TableCell>
                                                 <TableCell>{usuario.nome}</TableCell>
                                                 <TableCell>{usuario.email}</TableCell>
                                                 <TableCell className="text-center">{usuario.qtdeAtividadesAbertas}</TableCell>
                                                 <TableCell className="text-center">{usuario.qtdeAtividadesConcluidas}</TableCell>
                                                 <TableCell className="text-center">{usuario.qtdeAtividadesEmAtraso}</TableCell>
+                                                <TableCell className="text-center">{usuario.mediaPontosProjeto}</TableCell>
+                                                <TableCell className="text-center">{usuario.totalPontosProjeto}</TableCell>
+                                                <TableCell className="text-center">{usuario.percentualResponsavelConclusaoProjeto}%</TableCell>
                                             </TableRow>
                                         ))}
                                     </TableBody>

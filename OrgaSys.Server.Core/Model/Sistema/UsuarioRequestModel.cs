@@ -25,5 +25,6 @@ namespace OrgaSys.Server.Core.Model.Sistema
         public string Bairro { get; set; }
         public string Observacao { get; set; }
         public string Senha { get; set; }
+        public bool Aceite { get; set; }
     }
 }

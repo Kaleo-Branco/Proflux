@@ -6,7 +6,7 @@ using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Core.Model.Movimentos;
 using OrgaSys.Server.Model.Movimentos;
 using OrgaSys.Server.Service.Services.Movimentos;
-using OrgaSys.Server.Service.Sistema;
+using OrgaSys.Server.Service.Services.Sistema;
 
 namespace OrgaSys.Server.Controllers.Movimento
 {
@@ -168,6 +168,23 @@ namespace OrgaSys.Server.Controllers.Movimento
             var atividadeModels = _mapper.ToMapper<List<AtividadeModel>>(atividades);
 
             return Ok(atividadeModels);
+        }
+
+        [HttpGet("usuario/{usuarioId}")]
+        [Authorize]
+        public IActionResult GetProjetosDoUsuario(int usuarioId, [FromQuery] string? nomeProjeto, [FromQuery] DateTime? dataInicio, [FromQuery] DateTime? dataFinal)
+        {
+            if (usuarioId <= 0)
+                return BadRequest("ID do usuário inválido.");
+
+            var usuario = _usuarioService.GetById(usuarioId);
+            if (usuario == null)
+                return NotFound("Usuário não encontrado.");
+
+            var projetos = _projetoService.ObterProjetosDoUsuario(usuario, nomeProjeto, dataInicio, dataFinal);
+            var projetoModels = _mapper.ToMapper<List<ProjetoListModel>>(projetos);
+
+            return Ok(projetoModels);
         }
     }
 }

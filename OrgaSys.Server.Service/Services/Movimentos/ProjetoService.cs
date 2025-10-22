@@ -104,12 +104,12 @@ namespace OrgaSys.Server.Service.Services.Movimentos
             }
         }
 
-        public IList<Projeto> ObterProjetosDoUsuario(Usuario usuario)
+        public IList<Projeto> ObterProjetosDoUsuario(Usuario usuario, string? nomeProjeto, DateTime? dataInicio, DateTime? dataFinal)
         {
             if (usuario == null)
                 throw new FactoringException("Usuário não pode ser null.");
 
-            return _projetoRepository.ObterProjetosDoUsuario(usuario);
+            return _projetoRepository.ObterProjetosDoUsuario(usuario, nomeProjeto, dataInicio, dataFinal);
         }
 
         public IList<Projeto> GetProjetosForGerencia(Usuario usuario, int empresaId, string? buscarPor, DateTime? dataInicio = null, DateTime? dataFim = null, TipoDataProjeto? tipoDataProjeto = null, SituacaoProjeto? situacaoProjeto = null)

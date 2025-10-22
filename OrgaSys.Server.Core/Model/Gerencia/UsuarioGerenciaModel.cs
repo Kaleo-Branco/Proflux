@@ -1,20 +1,17 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using OrgaSys.Server.Core.Model.Sistema;
 
 namespace OrgaSys.Server.Core.Model.Gerencia
 {
     public class UsuarioGerenciaModel
     {
-        public int Id { get; set; }
-        public string Nome { get; set; }
-        public string Email { get; set; }
-        public string StatusDescription { get; set; }
-        public decimal QtdeAtividadesAbertas { get; set; }
-        public decimal QtdeAtividadesConcluidas { get; set; }
-        public decimal QtdeAtividadesEmAtraso { get; set; }
-        public decimal QtdeProjetosAtivos { get; set; }
+        public UsuarioModel Usuario { get; set; }
+        public int TotalProjetos { get; set; }
+        public int TotalAtividades { get; set; }
+        public int TotalAtividadesConcluidas { get; set; }
+        public int TotalAtividadesAbertas { get; set; }
+        public int TotalAtividadesEmAtraso { get; set; }
+        public int TotalPontos { get; set; }
+        public decimal MediaPontos { get; set; }
+        public List<GraficoGerenciaModel> DistribuicaoStatusAtividades { get; set; }
     }
 }
