@@ -71,10 +71,10 @@ export default function SidebarComponent() {
 
 	return (
 		<Sidebar className="bg-[#3b5d50] text-white w-64 min-h-screen flex flex-col">
-			<SidebarHeader className="flex items-center h-16 px-6 font-bold text-lg tracking-tight border-b border-white/10">
+			<SidebarHeader className="flex items-left h-16 px-6 pt-4 font-bold text-lg tracking-tight border-b border-white/10">
 				<span className="flex items-center gap-2">
-					<span className="text-2xl">🧩</span>
-					OrgaSys
+					<span className="text-4xl">🧩</span>
+					PROFLUX
 				</span>
 			</SidebarHeader>
 			<SidebarContent className="flex-1 px-2 py-4">
