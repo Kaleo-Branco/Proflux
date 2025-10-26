@@ -331,15 +331,39 @@ namespace OrgaSys.Server.Service.Sistema
 
             IList<Usuario> usuariosProjeto = new List<Usuario>();
 
-            var usuarios = participantes.Select(p => p.TipoEntidade == TipoEntidade.Usuario).ToList();
-            var grupos = participantes.Select(p => p.TipoEntidade == TipoEntidade.GrupoPermissa).ToList();
+            var usuarios = participantes.Where(p => p.TipoEntidade == TipoEntidade.Usuario).ToList();
+            var grupos = participantes.Where(p => p.TipoEntidade == TipoEntidade.GrupoPermissa).ToList();
+
+            var usuariosParticipantesLista = null as IList<Usuario>;
 
             if (usuarios != null && usuarios.Count > 0)
             {
+                usuariosParticipantesLista = ObterPorIds(usuarios.Select(u => u.EntidadeId).ToList());
+                if (usuariosParticipantesLista != null && usuariosParticipantesLista.Count > 0)
+                {
+                    foreach (var usuario in usuariosParticipantesLista)
+                    {
+                        if (usuariosProjeto.All(u => u.Id != usuario.Id))
+                            usuariosProjeto.Add(usuario);
+                    }
+                }
             }
 
             if (grupos != null && grupos.Count > 0)
             {
+                foreach (var grupoParticipante in grupos)
+                {
+                    var usuariosGrupo = ObterTodosPorGrupoId(grupoParticipante.EntidadeId);
+                    if (usuariosGrupo != null && usuariosGrupo.Count > 0)
+                    {
+                        foreach (var usuario in usuariosGrupo)
+                        {
+                            if (usuariosProjeto.All(u => u.Id != usuario.Id))
+                                usuariosProjeto.Add(usuario);
+                        }
+                    }
+                }
+
             }
 
             return usuariosProjeto;

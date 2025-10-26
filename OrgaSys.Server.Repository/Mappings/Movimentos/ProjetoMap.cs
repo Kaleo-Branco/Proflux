@@ -62,7 +62,7 @@ namespace OrgaSys.Server.Repository.Mappings.Movimentos
                 .Cascade.AllDeleteOrphan()
                 .ExtraLazyLoad()
                 .Inverse()
-                .ForeignKeyConstraintName("FK_IdParticipanteProjetoe");
+                .ForeignKeyConstraintName("FK_IdParticipanteProjeto");
             Version(x => x.Versao);
             Where($"{nameof(Projeto.IsDeletado)} = 0");
         }

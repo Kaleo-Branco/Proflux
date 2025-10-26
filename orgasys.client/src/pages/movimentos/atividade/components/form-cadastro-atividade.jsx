@@ -9,28 +9,49 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import helperService from '@/utils/helperService';
 import usuarioService from '@/service/cadastro/usuarioService';
+import atividadeService from '@/service/movimentos/atividadeService';
 import { Loader2Icon } from 'lucide-react';
 
 function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open = false }) {
     const { showToast } = useToast();
     const [situacaoAtividade, setSituacaoAtividade] = useState([]);
     const [prioridades, setPrioridades] = useState([]);
-    const [usuariosResponsaveisAtividade, setUsuariosResponsaveisAtividade] = useState([]);
     const [isLoading, setIsLoading] = useState(false);
+
+    const [participantesProjeto, setParticipantesProjeto] = useState([]);
 
     const formAtividade = useForm({
         defaultValues: {
             titulo: '',
             descricao: '',
-            criterioAvaliacao: '',
-            pontuacao: '',
-            prioridade: 'Média',
-            situacaoAtividade: 'AFazer'
+            criteriosAvaliacao: '',
+            atividadePaiId: null,
+            situacao: 'AFazer',
+            prioridade: 'Media',
+            pontuacao: null,
+            usuarioResponsavelId: null,
+            dataPrazo: null,
+            ordem: null,
+            colunaId: colunaId,
+            projetoId: projetoId
         }
     });
 
     const salvarAtividade = async (data) => {
         setIsLoading(true);
+
+        data.usuarioResponsavelId = participantesProjeto.find(p => p.text === data.usuarioResponsavelId)?.id || null;
+
+        atividadeService.create(data)
+            .then(response => {
+                showToast('success', 'Ativiadde adicionada')
+            })
+            .catch(error => {
+                showToast('error', error.message)
+            });
+
+        setIsLoading(false);
+        onClose(true);
     };
 
     useEffect(() => {
@@ -58,16 +79,9 @@ function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open
                 });
             });
 
-        usuarioService.getListPorProjeto(projetoId)
+        usuarioService.getParticipantesDoProjeto(projetoId)
             .then(response => {
-                setUsuariosResponsaveisAtividade(response.data || [])
-            })
-            .catch(error => {
-                showToast({
-                    title: 'Erro ao carregar usuários',
-                    description: error.message,
-                    variant: 'destructive'
-                });
+                setParticipantesProjeto(response.data || []);                
             });
     }, []);
 
@@ -114,7 +128,7 @@ function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open
 
                                 <FormField
                                     control={formAtividade.control}
-                                    name="criterioAvaliacao"
+                                    name="criteriosAvaliacao"
                                     render={({ field }) => (
                                         <FormItem>
                                             <FormLabel>Critérios de Avaliação</FormLabel>
@@ -132,7 +146,19 @@ function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open
                             <div className="sm:col-span-4 col-span-12 w-full flex flex-col gap-4">
                                 <FormField
                                     control={formAtividade.control}
-                                    name="situacaoAtividade"
+                                    name="dataPrazo"
+                                    render={({ field }) => (
+                                        <FormItem className="col-span-2">
+                                            <FormLabel>Data Prazo</FormLabel>
+                                            <FormControl>
+                                                <Input type="date" {...field} />
+                                            </FormControl>
+                                        </FormItem>
+                                    )}
+                                />
+                                <FormField
+                                    control={formAtividade.control}
+                                    name="situacao"
                                     render={({ field }) => (
                                         <FormItem>
                                             <FormLabel>Situação</FormLabel>
@@ -184,6 +210,29 @@ function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open
                                             <FormLabel>Pontuação</FormLabel>
                                             <FormControl>
                                                 <Input type="number" placeholder="Pontuação" {...field} />
+                                            </FormControl>
+                                        </FormItem>
+                                    )}
+                                />
+                                <FormField
+                                    control={formAtividade.control}
+                                    name="usuarioResponsavelId"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Usuário Responsável</FormLabel>
+                                            <FormControl>
+                                                <Select onValueChange={field.onChange} value={field.value}>
+                                                    <SelectTrigger className="w-full">
+                                                        <SelectValue />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        {participantesProjeto.map((participante) => (
+                                                            <SelectItem key={`${participante.id}-${participante.text}`} value={participante.text}>
+                                                                {participante.text}
+                                                            </SelectItem>
+                                                        ))}
+                                                    </SelectContent>
+                                                </Select>
                                             </FormControl>
                                         </FormItem>
                                     )}

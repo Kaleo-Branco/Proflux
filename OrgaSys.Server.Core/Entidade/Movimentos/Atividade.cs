@@ -7,10 +7,27 @@ namespace OrgaSys.Server.Core.Entidade.Movimentos
     {
         public virtual string Titulo { get; set; }
         public virtual string? Descricao { get; set; }
-        public virtual string? CriteriosAceite { get; set; }
+        public virtual string? CriteriosAvaliacao { get; set; }
         public virtual Atividade? AtividadePai { get; set; }
         public virtual int? Pontuacao { get; set; }
-        public virtual SituacaoAtividade? Situacao { get; set; }
+        private SituacaoAtividade? _situacao;
+        public virtual SituacaoAtividade? Situacao
+        {
+            get => _situacao;
+            set
+            {
+                _situacao = value;
+                if (_situacao == SituacaoAtividade.Concluido)
+                {
+                    DataConclusao = DateTime.Now;
+                }
+                else
+                {
+                    DataConclusao = null;
+                }
+            }
+        }
+        public virtual PriotidadeTarefa Prioridade { get; set; }
         public virtual int? Ordem { get; set; }
         public virtual int ColunaId { get; set; }
         public virtual int ProjetoId { get; set; }
@@ -21,6 +38,7 @@ namespace OrgaSys.Server.Core.Entidade.Movimentos
         public virtual DateTime DataCriacao { get; set; }
         public virtual bool IsDeletado { get; set; }
         public virtual DateTime? DataDelecao { get; set; }
+        public virtual DateTime? DataConclusao { get; set; }
         public virtual int? UsuarioDelecaoId { get; set; }
         public virtual int Versao { get; set; }
     }

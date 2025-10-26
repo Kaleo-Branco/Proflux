@@ -15,13 +15,15 @@ namespace OrgaSys.Server.Controllers.Movimento
     {
         private readonly IAutoMapperToMapperMethods _mapper;
         private readonly IProjetoService _projetoService;
+        private readonly IParticipanteProjetoService _participanteProjetoService;
         private readonly IUsuarioService _usuarioService;
 
-        public ProjetoController(ICurrentContextProvider contextProvider, IProjetoService projetoService, IAutoMapperToMapperMethods mapper, IUsuarioService usuarioService) : base(contextProvider)
+        public ProjetoController(ICurrentContextProvider contextProvider, IProjetoService projetoService, IAutoMapperToMapperMethods mapper, IUsuarioService usuarioService, IParticipanteProjetoService participanteProjetoService) : base(contextProvider)
         {
             _projetoService = projetoService;
             _mapper = mapper;
             _usuarioService = usuarioService;
+            _participanteProjetoService = participanteProjetoService;
         }
 
         [HttpGet]
@@ -82,6 +84,29 @@ namespace OrgaSys.Server.Controllers.Movimento
         public IActionResult Delete(int id) 
         {
             return Ok($"ProjetoController::Delete {id}");
+        }
+
+        [HttpPost]
+        [Route("{projetoId}/participantes")]
+        public IActionResult SalvarParticipantes(int projetoId, [FromBody] ParticipanteProjetoRequestModel participantesModel)
+        {
+            if (projetoId <= 0)
+                return BadRequest("ID do projeto inválido.");
+
+            if (participantesModel == null || participantesModel.Participantes == null || participantesModel.Participantes.Count == 0)
+                return BadRequest("Lista de participantes inválida.");
+
+            var participantes = _mapper.ToMapper<IList<ParticipanteProjeto>>(participantesModel.Participantes);
+
+            foreach (var p in participantes)
+            {
+                p.EmpresaId = CurrentContext.CurrentEmpresaId;
+                p.Projeto = new Projeto { Id = projetoId };
+
+                _participanteProjetoService.Salvar(CurrentContext.CurrentEmpresaId, projetoId, p);
+            }
+
+            return Ok(new { success = true });
         }
     }
 }

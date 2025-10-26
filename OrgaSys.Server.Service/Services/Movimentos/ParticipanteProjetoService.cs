@@ -16,5 +16,20 @@ namespace OrgaSys.Server.Service.Services.Movimentos
         {
             return _participanteProjetoRepository.GetParticipanteProjeto(empresaId, projetoId);
         }
+
+        public void Salvar(int empresaId, int projetoId, ParticipanteProjeto participantes)
+        {
+            using var transaction = _participanteProjetoRepository.Session.BeginTransaction();
+            try
+            {
+                _participanteProjetoRepository.Salvar(participantes);
+                transaction.Commit();
+            }
+            catch
+            {
+                transaction.Rollback();
+                throw new Exception("Erro ao salvar participantes do projeto.");
+            }
+        }
     }
 }

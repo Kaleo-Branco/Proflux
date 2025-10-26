@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { SquarePlus } from "lucide-react";
 import FormCadastroAtividade from "@/pages/movimentos/atividade/components/form-cadastro-atividade";
+import CardAtividade from "./card-atividade";
 
 function ProjetoColuna({ coluna, atividades }) {
     const [abrirDialogAtividade, setAbrirDialogAtividade] = useState(false);
@@ -29,6 +30,9 @@ function ProjetoColuna({ coluna, atividades }) {
                     </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-2 p-2">
+                    {atividades.map(atividade => (
+                        <CardAtividade key={atividade.id} atividade={atividade} />
+                    ))}
                 </CardContent>
             </Card>
             {abrirDialogAtividade && (

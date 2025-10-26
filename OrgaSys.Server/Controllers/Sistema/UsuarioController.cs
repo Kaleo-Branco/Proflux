@@ -65,7 +65,7 @@ namespace OrgaSys.Server.Controllers.Sistema
 
         [HttpGet]
         [Route("projeto/{projetoId}/list")]
-        public IActionResult GetListPorProjeto(int projetoId)
+        public IActionResult GetParticipantesDoProjeto(int projetoId)
         {
             if (projetoId <= 0)
                 return BadRequest();

@@ -27,13 +27,16 @@ namespace OrgaSys.Server.Repository.Mappings.Movimentos
             Map(x => x.Situacao)
                 .CustomType<EnumStringType<SituacaoAtividade>>()
                 .Nullable();
+            Map(x => x.Prioridade)
+                .CustomType<EnumStringType<PriotidadeTarefa>>()
+                .Nullable();
             Map(x => x.Ordem)
                 .Nullable();
             Map(x => x.ColunaId)
                 .Not.Nullable();
             Map(x => x.ProjetoId)
                 .Not.Nullable();
-            Map(x => x.CriteriosAceite)
+            Map(x => x.CriteriosAvaliacao)
                 .CustomSqlType("VARCHAR(MAX)")
                 .Nullable();
             Map(x => x.DataPrazo)
@@ -47,6 +50,8 @@ namespace OrgaSys.Server.Repository.Mappings.Movimentos
             Map(x => x.DataCriacao)
                 .Not.Nullable();
             Map(x => x.DataDelecao)
+                .Nullable();
+            Map(x => x.DataConclusao)
                 .Nullable();
             Map(x => x.UsuarioDelecaoId)
                 .Nullable();

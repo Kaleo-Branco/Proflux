@@ -35,9 +35,9 @@ const usuarioService = {
         return await api.get(`${API_BASE_URL}/gerencia`, { params });
     },
 
-    getListPorProjeto: async (projetoId) => {
+    getParticipantesDoProjeto: async (projetoId) => {
         return await api.get(`${API_BASE_URL}/projeto/${projetoId}/list`);
-    }
+    },
 };
 
 export default usuarioService;

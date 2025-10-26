@@ -1,9 +1,17 @@
-﻿namespace OrgaSys.Server.Core.Model.Movimentos
+﻿using OrgaSys.Server.Core.Entidade.Utility;
+
+namespace OrgaSys.Server.Core.Model.Movimentos
 {
     public class ParticipanteProjetoRequestModel
     {
-        public int ProjetoId { get; set; }
-        public string Entidade { get; set; }
+        public IList<Participante> Participantes { get; set; }
+    }
+
+    public class Participante
+    {
+        public int EmpresaId { get; set; }
+        public string TipoEntidade { get; set; }
         public int EntidadeId { get; set; }
+        public int ProjetoId { get; set; }
     }
 }

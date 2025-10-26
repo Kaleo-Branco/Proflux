@@ -22,6 +22,11 @@ const projetoService = {
         const response = await api.get(`${API_URL}/${id}`);
         return response;
     },
+
+    async salvarParticipantes(projetoId, participantes) {
+        const response = await api.post(`${API_URL}/${projetoId}/participantes`, { participantes });
+        return response;
+    },
 };
 
 export default projetoService;
