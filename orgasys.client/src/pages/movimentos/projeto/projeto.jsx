@@ -7,11 +7,13 @@ import { Form, FormControl, FormField, FormItem, FormLabel } from '@/components/
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { MultiSelect } from '@/components/ui/multi-select';
-import projetoService from '@/service/movimentos/projetoService';
 import { Card, CardContent } from '@/components/ui/card';
+import projetoService from '@/service/movimentos/projetoService';
 import helperService from '@/utils/helperService';
+import participanteProjetoService from '@/service/movimentos/participanteProjetoService';
 import { SearchIcon, ArrowUpDown, Eye, ListFilter } from 'lucide-react';
 import ProjetoColuna from "./components/projeto-coluna";
+import usuarioService from "@/service/cadastro/usuarioService";
 import AdicionarParticipanteProjetoSheet from "./components/adicionar-particitante-projeto-sheet";
 
 function Projeto() {
@@ -21,7 +23,8 @@ function Projeto() {
     const [filtroAvancado, setFiltroAvancado] = useState(false);
 
     const [tags, setTags] = useState([]);
-    const [usuariosProjeto, setUsuariosProjeto] = useState([]);
+    const [participantesProjeto, setParticipantesProjeto] = useState([]);
+    const [participantesProjetoDataPicker, setParticipantesProjetoDataPicker] = useState([]);
 
     const formProjeto = useForm({
         defaultValues: projetoResolve
@@ -39,24 +42,32 @@ function Projeto() {
 
     };
 
-    const handleParticipanteCriado = (usuario) => {
-        // Expecting `usuario` to be an object with at least { id, nome }.
-        if (!usuario) return;
+    const reloadProject = async () => {
+        setIsLoading(true);
         try {
-            const option = {
-                value: usuario.id ? usuario.id.toString() : String(usuario),
-                label: usuario.nome || usuario.label || `Usuário ${usuario.id || usuario}`
-            };
-            setUsuariosProjeto(prev => {
-                // avoid duplicates by id/value
-                if (prev.some(p => p.value === option.value)) return prev;
-                return [...prev, option];
-            });
-            showToast('success', 'Participante adicionado localmente.');
-        } catch (e) {
-            // fallback: do nothing
+            const id = formProjeto.getValues().id ?? formProjeto.formState.defaultValues.id;
+            if (!id) return;
+
+            const projetoAtualizado = await projetoService.getById(id);
+            if (projetoAtualizado) {
+                formProjeto.reset(projetoAtualizado);
+            }
+
+            try {
+                const participantes = await participanteProjetoService.getListByProjeto(id);
+                setParticipantesProjeto(participantes);
+            } catch {
+                showToast('error', 'Erro ao recarregar participantes do projeto.');
+            }
+        } catch (err) {
+            showToast('error', 'Erro ao recarregar o projeto.');
+        } finally {
+            setIsLoading(false);
         }
     };
+
+    useEffect(() => {
+    }, [])
 
     return (
         <div className="h-screen flex flex-col">
@@ -96,7 +107,9 @@ function Projeto() {
                                         </Button>
                                         <AdicionarParticipanteProjetoSheet
                                             projetoId={formProjeto.formState.defaultValues.id}
-                                            onParticipanteCriado={handleParticipanteCriado}
+                                            gerentesProjeto={formProjeto.formState.defaultValues.gerenteProjeto}
+                                            empresaId={formProjeto.formState.defaultValues.empresaId}
+                                            onSave={reloadProject}
                                         />
                                     </div>
                                     <div className="flex flex-row-reverse col-span-2 place-items-end">
@@ -156,7 +169,7 @@ function Projeto() {
                             <ProjetoColuna
                                 key={coluna.id}
                                 coluna={coluna}
-                                atividades={null}
+                                atividades={coluna.atividades}
                             />
                         ))}
                     </div>

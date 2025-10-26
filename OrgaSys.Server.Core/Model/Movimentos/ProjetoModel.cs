@@ -1,5 +1,4 @@
-﻿using OrgaSys.Server.Core.Domain.ValueObject;
-using OrgaSys.Server.Core.Entidade.Utility;
+﻿using OrgaSys.Server.Core.Entidade.Utility;
 
 namespace OrgaSys.Server.Core.Model.Movimentos
 {
@@ -14,6 +13,9 @@ namespace OrgaSys.Server.Core.Model.Movimentos
         public DateTime? DataInicio { get; set; }
         public int EmpresaId { get; set; }
         public IList<ColunaModel>? Colunas { get; set; }
+        public IList<AtividadeModel>? Atividades { get; set; }
+        public IList<ParticipanteProjetoModel>? ParticipanteProjeto { get; set; }
+        public IList<GerenteProjetoModel>? GerenteProjeto { get; set; }
         public int? SomaPontuacao { get; set; }
         public decimal? PorcentagemConcluido { get; set; }
     }

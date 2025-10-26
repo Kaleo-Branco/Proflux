@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using OrgaSys.Server.Core.Domain.ValueObject;
 using OrgaSys.Server.Core.Infra;
+using OrgaSys.Server.Core.Model.Movimentos;
 using OrgaSys.Server.Model.Movimentos;
 using OrgaSys.Server.Repository.Repositories.Movimentos;
 using OrgaSys.Server.Service.Services.Movimentos;

@@ -7,7 +7,7 @@ namespace OrgaSys.Server.Core.Entidade.Movimentos
     {
         public virtual string Titulo { get; set; }
         public virtual string? Descricao { get; set; }
-        public virtual string? CriteriosAceite { get; set; }
+        public virtual string? CriteriosAvaliacao { get; set; }
         public virtual Atividade? AtividadePai { get; set; }
         public virtual int? Pontuacao { get; set; }
         private SituacaoAtividade? _situacao;
@@ -27,6 +27,7 @@ namespace OrgaSys.Server.Core.Entidade.Movimentos
                 }
             }
         }
+        public virtual PriotidadeTarefa Prioridade { get; set; }
         public virtual int? Ordem { get; set; }
         public virtual int ColunaId { get; set; }
         public virtual int ProjetoId { get; set; }

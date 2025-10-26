@@ -35,16 +35,12 @@ const usuarioService = {
         return await api.get(`${API_BASE_URL}/gerencia`, { params });
     },
 
-    getListPorProjeto: async (projetoId) => {
+    getParticipantesDoProjeto: async (projetoId) => {
         return await api.get(`${API_BASE_URL}/projeto/${projetoId}/list`);
     },
 
     getUsuarioForGerenciaById: async (id, params) => {
         return await api.get(`${API_BASE_URL}/gerencia/${id}`, { params });
-    },
-
-    getParticipantesDoProjeto: async (projetoId) => {
-        return await api.get(`${API_BASE_URL}/projeto/${projetoId}/list`);
     },
 
     getParticipantesProjetoGerencia: async (projetoId, params) => {
