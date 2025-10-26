@@ -5,7 +5,7 @@ import { SquarePlus } from "lucide-react";
 import FormCadastroAtividade from "@/pages/movimentos/atividade/components/form-cadastro-atividade";
 import CardAtividade from "./card-atividade";
 
-function ProjetoColuna({ coluna, atividades }) {
+function ProjetoColuna({ coluna = {}, atividades = [] }) {
     const [abrirDialogAtividade, setAbrirDialogAtividade] = useState(false);
 
     const handleOpenDialog = () => setAbrirDialogAtividade(true);
