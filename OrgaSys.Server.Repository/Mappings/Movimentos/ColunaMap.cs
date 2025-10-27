@@ -36,6 +36,9 @@ namespace OrgaSys.Server.Repository.Mappings.Movimentos
                 .Nullable();
             Map(x => x.UsuarioDelecaoId)
                 .Nullable();
+            Map(x => x.IsDeletado)
+                .Not.Nullable()
+                .Default("0");
             Version(x => x.Versao);
             Where($"{nameof(Coluna.IsDeletado)} = 0");
         }

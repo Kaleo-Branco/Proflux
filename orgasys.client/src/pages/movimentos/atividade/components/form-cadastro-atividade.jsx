@@ -28,10 +28,10 @@ function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open
             atividadePaiId: null,
             situacao: 'AFazer',
             prioridade: 'Media',
-            pontuacao: null,
-            usuarioResponsavelId: null,
-            dataPrazo: null,
-            ordem: null,
+            pontuacao: undefined,
+            usuarioResponsavelId: undefined,
+            dataPrazo: undefined,
+            ordem: undefined,
             colunaId: colunaId,
             projetoId: projetoId
         }
@@ -40,18 +40,33 @@ function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open
     const salvarAtividade = async (data) => {
         setIsLoading(true);
 
+        // translate selected text to id if needed
         data.usuarioResponsavelId = participantesProjeto.find(p => p.text === data.usuarioResponsavelId)?.id || null;
 
-        atividadeService.create(data)
-            .then(response => {
-                showToast('success', 'Ativiadde adicionada')
-            })
-            .catch(error => {
-                showToast('error', error.message)
+        try {
+            const response = await atividadeService.create(data);
+            showToast('success', 'Atividade adicionada com sucesso.');
+            // notify parent (saved = true) and close
+            if (typeof onClose === 'function') onClose(true);
+            formAtividade.reset({
+                titulo: '',
+                descricao: '',
+                criteriosAvaliacao: '',
+                atividadePaiId: null,
+                situacao: 'AFazer',
+                prioridade: 'Media',
+                pontuacao: undefined,
+                usuarioResponsavelId: undefined,
+                dataPrazo: undefined,
+                ordem: undefined,
+                colunaId: colunaId,
+                projetoId: projetoId
             });
-
-        setIsLoading(false);
-        onClose(true);
+        } catch (error) {
+            showToast('error', error?.message || 'Erro ao adicionar atividade.');
+        } finally {
+            setIsLoading(false);
+        }
     };
 
     useEffect(() => {
@@ -82,8 +97,11 @@ function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open
         usuarioService.getParticipantesDoProjeto(projetoId)
             .then(response => {
                 setParticipantesProjeto(response.data || []);                
+            })
+            .catch(() => {
+                setParticipantesProjeto([]);
             });
-    }, []);
+    }, [projetoId]);
 
     return (
         <Dialog open={open} onOpenChange={onClose}>
@@ -104,7 +122,7 @@ function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open
                                         <FormItem>
                                             <FormLabel>Título</FormLabel>
                                             <FormControl>
-                                                <Input placeholder="Título da atividade" {...field} />
+                                                <Input placeholder="Título da atividade" {...field} value={field.value ?? ''} />
                                             </FormControl>
                                         </FormItem>
                                     )}
@@ -120,6 +138,7 @@ function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open
                                                     placeholder="Descrição da atividade"
                                                     className="min-h-[200px] resize-none"
                                                     {...field}
+                                                    value={field.value ?? ''}
                                                 />
                                             </FormControl>
                                         </FormItem>
@@ -137,6 +156,7 @@ function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open
                                                     placeholder="Critérios de Avaliação da atividade"
                                                     className="min-h-[200px] resize-none"
                                                     {...field}
+                                                    value={field.value ?? ''}
                                                 />
                                             </FormControl>
                                         </FormItem>
@@ -151,7 +171,7 @@ function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open
                                         <FormItem className="col-span-2">
                                             <FormLabel>Data Prazo</FormLabel>
                                             <FormControl>
-                                                <Input type="date" {...field} />
+                                                <Input type="date" {...field} value={field.value ?? ''} />
                                             </FormControl>
                                         </FormItem>
                                     )}
@@ -163,7 +183,7 @@ function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open
                                         <FormItem>
                                             <FormLabel>Situação</FormLabel>
                                             <FormControl>
-                                                <Select onValueChange={field.onChange} value={field.value}>
+                                                <Select onValueChange={field.onChange} value={field.value ?? ''}>
                                                     <SelectTrigger className="w-full">
                                                         <SelectValue />
                                                     </SelectTrigger>
@@ -186,7 +206,7 @@ function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open
                                         <FormItem>
                                             <FormLabel>Prioridade</FormLabel>
                                             <FormControl>
-                                                <Select onValueChange={field.onChange} value={field.value}>
+                                                <Select onValueChange={field.onChange} value={field.value ?? ''}>
                                                     <SelectTrigger className="w-full">
                                                         <SelectValue />
                                                     </SelectTrigger>
@@ -209,7 +229,7 @@ function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open
                                         <FormItem>
                                             <FormLabel>Pontuação</FormLabel>
                                             <FormControl>
-                                                <Input type="number" placeholder="Pontuação" {...field} />
+                                                <Input type="number" placeholder="Pontuação" {...field} value={field.value ?? ''} />
                                             </FormControl>
                                         </FormItem>
                                     )}
@@ -221,7 +241,7 @@ function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open
                                         <FormItem>
                                             <FormLabel>Usuário Responsável</FormLabel>
                                             <FormControl>
-                                                <Select onValueChange={field.onChange} value={field.value}>
+                                                <Select onValueChange={field.onChange} value={field.value ?? ''}>
                                                     <SelectTrigger className="w-full">
                                                         <SelectValue />
                                                     </SelectTrigger>

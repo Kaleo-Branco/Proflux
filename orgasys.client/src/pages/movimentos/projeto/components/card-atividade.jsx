@@ -1,36 +1,85 @@
 ﻿import React from 'react';
 import { Card, CardContent } from '@/components/ui/card';
+import { useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 
 function CardAtividade({ atividade, participantesProjeto = [] }) {
-    const responsavel = participantesProjeto.find(p => Number(p.id) === Number(atividade.usuarioResponsavelId));
-    const nomeResponsavel = responsavel ? responsavel.text : '—';
+    // NOTE: id must match the format used by SortableContext/items in ProjetoColuna:
+    // use "atividade-{id}" so we can distinguir from column ids.
+    const sortableId = `atividade-${atividade.id}`;
 
-    const initials = nomeResponsavel && nomeResponsavel !== '—'
-        ? nomeResponsavel.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase()
+    const {
+        attributes,
+        listeners,
+        setNodeRef,
+        transform,
+        transition,
+        isDragging
+    } = useSortable({ id: sortableId });
+
+    const style = {
+        transform: CSS.Transform.toString(transform),
+        transition,
+        zIndex: isDragging ? 999 : undefined
+    };
+
+    const initials = atividade.usuarioResponsavelNome && atividade.usuarioResponsavelNome !== '—'
+        ? atividade.usuarioResponsavelNome.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase()
         : '';
 
-    return (
-        <Card className="shadow-sm">
-            <CardContent className="p-3">
-                <div className="flex justify-between items-start">
-                    <div className="text-sm font-medium text-slate-900 break-words">
-                        {atividade.titulo || 'Sem título'}
-                    </div>
-                    <div className="ml-2">
-                        <span className="inline-flex items-center justify-center bg-gray-100 text-gray-800 text-xs font-semibold px-2 py-1 rounded-full">
-                            {atividade.pontuacao ?? 0}
-                        </span>
-                    </div>
-                </div>
+    const priority = (atividade.prioridade ?? atividade.prioridadeDescription ?? '').toString();
 
-                <div className="mt-2 flex items-center gap-3 text-xs text-slate-600">
-                    <div className="w-7 h-7 rounded-full bg-slate-200 flex items-center justify-center text-[10px] font-semibold">
-                        {initials || '—'}
-                    </div>
-                    <div className="truncate">{nomeResponsavel}</div>
+    const getPriorityColor = (p) => {
+        if (!p) return 'bg-gray-300';
+        switch (p.toLowerCase()) {
+            case 'baixa':
+                return 'bg-emerald-400';
+            case 'media':
+            case 'média':
+                return 'bg-sky-400';
+            case 'alta':
+                return 'bg-amber-400';
+            case 'urgente':
+                return 'bg-rose-500';
+            default:
+                return 'bg-gray-300';
+        }
+    };
+
+    const priorityColorClass = getPriorityColor(priority);
+
+    return (
+        <div ref={setNodeRef} style={style} {...attributes} {...listeners}>
+            {/* layout: thin colored bar on the left + card */}
+            {/* wrapper gets the rounded corners and clips the stripe so it follows the card curvature */}
+            <div className="flex items-stretch rounded-lg overflow-hidden">
+                <div className={`w-1 ${priorityColorClass}`} />
+                <div className="flex-1">
+                    {/* remove card's own left-side rounding so the stripe and card connect visually */}
+                    <Card className="shadow-sm rounded-none">
+                        <CardContent className="p-3">
+                            <div className="flex justify-between items-start">
+                                <div className="text-sm font-medium text-slate-900 break-words">
+                                    {atividade.titulo || 'Sem título'}
+                                </div>
+                                <div className="ml-2">
+                                    <span className="inline-flex items-center justify-center bg-gray-100 text-gray-800 text-xs font-semibold px-2 py-1 rounded-full">
+                                        {atividade.pontuacao ?? 0}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div className="mt-2 flex items-center gap-3 text-xs text-slate-600">
+                                <div className="w-7 h-7 rounded-full bg-slate-200 flex items-center justify-center text-[10px] font-semibold">
+                                    {initials || '—'}
+                                </div>
+                                <div className="truncate">{atividade.usuarioResponsavelNome}</div>
+                            </div>
+                        </CardContent>
+                    </Card>
                 </div>
-            </CardContent>
-        </Card>
+            </div>
+        </div>
     );
 }
 

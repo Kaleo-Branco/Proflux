@@ -7,6 +7,9 @@ using OrgaSys.Server.Core.Model.Movimentos;
 using OrgaSys.Server.Model.Movimentos;
 using OrgaSys.Server.Service.Services.Movimentos;
 using OrgaSys.Server.Service.Services.Sistema;
+using System;
+using System.Linq;
+using System.Collections.Generic;
 
 namespace OrgaSys.Server.Controllers.Movimento
 {
@@ -54,6 +57,46 @@ namespace OrgaSys.Server.Controllers.Movimento
 
             var projeto = _projetoService.ObterPorId(CurrentContext.CurrentEmpresaId, id);
             var projetoModel = _mapper.ToMapper<ProjetoModel>(projeto);
+
+            // Popular nome do usuário responsável nas atividades, se houver
+            if (projetoModel?.Atividades != null && projetoModel.Atividades.Count > 0)
+            {
+                var responsavelIds = projetoModel.Atividades
+                    .Where(a => a.UsuarioResponsavelId.HasValue)
+                    .Select(a => a.UsuarioResponsavelId!.Value)
+                    .Distinct()
+                    .ToList();
+
+                var nomesPorId = new Dictionary<int, string>();
+
+                foreach (var uid in responsavelIds)
+                {
+                    try
+                    {
+                        var usuario = _usuarioService.GetById(uid);
+                        if (usuario != null)
+                        {
+                            nomesPorId[uid] = !string.IsNullOrWhiteSpace(usuario.Nome) ? usuario.Nome : (usuario.Apelido ?? "—");
+                        }
+                        else
+                        {
+                            nomesPorId[uid] = "—";
+                        }
+                    }
+                    catch
+                    {
+                        nomesPorId[uid] = "—";
+                    }
+                }
+
+                foreach (var at in projetoModel.Atividades)
+                {
+                    if (at.UsuarioResponsavelId.HasValue && nomesPorId.ContainsKey(at.UsuarioResponsavelId.Value))
+                        at.UsuarioResponsavelNome = nomesPorId[at.UsuarioResponsavelId.Value];
+                    else
+                        at.UsuarioResponsavelNome = "—";
+                }
+            }
 
             return Ok(projetoModel);
         }
@@ -168,6 +211,46 @@ namespace OrgaSys.Server.Controllers.Movimento
                 atividadeFilterModel.DataInicio, atividadeFilterModel.DataFim, atividadeFilterModel.TipoDataAtividade, atividadeFilterModel.IsMostrarApenasSemUsuario);
 
             var atividadeModels = _mapper.ToMapper<List<AtividadeModel>>(atividades);
+
+            // Popular nome do usuário responsável nas atividades retornadas
+            if (atividadeModels != null && atividadeModels.Count > 0)
+            {
+                var responsavelIds = atividadeModels
+                    .Where(a => a.UsuarioResponsavelId.HasValue)
+                    .Select(a => a.UsuarioResponsavelId!.Value)
+                    .Distinct()
+                    .ToList();
+
+                var nomesPorId = new Dictionary<int, string>();
+
+                foreach (var uid in responsavelIds)
+                {
+                    try
+                    {
+                        var usuario = _usuarioService.GetById(uid);
+                        if (usuario != null)
+                        {
+                            nomesPorId[uid] = !string.IsNullOrWhiteSpace(usuario.Nome) ? usuario.Nome : (usuario.Apelido ?? "—");
+                        }
+                        else
+                        {
+                            nomesPorId[uid] = "—";
+                        }
+                    }
+                    catch
+                    {
+                        nomesPorId[uid] = "—";
+                    }
+                }
+
+                foreach (var at in atividadeModels)
+                {
+                    if (at.UsuarioResponsavelId.HasValue && nomesPorId.ContainsKey(at.UsuarioResponsavelId.Value))
+                        at.UsuarioResponsavelNome = nomesPorId[at.UsuarioResponsavelId.Value];
+                    else
+                        at.UsuarioResponsavelNome = "—";
+                }
+            }
 
             return Ok(atividadeModels);
         }

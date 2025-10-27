@@ -1,0 +1,65 @@
+﻿import React from 'react';
+import { Card, CardContent } from '@/components/ui/card';
+
+function CardAtividadePreview({ atividade, participantesProjeto = [] }) {
+
+    const initials = atividade.usuarioResponsavelNome && atividade.usuarioResponsavelNome !== '—'
+        ? atividade.usuarioResponsavelNome.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase()
+        : '';
+
+    const priority = (atividade.prioridade ?? atividade.prioridadeDescription ?? '').toString();
+
+    const getPriorityColor = (p) => {
+        if (!p) return 'bg-gray-300';
+        switch (p.toLowerCase()) {
+            case 'baixa':
+                return 'bg-emerald-400';
+            case 'media':
+            case 'média':
+                return 'bg-sky-400';
+            case 'alta':
+                return 'bg-amber-400';
+            case 'urgente':
+                return 'bg-rose-500';
+            default:
+                return 'bg-gray-300';
+        }
+    };
+
+    const priorityColorClass = getPriorityColor(priority);
+
+    return (
+        <div style={{ width: 290, pointerEvents: 'none' }}>
+            {/* wrapper gets the rounded corners and clips the stripe so it follows the card curvature */}
+            <div className="flex items-stretch rounded-lg overflow-hidden">
+                <div className={`w-1 ${priorityColorClass}`} />
+                <div className="flex-1">
+                    {/* remove card's own left-side rounding so the stripe and card connect visually */}
+                    <Card className="shadow-lg rounded-none">
+                        <CardContent className="p-3">
+                            <div className="flex justify-between items-start">
+                                <div className="text-sm font-medium text-slate-900 break-words">
+                                    {atividade.titulo || 'Sem título'}
+                                </div>
+                                <div className="ml-2">
+                                    <span className="inline-flex items-center justify-center bg-gray-100 text-gray-800 text-xs font-semibold px-2 py-1 rounded-full">
+                                        {atividade.pontuacao ?? 0}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div className="mt-2 flex items-center gap-3 text-xs text-slate-600">
+                                <div className="w-7 h-7 rounded-full bg-slate-200 flex items-center justify-center text-[10px] font-semibold">
+                                    {initials || '—'}
+                                </div>
+                                <div className="truncate">{atividade.usuarioResponsavelNome}</div>
+                            </div>
+                        </CardContent>
+                    </Card>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+export default CardAtividadePreview;

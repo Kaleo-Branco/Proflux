@@ -5,15 +5,33 @@ import { SquarePlus } from "lucide-react";
 import FormCadastroAtividade from "@/pages/movimentos/atividade/components/form-cadastro-atividade";
 import CardAtividade from "./card-atividade";
 
-function ProjetoColuna({ coluna = {}, atividades = [] }) {
+import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { useDroppable } from "@dnd-kit/core";
+
+function ProjetoColuna({ coluna = {}, atividades = [], participantesProjeto = [], onActivitySaved }) {
     const [abrirDialogAtividade, setAbrirDialogAtividade] = useState(false);
 
     const handleOpenDialog = () => setAbrirDialogAtividade(true);
-    const handleCloseDialog = () => setAbrirDialogAtividade(false);
+    const handleCloseDialog = (saved) => {
+        setAbrirDialogAtividade(false);
+        if (saved && typeof onActivitySaved === 'function') {
+            onActivitySaved();
+        }
+    };
+
+    // droppable id for the column container (used by DnD collision to return a column when dropping on empty space)
+    const columnDroppableId = `col-${coluna.id}`;
+    const { setNodeRef: setDroppableNodeRef } = useDroppable({
+        id: columnDroppableId
+    });
+
+    // sortable item ids must match what CardAtividade uses: "atividade-{id}"
+    const items = (atividades ?? []).map(a => `atividade-${a.id}`);
 
     return (
-        <div className="min-w-[250px] max-w-xs flex-shrink-0">
-            <Card className="h-screen flex flex-col">
+        // add `group` so we can toggle overflow on hover with `group-hover:...`
+        <div ref={setDroppableNodeRef} className="min-w-[250px] max-w-xs flex-shrink-0 group">
+            <Card className="flex flex-col">
                 <CardHeader>
                     <CardTitle className="flex justify-between items-center text-lg font-semibold">
                         {coluna.nome}
@@ -29,10 +47,29 @@ function ProjetoColuna({ coluna = {}, atividades = [] }) {
                         )}
                     </CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-2 p-2">
-                    {atividades.map(atividade => (
-                        <CardAtividade key={atividade.id} atividade={atividade} />
-                    ))}
+
+                {/* 
+                    Scroll appears only on hover:
+                    - default: overflow-y-hidden to hide scrollbar
+                    - on parent hover: group-hover:overflow-y-auto to enable scrolling
+                    Adjust max-h as needed.
+                */}
+                <CardContent className="space-y-2 p-2 min-h-[450px] max-h-[70vh] overflow-y-hidden group-hover:overflow-y-auto">
+                    <SortableContext items={items} strategy={verticalListSortingStrategy}>
+                        {(atividades ?? []).length > 0 ? (
+                            (atividades ?? []).map(atividade => (
+                                <CardAtividade
+                                    key={atividade.id}
+                                    atividade={atividade}
+                                    participantesProjeto={participantesProjeto}
+                                />
+                            ))
+                        ) : (
+                            <div className="h-full flex items-center justify-center text-sm text-slate-500 border-2 border-dashed rounded-md p-4">
+                                Sem atividades
+                            </div>
+                        )}
+                    </SortableContext>
                 </CardContent>
             </Card>
             {abrirDialogAtividade && (

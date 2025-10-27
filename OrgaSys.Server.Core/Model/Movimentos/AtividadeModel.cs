@@ -24,5 +24,6 @@ namespace OrgaSys.Server.Core.Model.Movimentos
         public DateTime? DataDelecao { get; set; }
         public DateTime? DataConclusao { get; set; }
         public int? UsuarioDelecaoId { get; set; }
+        public string? UsuarioResponsavelNome { get; set; }
     }
 }

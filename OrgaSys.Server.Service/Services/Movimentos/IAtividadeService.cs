@@ -15,5 +15,9 @@ namespace OrgaSys.Server.Service.Services.Movimentos
         IList<Atividade> ObterAtividades(int empresaId, int? projetoId = null, int? usuarioResponsavelId = null, SituacaoAtividade? situacaoAtividade = null, DateTime? dataInicio = null, DateTime? dataFinal = null, TipoDataGerencia? tipoDataGerencia = null, bool isMostrarApenasSemUsuario = false);
         IList<AtividadeDashboard> ObterResumoAtividadesPorMes(int empresaId, int? usuarioResponsavelId = null, DateTime? dataInicio = null, DateTime? dataFinal = null);
         void Salvar(int usuarioId, Atividade atividade);
+        void Salvar(Atividade atividade);
+        void Salvar(IList<Atividade> atividades);
+        void MoverAtividade(int usuarioId, int atividadeId, int toColumnId, int newIndex);
+        IList<Atividade> ObterAtividadesPorColuna(int empresaId, int colunaId);
     }
 }

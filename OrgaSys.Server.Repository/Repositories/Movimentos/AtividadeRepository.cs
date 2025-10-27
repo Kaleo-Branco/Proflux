@@ -128,5 +128,12 @@ namespace OrgaSys.Server.Repository.Repositories.Movimentos
 
             return resultado;
         }
+
+        public IList<Atividade> ObterAtividadesPorColuna(int empresaId, int colunaId)
+        {
+            return Session.QueryOver<Atividade>()
+                .Where(a => a.EmpresaId == empresaId && a.ColunaId == colunaId)
+                .List();
+        }
     }
 }

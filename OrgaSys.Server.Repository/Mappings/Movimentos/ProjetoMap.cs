@@ -50,6 +50,7 @@ namespace OrgaSys.Server.Repository.Mappings.Movimentos
                 .ExtraLazyLoad()
                 .Inverse()
                 .ForeignKeyConstraintName("FK_IdProjeto")
+                .Where($"{nameof(Coluna.IsDeletado)} = 0")
                 .OrderBy("Ordem ASC");
             HasMany(x => x.Atividades)
                 .KeyColumn("ProjetoId")

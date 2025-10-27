@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using NHibernate;
 
 namespace OrgaSys.Server.Service.Services.Movimentos
 {
@@ -43,7 +44,7 @@ namespace OrgaSys.Server.Service.Services.Movimentos
             atividade.UsuarioCriacaoId = usuarioId;
             atividade.DataCriacao = DateTime.UtcNow;
 
-            using var transaction = _atividadeRepository.Session.BeginTransaction();
+            using (var transaction = _atividadeRepository.Session.GetCurrentTransaction()?.IsActive == true ? null : _atividadeRepository.Session.BeginTransaction())
             {
                 try
                 {
@@ -56,6 +57,134 @@ namespace OrgaSys.Server.Service.Services.Movimentos
                     throw;
                 }
             }
+        }
+
+        public void Salvar(Atividade atividade)
+        {
+            if (atividade == null)
+                throw new ArgumentNullException(nameof(atividade));
+
+            using (var transaction = _atividadeRepository.Session.GetCurrentTransaction()?.IsActive == true ? null : _atividadeRepository.Session.BeginTransaction())
+            {
+                try
+                {
+                    _atividadeRepository.Salvar(atividade);
+                    transaction.Commit();
+                }
+                catch (Exception)
+                {
+                    transaction.Rollback();
+                    throw;
+                }
+            }
+        }
+
+        public void Salvar(IList<Atividade> atividades)
+        {
+            if (atividades == null || atividades.Count == 0)
+                throw new ArgumentNullException(nameof(atividades));
+
+            using (var transaction = _atividadeRepository.Session.GetCurrentTransaction()?.IsActive == true ? null : _atividadeRepository.Session.BeginTransaction())
+            {
+                try
+                {
+                    foreach (var atividade in atividades)
+                    {
+                        _atividadeRepository.Salvar(atividade);
+                    }
+                    transaction.Commit();
+                }
+                catch (Exception)
+                {
+                    transaction.Rollback();
+                    throw;
+                }
+            }
+        }
+
+        public void MoverAtividade(int usuarioId, int atividadeId, int toColumnId, int newIndex)
+        {
+            if (usuarioId <= 0) throw new ArgumentException("Usuário inválido.", nameof(usuarioId));
+
+            var atividade = _atividadeRepository.ObterPorId(atividadeId);
+            if (atividade == null) throw new InvalidOperationException("Atividade não encontrada.");
+
+            var fromColumnId = atividade.ColunaId;
+            var projetoId = atividade.ProjetoId;
+            var empresaId = atividade.EmpresaId;
+
+            // Garantir que ordem da atividade movida não seja nula
+            var oldIndex = atividade.Ordem ?? 0;
+            var insertAt = Math.Max(0, newIndex);
+
+            using (var tx = _atividadeRepository.Session.GetCurrentTransaction()?.IsActive == true ? null : _atividadeRepository.Session.BeginTransaction())
+            {
+                try
+                {
+                    // Caso intra-coluna (mesma coluna)
+                    if (fromColumnId == toColumnId)
+                    {
+                        if (insertAt > oldIndex)
+                        {
+                            // shift left (decrement) itens entre oldIndex+1 .. insertAt
+                            _atividadeRepository.Session.CreateQuery(
+                                "UPDATE Atividade a SET a.Ordem = a.Ordem - 1 WHERE a.ColunaId = :colId AND a.Ordem > :oldIndex AND a.Ordem <= :insertAt")
+                                .SetParameter("colId", fromColumnId)
+                                .SetParameter("oldIndex", oldIndex)
+                                .SetParameter("insertAt", insertAt)
+                                .ExecuteUpdate();
+                        }
+                        else if (insertAt < oldIndex)
+                        {
+                            // shift right (increment) itens entre insertAt .. oldIndex-1
+                            _atividadeRepository.Session.CreateQuery(
+                                "UPDATE Atividade a SET a.Ordem = a.Ordem + 1 WHERE a.ColunaId = :colId AND a.Ordem >= :insertAt AND a.Ordem < :oldIndex")
+                                .SetParameter("colId", fromColumnId)
+                                .SetParameter("insertAt", insertAt)
+                                .SetParameter("oldIndex", oldIndex)
+                                .ExecuteUpdate();
+                        }
+
+                        // finalmente atualiza a atividade movida
+                        atividade.Ordem = insertAt;
+                        _atividadeRepository.Salvar(atividade);
+                    }
+                    else
+                    {
+                        // movimento entre colunas
+                        // 1) decrementar ordens na coluna origem para fechar gap (itens com ordem maior que oldIndex)
+                        _atividadeRepository.Session.CreateQuery(
+                            "UPDATE Atividade a SET a.Ordem = a.Ordem - 1 WHERE a.ColunaId = :fromCol AND a.Ordem > :oldIndex")
+                            .SetParameter("fromCol", fromColumnId)
+                            .SetParameter("oldIndex", oldIndex)
+                            .ExecuteUpdate();
+
+                        // 2) incrementar ordens na coluna destino para abrir espaço (itens com ordem >= insertAt)
+                        _atividadeRepository.Session.CreateQuery(
+                            "UPDATE Atividade a SET a.Ordem = a.Ordem + 1 WHERE a.ColunaId = :toCol AND a.Ordem >= :insertAt")
+                            .SetParameter("toCol", toColumnId)
+                            .SetParameter("insertAt", insertAt)
+                            .ExecuteUpdate();
+
+                        // 3) atualizar atividade movida (coluna + ordem)
+                        atividade.ColunaId = toColumnId;
+                        atividade.Ordem = insertAt;
+                        _atividadeRepository.Salvar(atividade);
+                    }
+
+                    tx?.Commit();
+                }
+                catch
+                {
+                    tx?.Rollback();
+                    throw;
+                }
+            }
+        }
+
+        public IList<Atividade> ObterAtividadesPorColuna(int empresaId, int colunaId)
+        {
+            return _atividadeRepository.ObterAtividadesPorColuna(empresaId, colunaId);
         }
     }
 }
