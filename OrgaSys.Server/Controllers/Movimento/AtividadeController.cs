@@ -5,6 +5,7 @@ using OrgaSys.Server.Core.Domain.ValueObject;
 using OrgaSys.Server.Core.Entidade.Movimentos;
 using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Core.Model.Movimentos;
+using OrgaSys.Server.Core.Model.Sistema;
 using OrgaSys.Server.Model.Movimentos.Projeto;
 using OrgaSys.Server.Service.Services.Movimentos;
 
@@ -39,15 +40,16 @@ namespace OrgaSys.Server.Controllers.Movimento
         [Authorize]
         public IActionResult GetById(int id)
         {
-            throw new NotImplementedException();
-        }
+            if (id <= 0) return BadRequest("ID inválido.");
 
-        [HttpGet]
-        [Route("projeto/${projetoId}/list")]
-        [Authorize]
-        public IActionResult GetByProjetoId(int projetoId)
-        {
-            throw new NotImplementedException();
+            // locate activity within company scope
+            var atividade = _atividadeService.ObterPorId(id);
+
+            if (atividade == null) return NotFound("Atividade não encontrada.");
+
+            // map to request model (fields expected by the client form)
+            var model = _mapper.ToMapper<AtividadeRequestModel>(atividade);
+            return Ok(model);
         }
 
         [HttpPost]
@@ -72,10 +74,23 @@ namespace OrgaSys.Server.Controllers.Movimento
         }
 
         [HttpPut]
+        [Route("{id}")]
         [Authorize]
-        public IActionResult Put()
+        public IActionResult Put(int id, [FromBody] AtividadeRequestModel request)
         {
-            throw new NotImplementedException();
+            if (id <= 0) return BadRequest("ID inválido.");
+            if (request == null) return BadRequest("Modelo inválido.");
+
+            var projeto = _projetoService.ObterPorId(CurrentContext.CurrentEmpresaId, request.ProjetoId);
+            if (projeto == null) return BadRequest("Projeto inválido.");
+
+            var atividade = _atividadeService.ObterPorId(id);
+
+            _mapper.ToMapper(request, atividade);
+
+            _atividadeService.Salvar(atividade);
+
+            return Ok();
         }
 
         [HttpPost]

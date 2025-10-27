@@ -19,5 +19,6 @@ namespace OrgaSys.Server.Service.Services.Movimentos
         void Salvar(IList<Atividade> atividades);
         void MoverAtividade(int usuarioId, int atividadeId, int toColumnId, int newIndex);
         IList<Atividade> ObterAtividadesPorColuna(int empresaId, int colunaId);
+        Atividade ObterPorId(int atividadeId);
     }
 }

@@ -122,7 +122,10 @@ namespace OrgaSys.Server.AutoMapper
                 .ForMember(dest => dest.UsuarioResponsavelId, opt => opt.MapFrom(src => src.UsuarioResponsavelId))
                 .ForMember(dest => dest.Ordem, opt => opt.MapFrom(src => src.Ordem))
                 .ForMember(dest => dest.ColunaId, opt => opt.MapFrom(src => src.ColunaId))
-                .ForMember(dest => dest.ProjetoId, opt => opt.MapFrom(src => src.ProjetoId));
+                .ForMember(dest => dest.ProjetoId, opt => opt.MapFrom(src => src.ProjetoId))
+                .ReverseMap()
+                .ForMember(dest => dest.Situacao, opt => opt.MapFrom(src => src.Situacao.HasValue ? src.Situacao.Value.ToString() : null))
+                .ForMember(dest => dest.AtividadePaiId, opt => opt.MapFrom(src => src.AtividadePai != null ? (int?)src.AtividadePai.Id : null));
 
             CreateMap<Atividade, AtividadeModel>()
                 .ForMember(dest => dest.Titulo, opt => opt.MapFrom(src => src.Titulo))

@@ -37,17 +37,83 @@ function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open
         }
     });
 
+    const toInputDate = (value) => {
+        if (!value) return undefined;
+        const d = new Date(value);
+        if (isNaN(d.getTime())) return undefined;
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        return `${yyyy}-${mm}-${dd}`;
+    };
+
+    const carregarAtividadeParaEdicao = async (id) => {
+        setIsLoading(true);
+        try {
+            const resp = await atividadeService.getById(id);
+            const data = resp.data || {};
+            // map response to form fields; usuarioResponsavelId deve ser string para casar com Select
+            formAtividade.reset({
+                titulo: data.titulo ?? '',
+                descricao: data.descricao ?? '',
+                criteriosAvaliacao: data.criteriosAvaliacao ?? '',
+                atividadePaiId: data.atividadePaiId ?? null,
+                situacao: data.situacao ?? 'AFazer',
+                prioridade: data.prioridade ?? 'Media',
+                pontuacao: data.pontuacao ?? undefined,
+                usuarioResponsavelId: data.usuarioResponsavelId != null ? String(data.usuarioResponsavelId) : undefined,
+                // convert backend date/time (ISO) to yyyy-MM-dd for <input type="date">
+                dataPrazo: toInputDate(data.dataPrazo) ?? undefined,
+                ordem: data.ordem ?? undefined,
+                colunaId: data.colunaId ?? colunaId,
+                projetoId: data.projetoId ?? projetoId
+            });
+        } catch (error) {
+            showToast('error', 'Erro ao carregar atividade para edição.');
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
     const salvarAtividade = async (data) => {
         setIsLoading(true);
 
-        // translate selected text to id if needed
-        data.usuarioResponsavelId = participantesProjeto.find(p => p.text === data.usuarioResponsavelId)?.id || null;
+        // ensure usuarioResponsavelId is a number or null
+        data.usuarioResponsavelId = data.usuarioResponsavelId ? Number(data.usuarioResponsavelId) : null;
+
+        // convert dataPrazo from "yyyy-mm-dd" (input) to ISO string expected by backend
+        if (data.dataPrazo) {
+            try {
+                // if already contains T assume ISO; otherwise convert to ISO at midnight UTC
+                if (String(data.dataPrazo).includes('T')) {
+                    // keep as-is
+                } else {
+                    const iso = new Date(data.dataPrazo);
+                    if (!isNaN(iso.getTime())) {
+                        data.dataPrazo = iso.toISOString();
+                    }
+                }
+            } catch {
+                // leave value as-is if conversion fails
+            }
+        } else {
+            data.dataPrazo = null;
+        }
 
         try {
-            const response = await atividadeService.create(data);
-            showToast('success', 'Atividade adicionada com sucesso.');
+            if (atividadeId) {
+                // update
+                await atividadeService.update(atividadeId, data);
+                showToast('success', 'Atividade atualizada com sucesso.');
+            } else {
+                // create
+                const response = await atividadeService.create(data);
+                showToast('success', 'Atividade adicionada com sucesso.');
+            }
+
             // notify parent (saved = true) and close
             if (typeof onClose === 'function') onClose(true);
+            // reset form to defaults for create case
             formAtividade.reset({
                 titulo: '',
                 descricao: '',
@@ -63,7 +129,7 @@ function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open
                 projetoId: projetoId
             });
         } catch (error) {
-            showToast('error', error?.message || 'Erro ao adicionar atividade.');
+            showToast('error', error?.message || 'Erro ao salvar atividade.');
         } finally {
             setIsLoading(false);
         }
@@ -102,6 +168,29 @@ function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open
                 setParticipantesProjeto([]);
             });
     }, [projetoId]);
+
+    // load activity when editing
+    useEffect(() => {
+        if (atividadeId && open) {
+            carregarAtividadeParaEdicao(atividadeId);
+        } else if (!atividadeId && open) {
+            // when opening for create ensure form has correct column/project
+            formAtividade.reset({
+                titulo: '',
+                descricao: '',
+                criteriosAvaliacao: '',
+                atividadePaiId: null,
+                situacao: 'AFazer',
+                prioridade: 'Media',
+                pontuacao: undefined,
+                usuarioResponsavelId: undefined,
+                dataPrazo: undefined,
+                ordem: undefined,
+                colunaId: colunaId,
+                projetoId: projetoId
+            });
+        }
+    }, [atividadeId, open, colunaId, projetoId]);
 
     return (
         <Dialog open={open} onOpenChange={onClose}>
@@ -247,7 +336,7 @@ function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open
                                                     </SelectTrigger>
                                                     <SelectContent>
                                                         {participantesProjeto.map((participante) => (
-                                                            <SelectItem key={`${participante.id}-${participante.text}`} value={participante.text}>
+                                                            <SelectItem key={`${participante.id}-${participante.text}`} value={String(participante.id)}>
                                                                 {participante.text}
                                                             </SelectItem>
                                                         ))}

@@ -28,6 +28,11 @@ namespace OrgaSys.Server.Service.Services.Movimentos
             return _atividadeRepository.ObterAtividades(empresaId, projetoId, usuarioResponsavelId, situacaoAtividade, dataInicio, dataFinal, tipoDataGerencia, isMostrarApenasSemUsuario);
         }
 
+        public Atividade ObterPorId(int atividadeId)
+        {
+            return _atividadeRepository.ObterPorId(atividadeId);
+        }
+
         public IList<AtividadeDashboard> ObterResumoAtividadesPorMes(int empresaId, int? usuarioResponsavelId = null, DateTime? dataInicio = null, DateTime? dataFinal = null)
         {
             return _atividadeRepository.ObterResumoAtividadesPorMes(empresaId, usuarioResponsavelId, dataInicio, dataFinal);

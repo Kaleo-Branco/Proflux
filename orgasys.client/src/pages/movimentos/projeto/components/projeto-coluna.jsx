@@ -62,6 +62,7 @@ function ProjetoColuna({ coluna = {}, atividades = [], participantesProjeto = []
                                     key={atividade.id}
                                     atividade={atividade}
                                     participantesProjeto={participantesProjeto}
+                                    onActivitySaved={onActivitySaved} // propagate project reload callback
                                 />
                             ))
                         ) : (

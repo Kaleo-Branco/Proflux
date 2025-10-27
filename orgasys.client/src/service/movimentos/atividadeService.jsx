@@ -23,6 +23,16 @@ const atividadeService = {
         });
         return response;
     },
+
+    getById: async (id) => {
+        const response = await api.get(`${API_URL}/${id}`);
+        return response;
+    },
+
+    update: async (id, data) => {
+        const response = await api.put(`${API_URL}/${id}`, data);
+        return response;
+    },
 };
 
 export default atividadeService;

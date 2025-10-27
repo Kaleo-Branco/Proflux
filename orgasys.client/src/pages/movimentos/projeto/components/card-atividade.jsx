@@ -1,9 +1,10 @@
-﻿import React from 'react';
+﻿import React, { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import FormCadastroAtividade from '@/pages/movimentos/atividade/components/form-cadastro-atividade';
 
-function CardAtividade({ atividade, participantesProjeto = [] }) {
+function CardAtividade({ atividade, participantesProjeto = [], onActivitySaved = () => {} }) {
     // NOTE: id must match the format used by SortableContext/items in ProjetoColuna:
     // use "atividade-{id}" so we can distinguir from column ids.
     const sortableId = `atividade-${atividade.id}`;
@@ -48,38 +49,67 @@ function CardAtividade({ atividade, participantesProjeto = [] }) {
 
     const priorityColorClass = getPriorityColor(priority);
 
-    return (
-        <div ref={setNodeRef} style={style} {...attributes} {...listeners}>
-            {/* layout: thin colored bar on the left + card */}
-            {/* wrapper gets the rounded corners and clips the stripe so it follows the card curvature */}
-            <div className="flex items-stretch rounded-lg overflow-hidden">
-                <div className={`w-1 ${priorityColorClass}`} />
-                <div className="flex-1">
-                    {/* remove card's own left-side rounding so the stripe and card connect visually */}
-                    <Card className="shadow-sm rounded-none">
-                        <CardContent className="p-3">
-                            <div className="flex justify-between items-start">
-                                <div className="text-sm font-medium text-slate-900 break-words">
-                                    {atividade.titulo || 'Sem título'}
-                                </div>
-                                <div className="ml-2">
-                                    <span className="inline-flex items-center justify-center bg-gray-100 text-gray-800 text-xs font-semibold px-2 py-1 rounded-full">
-                                        {atividade.pontuacao ?? 0}
-                                    </span>
-                                </div>
-                            </div>
+    const [openEdit, setOpenEdit] = useState(false);
 
-                            <div className="mt-2 flex items-center gap-3 text-xs text-slate-600">
-                                <div className="w-7 h-7 rounded-full bg-slate-200 flex items-center justify-center text-[10px] font-semibold">
-                                    {initials || '—'}
+    const handleCloseEdit = (saved) => {
+        setOpenEdit(false);
+        if (saved && typeof onActivitySaved === 'function') {
+            onActivitySaved();
+        }
+    };
+
+    return (
+        <>
+            <div ref={setNodeRef} style={style} {...attributes} {...listeners}>
+                {/* layout: thin colored bar on the left + card */}
+                {/* wrapper gets the rounded corners and clips the stripe so it follows the card curvature */}
+                <div className="flex items-stretch rounded-lg overflow-hidden">
+                    <div className={`w-1 ${priorityColorClass}`} />
+                    <div className="flex-1">
+                        {/* remove card's own left-side rounding so the stripe and card connect visually */}
+                        <Card className="shadow-sm rounded-none">
+                            <CardContent className="p-3">
+                                <div className="flex justify-between items-start">
+                                    {/* Title is now a focused clickable control (opens edit). 
+                                        We stop pointer propagation so clicking the title doesn't start a drag. */}
+                                    <button
+                                        type="button"
+                                        onPointerDown={(e) => { e.stopPropagation(); }} // prevents dnd-kit from starting a drag when pointer down on title
+                                        onClick={(e) => { e.stopPropagation(); if (!isDragging) setOpenEdit(true); }}
+                                        className="text-sm font-medium text-slate-900 break-words text-left p-0 m-0 bg-transparent border-0 cursor-pointer focus:outline-none"
+                                        title={atividade.titulo ?? 'Sem título'}
+                                    >
+                                        {atividade.titulo || 'Sem título'}
+                                    </button>
+
+                                    <div className="ml-2">
+                                        <span className="inline-flex items-center justify-center bg-gray-100 text-gray-800 text-xs font-semibold px-2 py-1 rounded-full">
+                                            {atividade.pontuacao ?? 0}
+                                        </span>
+                                    </div>
                                 </div>
-                                <div className="truncate">{atividade.usuarioResponsavelNome}</div>
-                            </div>
-                        </CardContent>
-                    </Card>
+
+                                <div className="mt-2 flex items-center gap-3 text-xs text-slate-600">
+                                    <div className="w-7 h-7 rounded-full bg-slate-200 flex items-center justify-center text-[10px] font-semibold">
+                                        {initials || '—'}
+                                    </div>
+                                    <div className="truncate">{atividade.usuarioResponsavelNome}</div>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    </div>
                 </div>
             </div>
-        </div>
+
+            {/* Edit dialog */}
+            <FormCadastroAtividade
+                atividadeId={atividade.id}
+                open={openEdit}
+                onClose={handleCloseEdit}
+                colunaId={atividade.colunaId}
+                projetoId={atividade.projetoId}
+            />
+        </>
     );
 }
 
