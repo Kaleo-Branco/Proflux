@@ -85,6 +85,7 @@ namespace OrgaSys.Server.Controllers.Movimento
             }
 
             coluna.Nome = request.Nome;
+            coluna.IsConcluirAtividade = request.IsConcluirAtividade;
             _colunaService.Salvar(CurrentContext.CurrentEmpresaId, CurrentContext.CurrentUsuarioId, coluna);
             return Ok(new { success = true, id = coluna.Id });
         }

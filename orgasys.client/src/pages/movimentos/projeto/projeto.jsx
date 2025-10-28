@@ -13,12 +13,13 @@ import projetoService from '@/service/movimentos/projetoService';
 import helperService from '@/utils/helperService';
 import participanteProjetoService from '@/service/movimentos/participanteProjetoService';
 import atividadeService from '@/service/movimentos/atividadeService';
-import { SearchIcon, ArrowUpDown, Eye, ListFilter } from 'lucide-react';
+import { SearchIcon, ArrowUpDown, Eye, ListFilter, X } from 'lucide-react';
 import ProjetoColuna from "./components/projeto-coluna";
 import usuarioService from "@/service/cadastro/usuarioService";
 import AdicionarParticipanteProjetoSheet from "./components/adicionar-particitante-projeto-sheet";
 import ProjetoAddColuna from "./components/projeto-add-coluna";
 import { DragOverlay } from "@dnd-kit/core";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 import {
   DndContext,
@@ -56,16 +57,29 @@ function Projeto() {
             nome: c?.nome ?? c?.Nome ?? 'Sem nome',
             ordem: Number(c?.ordem ?? c?.Ordem ?? 0),
             projetoId: c?.projetoId ?? c?.ProjetoId ?? (c?.projeto?.id ?? c?.Projeto?.Id) ?? proj?.id ?? proj?.Id ?? null,
+            // ensure we capture the new flag (support different casing)
+            isConcluirAtividade: (c?.isConcluirAtividade ?? c?.IsConcluirAtividade ?? false) === true,
             original: c
         });
 
-        // helper to normalize atividade
+        // helper to normalize atividade (inclui normalização de responsável)
         const normalizeAtividade = (a) => ({
             ...a,
             id: a?.id ?? a?.Id ?? null,
             ordem: (a?.ordem ?? a?.Ordem) != null ? Number(a?.ordem ?? a?.Ordem) : 0,
             colunaId: a?.colunaId ?? a?.ColunaId ?? null,
-            projetoId: a?.projetoId ?? a?.ProjetoId ?? (a?.projetoId ?? proj?.id ?? proj?.Id) ?? proj?.id ?? null
+            projetoId: a?.projetoId ?? a?.ProjetoId ?? (a?.projetoId ?? proj?.id ?? proj?.Id) ?? proj?.id ?? null,
+            // normalize responsible user id/name from different payload shapes
+            usuarioResponsavelId:
+                a?.usuarioResponsavelId ??
+                a?.UsuarioResponsavelId ??
+                (a?.usuarioResponsavel && (a.usuarioResponsavel.id ?? a.usuarioResponsavel.Id)) ??
+                (a?.responsavelId ?? null),
+            usuarioResponsavelNome:
+                a?.usuarioResponsavelNome ??
+                a?.UsuarioResponsavelNome ??
+                (a?.usuarioResponsavel && (a.usuarioResponsavel.text ?? a.usuarioResponsavel.nome ?? a.usuarioResponsavel.name)) ??
+                a?.usuarioResponsavelNome ?? '—'
         });
 
         // build columns map preserving order field
@@ -122,17 +136,23 @@ function Projeto() {
             nome: c.nome,
             ordem: c.ordem,
             projetoId: c.projetoId,
+            // include isConcluirAtividade so UI components receive the flag
+            isConcluirAtividade: !!c.isConcluirAtividade,
             atividades: (c.atividades ?? []).map(a => ({
                 ...a,
                 id: a.id,
                 ordem: a.ordem,
                 colunaId: a.colunaId,
-                projetoId: a.projetoId
+                projetoId: a.projetoId,
+                usuarioResponsavelId: a.usuarioResponsavelId,
+                usuarioResponsavelNome: a.usuarioResponsavelNome
             }))
         }));
     };
 
-    // Local board state for DnD (columns already contain atividades)
+    // baseColumns mantém os dados originais do projeto (sem filtros aplicados)
+    const [baseColunas, setBaseColunas] = useState(buildColumnsWithActivities(projetoResolve));
+    // colunas é o estado usado pela UI — pode ser filtrado localmente
     const [colunas, setColunas] = useState(buildColumnsWithActivities(projetoResolve));
 
     const formProjeto = useForm({
@@ -141,19 +161,92 @@ function Projeto() {
 
     useEffect(() => {
         // When loader/default values change, rebuild columns with atividades
-        setColunas(buildColumnsWithActivities(formProjeto.formState.defaultValues ?? projetoResolve));
+        const built = buildColumnsWithActivities(formProjeto.formState.defaultValues ?? projetoResolve);
+        setBaseColunas(built);
+        setColunas(built);
     }, [formProjeto.formState.defaultValues, projetoResolve]);
 
+    // ensure participantesProjeto is loaded when project id available (populate MultiSelect)
+    useEffect(() => {
+        const id = formProjeto.formState.defaultValues?.id ?? projetoResolve?.id;
+        if (!id) {
+            setParticipantesProjeto([]);
+            return;
+        }
+        
+        usuarioService.getParticipantesDoProjeto(id)
+            .then(response => {
+                setParticipantesProjeto(response.data);
+            })
+            .catch(() => {
+                setParticipantesProjeto([]);
+            });
+    }, [projetoResolve?.id, formProjeto.formState.defaultValues?.id]);
+
     const formBuscaAtividades = useForm({
+        // use the same field names used in the form below
         defaultValues: {
-            NomeAtividade: "",
-            usuariosProjeto: [],
+            atividade: "",
+            usuariosProjeto: null,
             tagId: []
         }
     });
 
-    const buscaAtividades = async (filtro) => {
+    // Apply filters locally against baseColunas
+    const buscaAtividades = (filtro) => {
+        // filtro pode vir do handleSubmit (react-hook-form) — usamos getValues para coerência
+        const values = formBuscaAtividades.getValues();
+        const texto = (values.atividade ?? '').toString().trim().toLowerCase();
+        const usuariosSelecionados = values.usuariosProjeto ?? [];
 
+        // helper: normalize selected user ids into string form for comparison
+        const usuariosSet = new Set((Array.isArray(usuariosSelecionados) ? usuariosSelecionados : [usuariosSelecionados])
+            .filter(v => v !== undefined && v !== null && v !== '')
+            .map(v => {
+                // MultiSelect may return id values or option objects ({id,text,...}) or {value,label}
+                if (typeof v === 'object' && v !== null) {
+                    if ('id' in v) return String(v.id);
+                    if ('value' in v) return String(v.value);
+                    if ('text' in v) return String(v.text);
+                }
+                return String(v);
+            }));
+
+        // if no filters applied, restore original columns
+        const hasTextFilter = texto.length > 0;
+        const hasUserFilter = usuariosSet.size > 0;
+
+        if (!hasTextFilter && !hasUserFilter) {
+            setColunas(baseColunas);
+            return;
+        }
+
+        // produce filtered copy of baseColunas
+        const filtered = baseColunas.map(col => {
+            const atividades = (col.atividades ?? []).filter(a => {
+                // normalize activity title and responsible id
+                const title = (a.titulo ?? a.Titulo ?? a.usuarioResponsavelNome ?? '').toString().toLowerCase();
+                const responsavelId = a.usuarioResponsavelId ?? a.UsuarioResponsavelId ?? (a.usuarioResponsavel && (a.usuarioResponsavel.id ?? a.usuarioResponsavel.Id)) ?? '';
+                const responsavelIdStr = responsavelId != null ? String(responsavelId) : '';
+
+                // title filter
+                if (hasTextFilter && !title.includes(texto)) return false;
+
+                // user filter: if any selected user matches activity responsible
+                if (hasUserFilter) {
+                    if (!usuariosSet.has(responsavelIdStr)) return false;
+                }
+
+                return true;
+            });
+
+            return {
+                ...col,
+                atividades
+            };
+        });
+
+        setColunas(filtered);
     };
 
     const reloadProject = async () => {
@@ -168,13 +261,16 @@ function Projeto() {
             if (projetoAtualizado.data) {
                 // normalize and reset form values safely
                 formProjeto.reset(projetoAtualizado.data);
+
                 // rebuild columns using normalized payload (handles casing / missing arrays)
-                setColunas(buildColumnsWithActivities(projetoAtualizado.data));
+                const built = buildColumnsWithActivities(projetoAtualizado.data);
+                setBaseColunas(built);
+                setColunas(built);
             }
 
             try {
-                const participantes = await participanteProjetoService.getListByProjeto(id);
-                setParticipantesProjeto(participantes);
+                const participantes = await usuarioService.getParticipantesDoProjeto(id);
+                setParticipantesProjeto(participantes.data);
             } catch {
                 showToast('error', 'Erro ao recarregar participantes do projeto.');
             }
@@ -318,7 +414,7 @@ function Projeto() {
         return null;
     };
 
-    // compute activeItem para o DragOverlay
+    // compute activeItem for the DragOverlay
     const activeItem = (() => {
         if (!activeId) return null;
         const atividadeId = parseActivityIdFromSortableId(activeId);
@@ -350,22 +446,56 @@ function Projeto() {
                                         control={formBuscaAtividades.control}
                                         name="atividade"
                                         render={({ field }) => (
-                                            <FormItem className="col-span-8">
+                                            <FormItem className="col-span-4">
                                                 <FormControl>
                                                     <Input type="text" placeholder="Nome da aitivdade" {...field} />
                                                 </FormControl>
                                             </FormItem>
                                         )}
                                     />
+                                    <FormField
+                                        control={formBuscaAtividades.control}
+                                        name="usuariosProjeto"
+                                        render={({ field }) => (
+                                            <FormItem className="col-span-4">
+                                                <FormControl>
+                                                    <div className="flex items-center gap-2">
+                                                        <Select onValueChange={field.onChange} value={field.value ?? undefined}>
+                                                            <SelectTrigger className="w-full">
+                                                                <SelectValue placeholder="Selecione um usuário participante..." />
+                                                            </SelectTrigger>
+                                                            <SelectContent>
+                                                                {participantesProjeto.map((participante) => (
+                                                                    <SelectItem key={`${participante.id}-${participante.text}`} value={String(participante.id)}>
+                                                                        {participante.text}
+                                                                    </SelectItem>
+                                                                ))}
+                                                            </SelectContent>
+                                                        </Select>
+
+                                                        <button
+                                                            type="button"
+                                                            onClick={(e) => { e.stopPropagation(); e.preventDefault(); formBuscaAtividades.setValue('usuariosProjeto', [], { shouldDirty: true }); }}
+                                                            title="Remover usuário do filtro"
+                                                            aria-label="Remover usuário do filtro"
+                                                            className="inline-flex items-center justify-center h-8 w-8 rounded-md text-rose-600 hover:bg-rose-50"
+                                                        >
+                                                            <X className="h-4 w-4" />
+                                                        </button>
+                                                    </div>
+                                                </FormControl>
+                                            </FormItem>
+                                        )}
+                                    />
                                     <div className="grid grid-flow-col col-span-2 justify-items-center gap-2">
-                                        <Button variant="secondary" onClick={() => {
+                                        {/*<Button variant="secondary" onClick={() => {
                                             if (filtroAvancado)
                                                 setFiltroAvancado(false)
                                             else
                                                 setFiltroAvancado(true)
                                         }}>
                                             <ListFilter />
-                                        </Button>
+                                        </Button>*/}
                                         <AdicionarParticipanteProjetoSheet
                                             projetoId={formProjeto.formState.defaultValues?.id ?? projetoResolve?.id}
                                             gerentesProjeto={formProjeto.formState.defaultValues?.gerenteProjeto}
@@ -387,25 +517,7 @@ function Projeto() {
                                     </div>
                                     {filtroAvancado && (
                                         <>
-                                            <div className="col-span-3">
-                                                <FormField
-                                                    control={formBuscaAtividades.control}
-                                                    name="usuariosProjeto"
-                                                    render={({ field }) => (
-                                                        <FormItem>
-                                                            <FormControl>
-                                                                <MultiSelect
-                                                                    placeholder="Usuarios"
-                                                                    options={participantesProjeto}
-                                                                    onValueChange={field.onChange}
-                                                                    value={field.value}
-                                                                />
-                                                            </FormControl>
-                                                        </FormItem>
-                                                    )}
-                                                />
-                                            </div>
-                                            <div className="col-span-3">
+                                            {/*<div className="col-span-3">
                                                 <FormField
                                                     control={formBuscaAtividades.control}
                                                     name="tags"
@@ -422,7 +534,7 @@ function Projeto() {
                                                         </FormItem>
                                                     )}
                                                 />
-                                            </div>
+                                            </div>*/} 
                                         </>
                                     )}
                                 </div>
@@ -432,11 +544,11 @@ function Projeto() {
                 </Card>
                 <div className="col-span-12">
                     <DndContext
-                      sensors={sensors}
-                      collisionDetection={closestCenter}
-                      onDragStart={handleDragStart}
-                      onDragEnd={handleDragEnd}
-                      onDragCancel={handleDragCancel}
+                        sensors={sensors}
+                        collisionDetection={closestCenter}
+                        onDragStart={handleDragStart}
+                        onDragEnd={handleDragEnd}
+                        onDragCancel={handleDragCancel}
                     >
                         <div className="flex flex-row gap-2 overflow-x-auto">
                             {colunas.map((coluna) => (

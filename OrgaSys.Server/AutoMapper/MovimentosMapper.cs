@@ -69,7 +69,8 @@ namespace OrgaSys.Server.AutoMapper
                 ));
 
             CreateMap<Coluna, ColunaModel>()
-                .ForMember(dest => dest.ProjetoId, src => src.MapFrom(x => x.Projeto.Id));
+                .ForMember(dest => dest.ProjetoId, src => src.MapFrom(x => x.Projeto.Id))
+                .ForMember(dest => dest.IsConcluirAtividade, src => src.MapFrom(x => x.IsConcluirAtividade));
 
             CreateMap<Projeto, ProjetoGerenciaModel>()
                 .ForMember(dest => dest.Situacao, src => src.MapFrom(x => x.Situacao.ToString()))

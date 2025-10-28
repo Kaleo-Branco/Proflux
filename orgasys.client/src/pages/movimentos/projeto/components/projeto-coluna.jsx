@@ -30,7 +30,7 @@ function ProjetoColuna({ coluna = {}, atividades = [], participantesProjeto = []
 
     return (
         // add `group` so we can toggle overflow on hover with `group-hover:...`
-        <div ref={setDroppableNodeRef} className="min-w-[250px] max-w-xs flex-shrink-0 group">
+        <div ref={setDroppableNodeRef} className="min-w-[300px] max-w-xs flex-shrink-0 group">
             <Card className="flex flex-col">
                 <CardHeader>
                     <CardTitle className="flex justify-between items-center text-lg font-semibold">

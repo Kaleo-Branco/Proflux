@@ -17,10 +17,12 @@ namespace OrgaSys.Server.Service.Services.Movimentos
     {
 
         private readonly IAtividadeRepository _atividadeRepository;
+        private readonly IColunaRepository _colunaRepository;
 
-        public AtividadeService(IAtividadeRepository atividadeRepository)
+        public AtividadeService(IAtividadeRepository atividadeRepository, IColunaRepository colunaRepository)
         {
             _atividadeRepository = atividadeRepository;
+            _colunaRepository = colunaRepository;
         }
 
         public IList<Atividade>ObterAtividades(int empresaId, int? projetoId = null, int? usuarioResponsavelId = null, SituacaoAtividade? situacaoAtividade = null, DateTime? dataInicio = null, DateTime? dataFinal = null, TipoDataGerencia? tipoDataGerencia = null, bool isMostrarApenasSemUsuario = false)
@@ -113,6 +115,13 @@ namespace OrgaSys.Server.Service.Services.Movimentos
 
             var atividade = _atividadeRepository.ObterPorId(atividadeId);
             if (atividade == null) throw new InvalidOperationException("Atividade não encontrada.");
+
+            var colunaDestino = _colunaRepository.ObterPorId(toColumnId);
+
+            if (colunaDestino != null && colunaDestino.IsConcluirAtividade) {
+                atividade.Situacao = SituacaoAtividade.Concluido;
+                atividade.DataConclusao = DateTime.UtcNow;
+            }
 
             var fromColumnId = atividade.ColunaId;
             var projetoId = atividade.ProjetoId;

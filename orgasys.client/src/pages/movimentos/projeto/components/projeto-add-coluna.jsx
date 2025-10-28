@@ -2,8 +2,10 @@
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
-import { Plus, Trash2, Check } from 'lucide-react';
+import { Settings, Plus, Trash2, Check } from 'lucide-react';
 import colunaService from '@/service/movimentos/colunaService';
+import { Checkbox } from "@/components/ui/checkbox"
+import { Label } from "@/components/ui/label"
 
 /*
   Props:
@@ -34,6 +36,9 @@ function ProjetoAddColuna({ projetoId, colunas = [], onSave = () => {} }) {
   // indica se existe alguma coluna nova (sem id) não salva
   const hasUnsavedNew = useMemo(() => (localCols ?? []).some(c => !c?.id), [localCols]);
 
+  // indica se alguma coluna já está marcada como isConcluirAtividade
+  const hasAnyConcluir = useMemo(() => (localCols ?? []).some(c => !!c?.isConcluirAtividade), [localCols]);
+
   // rolar a aba selecionada para o centro quando mudar
   useEffect(() => {
     const container = tabsContainerRef.current;
@@ -53,7 +58,8 @@ function ProjetoAddColuna({ projetoId, colunas = [], onSave = () => {} }) {
       id: null,
       nome: 'Nova coluna',
       ordem: (localCols.length ?? 0),
-      isNew: true
+      isNew: true,
+      isConcluirAtividade: false
     };
 
     // determine insertion index: right after currently selected tab
@@ -86,6 +92,21 @@ function ProjetoAddColuna({ projetoId, colunas = [], onSave = () => {} }) {
   const updateNome = (idx, novoNome) => {
     const trimmed = typeof novoNome === 'string' ? novoNome.slice(0, 50) : novoNome;
     const next = localCols.map((c, i) => i === idx ? { ...c, nome: trimmed } : c);
+    setLocalCols(next);
+  };
+
+  // update isConcluirAtividade flag on a column
+  // Enforce single-true rule: when setting a column to true, clear the flag on all others.
+  const updateIsConcluirAtividade = (idx, value) => {
+    const bool = !!value;
+    let next;
+    if (bool) {
+      // mark this one true and clear others
+      next = localCols.map((c, i) => i === idx ? { ...c, isConcluirAtividade: true } : { ...c, isConcluirAtividade: false });
+    } else {
+      // unmark only this one
+      next = localCols.map((c, i) => i === idx ? { ...c, isConcluirAtividade: false } : c);
+    }
     setLocalCols(next);
   };
 
@@ -123,13 +144,14 @@ function ProjetoAddColuna({ projetoId, colunas = [], onSave = () => {} }) {
           // criação
           await colunaService.create(projetoId, {
             nome: c.nome,
-            ordem: ordem
+            ordem: ordem,
+            isConcluirAtividade: !!c.isConcluirAtividade
           });
         } else {
           // atualização somente quando necessário (aqui fazemos sempre update por simplicidade)
           // impedir alterar nome do backlog
           if (!isBacklog(c)) {
-            await colunaService.update(c.id, { nome: c.nome });
+            await colunaService.update(c.id, { nome: c.nome, isConcluirAtividade: !!c.isConcluirAtividade });
           }
         }
       }
@@ -152,8 +174,8 @@ function ProjetoAddColuna({ projetoId, colunas = [], onSave = () => {} }) {
       <div className="inline-block align-middle">
         <DialogTrigger asChild>
           <Button variant="secondary" className="mr-2">
-            <Plus className="mr-2 h-4 w-4" />
-            Adicionar coluna
+            <Settings className="mr-2 h-4 w-4" />
+            Colunas
           </Button>
         </DialogTrigger>
       </div>
@@ -225,7 +247,19 @@ function ProjetoAddColuna({ projetoId, colunas = [], onSave = () => {} }) {
               <div id="coluna-nome-help" className="mt-1 text-xs text-muted-foreground">
                 {`${(localCols[selectedIndex]?.nome ?? '').length}/50`}
               </div>
-              <div className="mt-2 flex items-center gap-2">
+
+              {/* Checkbox: isConcluirAtividade (logo abaixo do campo nome) */}
+              <div className="mt-3 flex items-center gap-2">
+                <Checkbox
+                  checked={!!localCols[selectedIndex]?.isConcluirAtividade}
+                  onCheckedChange={(v) => updateIsConcluirAtividade(selectedIndex, v)}
+                  // disabled if backlog OR when another column already has the flag set
+                  disabled={isBacklog(localCols[selectedIndex]) || (hasAnyConcluir && !localCols[selectedIndex]?.isConcluirAtividade)}
+                />
+                <Label className="text-sm select-none">Permitir concluir atividade nessa coluna</Label>
+              </div>
+
+              <div className="mt-10 flex items-center gap-2">
                 {/* remover coluna (exceto backlog) */}
                 <button
                   type="button"

@@ -7,5 +7,6 @@ namespace OrgaSys.Server.Core.Model.Movimentos
         public string Nome { get; set; }
         public int Ordem { get; set; }
         public int ProjetoId { get; set; }
+        public bool IsConcluirAtividade { get; set; }
     }
 }

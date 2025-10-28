@@ -14,6 +14,7 @@ namespace OrgaSys.Server.Core.Entidade.Movimentos
         public virtual bool IsDeletado { get; set; }
         public virtual DateTime? DataDelecao { get; set; }
         public virtual int? UsuarioDelecaoId { get; set; }
+        public virtual bool IsConcluirAtividade { get; set; }
         public virtual int Versao { get; set; }
     }
 }

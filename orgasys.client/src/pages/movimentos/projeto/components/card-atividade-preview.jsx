@@ -29,7 +29,7 @@ function CardAtividadePreview({ atividade, participantesProjeto = [] }) {
     const priorityColorClass = getPriorityColor(priority);
 
     return (
-        <div style={{ width: 290, pointerEvents: 'none' }}>
+        <div style={{ width: 280, pointerEvents: 'none' }}>
             {/* wrapper gets the rounded corners and clips the stripe so it follows the card curvature */}
             <div className="flex items-stretch rounded-lg overflow-hidden">
                 <div className={`w-1 ${priorityColorClass}`} />
