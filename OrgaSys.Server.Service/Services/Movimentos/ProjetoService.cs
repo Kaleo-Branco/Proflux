@@ -35,9 +35,9 @@ namespace OrgaSys.Server.Service.Services.Movimentos
             return projeto;
         }
 
-        public IList<Projeto> ObterTodos(int empresaId, string? nomeProjeto, SituacaoProjeto situacaoProjeto, DateTime? dataInicio = null, DateTime? dataFinal = null)
+        public IList<Projeto> ObterTodos(int empresaId, Usuario usuario, string? nomeProjeto, SituacaoProjeto situacaoProjeto, DateTime? dataInicio = null, DateTime? dataFinal = null)
         {
-            return _projetoRepository.ObterTodos(empresaId, nomeProjeto, situacaoProjeto, dataInicio, dataFinal);
+            return _projetoRepository.ObterTodos(empresaId, usuario, nomeProjeto, situacaoProjeto, dataInicio, dataFinal);
         }
 
         public void Salvar(int empresaId, int usuarioId, Projeto projeto)

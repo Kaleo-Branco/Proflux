@@ -17,45 +17,125 @@ namespace OrgaSys.Server.Repository.Repositories.Movimentos
         {
             _grupoRepository = grupoRepository;
         }
-        public IList<Projeto> ObterTodos(int empresaId, string? nomeProjeto, SituacaoProjeto situacaoProjeto, DateTime? dataInicio = null, DateTime? dataFinal = null)
+        public IList<Projeto> ObterTodos(int empresaId, Usuario usuario, string? nomeProjeto, SituacaoProjeto situacaoProjeto, DateTime? dataInicio = null, DateTime? dataFinal = null)
         {
-            var query = Session.QueryOver<Projeto>()
-                .Where(x => x.EmpresaId == empresaId);
+            // Alias para uso em subqueries
+            Projeto projetoAlias = null;
+            ParticipanteProjeto participanteAlias = null;
+            GerenteProjeto gerenteAlias = null;
 
+            // Base query sobre projetos da empresa
+            var query = Session.QueryOver<Projeto>(() => projetoAlias)
+                .Where(() => projetoAlias.EmpresaId == empresaId);
+
+            // filtro de nome
             if (!string.IsNullOrEmpty(nomeProjeto))
-                query.AndRestrictionOn(x => x.Titulo).IsLike(nomeProjeto, NHibernate.Criterion.MatchMode.Anywhere);
+                query.AndRestrictionOn(() => projetoAlias.Titulo).IsLike(nomeProjeto, NHibernate.Criterion.MatchMode.Anywhere);
 
+            // filtro de situação
             switch (situacaoProjeto)
             {
                 case SituacaoProjeto.EmAndamento:
-                    query.And(x => x.Situacao == SituacaoProjeto.EmAndamento);
+                    query.And(() => projetoAlias.Situacao == SituacaoProjeto.EmAndamento);
                     break;
                 case SituacaoProjeto.Concluido:
-                    query.And(x => x.Situacao == SituacaoProjeto.Concluido);
+                    query.And(() => projetoAlias.Situacao == SituacaoProjeto.Concluido);
                     break;
                 case SituacaoProjeto.Pausado:
-                    query.And(x => x.Situacao == SituacaoProjeto.Pausado);
+                    query.And(() => projetoAlias.Situacao == SituacaoProjeto.Pausado);
                     break;
                 case SituacaoProjeto.Cancelado:
-                    query.And(x => x.Situacao == SituacaoProjeto.Cancelado);
+                    query.And(() => projetoAlias.Situacao == SituacaoProjeto.Cancelado);
                     break;
             }
 
+            // filtro por datas
             if (dataInicio.HasValue && dataFinal.HasValue)
             {
-                query.AndRestrictionOn(x => x.DataCriacao)
+                query.AndRestrictionOn(() => projetoAlias.DataCriacao)
                     .IsBetween(dataInicio).And(dataFinal);
-            } 
+            }
             else if (dataInicio.HasValue)
             {
-                query.And(x => x.DataCriacao >= dataInicio.Value);
+                query.And(() => projetoAlias.DataCriacao >= dataInicio.Value);
             }
             else if (dataFinal.HasValue)
             {
-                query.And(x => x.DataCriacao <= dataFinal.Value);
+                query.And(() => projetoAlias.DataCriacao <= dataFinal.Value);
             }
 
-            return query.List();
+            // Se usuário não informado, retorna lista filtrada apenas por empresa/nome/situação/data
+            if (usuario == null)
+                return query.List();
+
+            // coletar ids de grupos do usuário (pode ser vazia)
+            var grupoIds = usuario.Grupos?.Select(g => g.Id).ToList() ?? new List<int>();
+
+            // Subquery: participante direto (tipo Usuario)
+            var participanteUsuarioSq = QueryOver.Of<ParticipanteProjeto>(() => participanteAlias)
+                .Where(() => participanteAlias.TipoEntidade == TipoEntidade.Usuario)
+                .And(() => participanteAlias.EntidadeId == usuario.Id)
+                .And(() => participanteAlias.Projeto.Id == projetoAlias.Id)
+                .Select(p => p.Id);
+
+            // Subquery: participante por grupo (se houver grupos)
+            ICriterion participanteGrupoCriterion = null;
+            if (grupoIds.Any())
+            {
+                var participanteGrupoSq = QueryOver.Of<ParticipanteProjeto>(() => participanteAlias)
+                    .Where(() => participanteAlias.TipoEntidade == TipoEntidade.GrupoPermissa)
+                    .AndRestrictionOn(() => participanteAlias.EntidadeId).IsIn(grupoIds)
+                    .And(() => participanteAlias.Projeto.Id == projetoAlias.Id)
+                    .Select(p => p.Id);
+
+                participanteGrupoCriterion = Subqueries.Exists(participanteGrupoSq.DetachedCriteria);
+            }
+
+            // Subquery: gerente direto (tipo Usuario)
+            var gerenteUsuarioSq = QueryOver.Of<GerenteProjeto>(() => gerenteAlias)
+                .Where(() => gerenteAlias.EntidadeGerente == TipoEntidade.Usuario)
+                .And(() => gerenteAlias.EntidadeId == usuario.Id)
+                .And(() => gerenteAlias.Projeto.Id == projetoAlias.Id)
+                .Select(g => g.Id);
+
+            // Subquery: gerente por grupo (se houver grupos)
+            ICriterion gerenteGrupoCriterion = null;
+            if (grupoIds.Any())
+            {
+                var gerenteGrupoSq = QueryOver.Of<GerenteProjeto>(() => gerenteAlias)
+                    .Where(() => gerenteAlias.EntidadeGerente == TipoEntidade.GrupoPermissa)
+                    .AndRestrictionOn(() => gerenteAlias.EntidadeId).IsIn(grupoIds)
+                    .And(() => gerenteAlias.Projeto.Id == projetoAlias.Id)
+                    .Select(g => g.Id);
+
+                gerenteGrupoCriterion = Subqueries.Exists(gerenteGrupoSq.DetachedCriteria);
+            }
+
+            // Construir disjunção com todas as formas de permissões:
+            // - usuário é criador do projeto
+            // - usuário é participante direto
+            // - algum grupo do usuário é participante (adicionado somente se houver grupos)
+            // - usuário é gerente direto
+            // - algum grupo do usuário é gerente (adicionado somente se houver grupos)
+            var disjunction = Restrictions.Disjunction();
+            disjunction.Add(Restrictions.Eq(Projections.Property(() => projetoAlias.UsuarioCriacaoId), usuario.Id));
+            disjunction.Add(Subqueries.Exists(participanteUsuarioSq.DetachedCriteria));
+
+            if (participanteGrupoCriterion != null)
+                disjunction.Add(participanteGrupoCriterion);
+
+            disjunction.Add(Subqueries.Exists(gerenteUsuarioSq.DetachedCriteria));
+
+            if (gerenteGrupoCriterion != null)
+                disjunction.Add(gerenteGrupoCriterion);
+
+            query.And(disjunction);
+
+            // Remover duplicados (por causa das subqueries/joins) e retornar
+            return query.List()
+                        .GroupBy(p => p.Id)
+                        .Select(g => g.First())
+                        .ToList();
         }
 
         public IList<Projeto> ObterProjetosDoUsuario(Usuario usuario, string? nomeProjeto, DateTime? dataInicio, DateTime? dataFinal)

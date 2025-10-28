@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import helperService from '@/utils/helperService';
 import usuarioService from '@/service/cadastro/usuarioService';
 import atividadeService from '@/service/movimentos/atividadeService';
-import { Loader2Icon } from 'lucide-react';
+import { Loader2Icon, X } from 'lucide-react';
 
 function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open = false }) {
     const { showToast } = useToast();
@@ -330,18 +330,35 @@ function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open
                                         <FormItem>
                                             <FormLabel>Usuário Responsável</FormLabel>
                                             <FormControl>
-                                                <Select onValueChange={field.onChange} value={field.value ?? ''}>
-                                                    <SelectTrigger className="w-full">
-                                                        <SelectValue />
-                                                    </SelectTrigger>
-                                                    <SelectContent>
-                                                        {participantesProjeto.map((participante) => (
-                                                            <SelectItem key={`${participante.id}-${participante.text}`} value={String(participante.id)}>
-                                                                {participante.text}
-                                                            </SelectItem>
-                                                        ))}
-                                                    </SelectContent>
-                                                </Select>
+                                                <div className="flex items-center gap-2">
+                                                    <Select onValueChange={field.onChange} value={field.value ?? undefined}>
+                                                        <SelectTrigger className="w-full">
+                                                            <SelectValue />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            {participantesProjeto.map((participante) => (
+                                                                <SelectItem key={`${participante.id}-${participante.text}`} value={String(participante.id)}>
+                                                                    {participante.text}
+                                                                </SelectItem>
+                                                            ))}
+                                                        </SelectContent>
+                                                    </Select>
+
+                                                    {/* Clear button: remove selected responsible user */}
+                                                    <button
+                                                        type="button"
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            e.preventDefault();
+                                                            formAtividade.setValue('usuarioResponsavelId', undefined, { shouldDirty: true });
+                                                        }}
+                                                        title="Remover responsável"
+                                                        aria-label="Remover responsável"
+                                                        className="inline-flex items-center justify-center h-8 w-8 rounded-md text-rose-600 hover:bg-rose-50"
+                                                    >
+                                                        <X className="h-4 w-4" />
+                                                    </button>
+                                                </div>
                                             </FormControl>
                                         </FormItem>
                                     )}

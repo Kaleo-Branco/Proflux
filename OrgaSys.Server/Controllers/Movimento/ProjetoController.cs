@@ -10,6 +10,7 @@ using OrgaSys.Server.Service.Services.Sistema;
 using System;
 using System.Linq;
 using System.Collections.Generic;
+using OrgaSys.Server.Core.Entidade.Sistema;
 
 namespace OrgaSys.Server.Controllers.Movimento
 {
@@ -41,7 +42,11 @@ namespace OrgaSys.Server.Controllers.Movimento
             if (model == null)
                 return BadRequest("Modelo inválido.");
 
-            var projetos = _projetoService.ObterTodos(CurrentContext.CurrentEmpresaId, model.NomeProjeto, model.SituacaoProjeto, model.DataInicio, model.DataFinal);
+            var usuarioId = CurrentContext.CurrentUsuarioId;
+
+            Usuario usuario = _usuarioService.GetById(usuarioId);
+
+            var projetos = _projetoService.ObterTodos(CurrentContext.CurrentEmpresaId, usuario, model.NomeProjeto, model.SituacaoProjeto, model.DataInicio, model.DataFinal);
             var projetoModels = _mapper.ToMapper<List<ProjetoListModel>>(projetos);
 
             return Ok(projetoModels);

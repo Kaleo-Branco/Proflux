@@ -115,8 +115,7 @@ namespace OrgaSys.Server.Controllers.Movimento
                     return BadRequest("Coluna destino não pertence ao projeto informado.");
 
                 // Opcional: validar que atividade realmente pertence ao projeto e que fromColumnId condiz com a atividade
-                var atividade = _atividadeService.ObterAtividades(CurrentContext.CurrentEmpresaId, model.ProjetoId)
-                    .FirstOrDefault(a => a.Id == model.AtividadeId);
+                var atividade = _atividadeService.ObterPorId(model.AtividadeId);
 
                 if (atividade == null)
                     return BadRequest("Atividade não encontrada no projeto informado.");
