@@ -79,7 +79,12 @@ function CardAtividade({ atividade, participantesProjeto = [], onActivitySaved =
                                         className="text-sm font-medium text-slate-900 break-words text-left p-0 m-0 bg-transparent border-0 cursor-pointer focus:outline-none"
                                         title={atividade.titulo ?? 'Sem título'}
                                     >
-                                        {atividade.titulo || 'Sem título'}
+                                        <span
+                                            title={atividade.titulo ?? 'Sem título'}
+                                            className="inline-block max-w-[12rem] overflow-hidden text-ellipsis whitespace-nowrap align-middle"
+                                        >
+                                            {atividade.titulo || 'Sem título'}
+                                        </span>
                                     </button>
 
                                     <div className="ml-2">

@@ -33,6 +33,11 @@ const atividadeService = {
         const response = await api.put(`${API_URL}/${id}`, data);
         return response;
     },
+
+    delete: async (id) => {
+        const response = await api.delete(`${API_URL}/${id}`);
+        return response;
+    },
 };
 
 export default atividadeService;

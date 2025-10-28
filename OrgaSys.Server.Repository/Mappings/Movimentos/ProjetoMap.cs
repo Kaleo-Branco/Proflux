@@ -57,7 +57,8 @@ namespace OrgaSys.Server.Repository.Mappings.Movimentos
                 .Cascade.AllDeleteOrphan()
                 .ExtraLazyLoad()
                 .Inverse()
-                .ForeignKeyConstraintName("FK_IdProjetoAtividade");
+                .ForeignKeyConstraintName("FK_IdProjetoAtividade")
+                .Where($"{nameof(Atividade.IsDeletado)} = 0");
             HasMany(x => x.Participantes)
                 .KeyColumn("ProjetoId")
                 .Cascade.AllDeleteOrphan()

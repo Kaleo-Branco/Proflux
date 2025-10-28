@@ -191,5 +191,43 @@ namespace OrgaSys.Server.Service.Services.Movimentos
         {
             return _atividadeRepository.ObterAtividadesPorColuna(empresaId, colunaId);
         }
+
+        // new: excluir atividade e reordenar as atividades restantes na coluna
+        public void ExcluirAtividadeReordenada(int usuarioId, int atividadeId)
+        {
+            if (usuarioId <= 0) throw new ArgumentException("Usuário inválido.", nameof(usuarioId));
+
+            var atividade = _atividadeRepository.ObterPorId(atividadeId);
+            if (atividade == null) throw new InvalidOperationException("Atividade não encontrada.");
+
+            var colunaId = atividade.ColunaId;
+            var oldIndex = atividade.Ordem ?? 0;
+
+            using (var tx = _atividadeRepository.Session.GetCurrentTransaction()?.IsActive == true ? null : _atividadeRepository.Session.BeginTransaction())
+            {
+                try
+                {
+                    // soft delete
+                    atividade.IsDeletado = true;
+                    atividade.DataDelecao = DateTime.UtcNow;
+                    atividade.UsuarioDelecaoId = usuarioId;
+                    _atividadeRepository.Salvar(atividade);
+
+                    // decrement orders for items after the removed one
+                    _atividadeRepository.Session.CreateQuery(
+                        "UPDATE Atividade a SET a.Ordem = a.Ordem - 1 WHERE a.ColunaId = :colId AND a.Ordem > :oldIndex")
+                        .SetParameter("colId", colunaId)
+                        .SetParameter("oldIndex", oldIndex)
+                        .ExecuteUpdate();
+
+                    tx?.Commit();
+                }
+                catch
+                {
+                    tx?.Rollback();
+                    throw;
+                }
+            }
+        }
     }
 }

@@ -38,8 +38,13 @@ function CardAtividadePreview({ atividade, participantesProjeto = [] }) {
                     <Card className="shadow-lg rounded-none">
                         <CardContent className="p-3">
                             <div className="flex justify-between items-start">
-                                <div className="text-sm font-medium text-slate-900 break-words">
-                                    {atividade.titulo || 'Sem título'}
+                                <div
+                                    title={atividade.titulo ?? 'Sem título'}
+                                    className="text-sm font-medium text-slate-900 break-words"
+                                >
+                                    <span className="inline-block max-w-[14rem] overflow-hidden text-ellipsis whitespace-nowrap align-middle">
+                                        {atividade.titulo || 'Sem título'}
+                                    </span>
                                 </div>
                                 <div className="ml-2">
                                     <span className="inline-flex items-center justify-center bg-gray-100 text-gray-800 text-xs font-semibold px-2 py-1 rounded-full">

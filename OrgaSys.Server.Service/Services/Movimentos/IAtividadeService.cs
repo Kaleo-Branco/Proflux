@@ -20,5 +20,6 @@ namespace OrgaSys.Server.Service.Services.Movimentos
         void MoverAtividade(int usuarioId, int atividadeId, int toColumnId, int newIndex);
         IList<Atividade> ObterAtividadesPorColuna(int empresaId, int colunaId);
         Atividade ObterPorId(int atividadeId);
+        void ExcluirAtividadeReordenada(int usuarioId, int atividadeId);
     }
 }

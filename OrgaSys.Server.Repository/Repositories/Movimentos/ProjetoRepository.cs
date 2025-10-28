@@ -7,6 +7,7 @@ using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Repository.Repositories.Infra;
 using OrgaSys.Server.Repository.Repositories.Sistema;
 using System.Data.SqlTypes;
+using System.Linq;
 
 namespace OrgaSys.Server.Repository.Repositories.Movimentos
 {
@@ -67,6 +68,10 @@ namespace OrgaSys.Server.Repository.Repositories.Movimentos
             // Se usuário não informado, retorna lista filtrada apenas por empresa/nome/situação/data
             if (usuario == null)
                 return query.List();
+
+            // Se usuário for admin, retorna todos (respeitando filtros já aplicados: empresa/nome/situação/data)
+            if (usuario.IsAdmin)
+                return query.List().GroupBy(p => p.Id).Select(g => g.First()).ToList();
 
             // coletar ids de grupos do usuário (pode ser vazia)
             var grupoIds = usuario.Grupos?.Select(g => g.Id).ToList() ?? new List<int>();

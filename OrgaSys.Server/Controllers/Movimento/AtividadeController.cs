@@ -93,6 +93,28 @@ namespace OrgaSys.Server.Controllers.Movimento
             return Ok();
         }
 
+        [HttpDelete]
+        [Route("{id}")]
+        [Authorize]
+        public IActionResult Delete(int id)
+        {
+            if (id <= 0) return BadRequest("ID inválido.");
+
+            try
+            {
+                var atividade = _atividadeService.ObterPorId(id);
+                if (atividade == null) return NotFound("Atividade não encontrada.");
+
+                _atividadeService.ExcluirAtividadeReordenada(CurrentContext.CurrentUsuarioId, id);
+
+                return OkSuccess();
+            }
+            catch (Exception ex)
+            {
+                return Erro(ex.Message);
+            }
+        }
+
         [HttpPost]
         [Route("move")]
         [Authorize]

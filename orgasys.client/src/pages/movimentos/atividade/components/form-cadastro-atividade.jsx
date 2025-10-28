@@ -5,18 +5,20 @@ import { Form, FormControl, FormField, FormItem, FormLabel } from '@/components/
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogTrigger, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogClose } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import helperService from '@/utils/helperService';
 import usuarioService from '@/service/cadastro/usuarioService';
 import atividadeService from '@/service/movimentos/atividadeService';
-import { Loader2Icon, X } from 'lucide-react';
+import { Loader2Icon, X, Trash2 } from 'lucide-react';
 
 function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open = false }) {
     const { showToast } = useToast();
     const [situacaoAtividade, setSituacaoAtividade] = useState([]);
     const [prioridades, setPrioridades] = useState([]);
     const [isLoading, setIsLoading] = useState(false);
+    const [isDeleting, setIsDeleting] = useState(false);
+    const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
     const [participantesProjeto, setParticipantesProjeto] = useState([]);
 
@@ -135,6 +137,23 @@ function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open
         }
     };
 
+    const handleDeleteConfirmed = async () => {
+        if (!atividadeId) return;
+        setIsDeleting(true);
+        try {
+            await atividadeService.delete(atividadeId);
+            showToast('success', 'Atividade removida com sucesso.');
+            // close confirm dialog first, then close edit dialog (parent)
+            setConfirmDeleteOpen(false);
+            if (typeof onClose === 'function') onClose(true);
+        } catch (err) {
+            console.error(err);
+            showToast('error', 'Erro ao remover a atividade.');
+        } finally {
+            setIsDeleting(false);
+        }
+    };
+
     useEffect(() => {
         helperService.getSituacaoAtividade()
             .then(response => {
@@ -193,191 +212,226 @@ function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open
     }, [atividadeId, open, colunaId, projetoId]);
 
     return (
-        <Dialog open={open} onOpenChange={onClose}>
-            <DialogContent className="sm:max-w-[1200px]">
-                <Form {...formAtividade}>
-                    <form onSubmit={formAtividade.handleSubmit(salvarAtividade)}>
-                        <DialogHeader>
-                            <DialogTitle>{atividadeId ? 'Editar Atividade' : 'Adicionar Atividade'}</DialogTitle>
-                            <DialogDescription />
-                        </DialogHeader>
-                        <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-start">
-                            <div className="sm:col-span-8 col-span-12 flex flex-col gap-4">
-                                <FormField
-                                    control={formAtividade.control}
-                                    name="titulo"
-                                    rules={{ required: 'Título é obrigatório' }}
-                                    render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Título</FormLabel>
-                                            <FormControl>
-                                                <Input placeholder="Título da atividade" {...field} value={field.value ?? ''} />
-                                            </FormControl>
-                                        </FormItem>
-                                    )}
-                                />
-                                <FormField
-                                    control={formAtividade.control}
-                                    name="descricao"
-                                    render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Descrição</FormLabel>
-                                            <FormControl>
-                                                <Textarea
-                                                    placeholder="Descrição da atividade"
-                                                    className="min-h-[200px] resize-none"
-                                                    {...field}
-                                                    value={field.value ?? ''}
-                                                />
-                                            </FormControl>
-                                        </FormItem>
-                                    )}
-                                />
+        <>
+            <Dialog open={open} onOpenChange={onClose}>
+                <DialogContent className="sm:max-w-[1200px]">
+                    <Form {...formAtividade}>
+                        <form onSubmit={formAtividade.handleSubmit(salvarAtividade)}>
+                            <DialogHeader>
+                                <DialogTitle>{atividadeId ? 'Editar Atividade' : 'Adicionar Atividade'}</DialogTitle>
+                                <DialogDescription />
+                            </DialogHeader>
+                            <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-start">
+                                <div className="sm:col-span-8 col-span-12 flex flex-col gap-4">
+                                    <FormField
+                                        control={formAtividade.control}
+                                        name="titulo"
+                                        rules={{ required: 'Título é obrigatório' }}
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Título</FormLabel>
+                                                <FormControl>
+                                                    <Input placeholder="Título da atividade" {...field} value={field.value ?? ''} />
+                                                </FormControl>
+                                            </FormItem>
+                                        )}
+                                    />
+                                    <FormField
+                                        control={formAtividade.control}
+                                        name="descricao"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Descrição</FormLabel>
+                                                <FormControl>
+                                                    <Textarea
+                                                        placeholder="Descrição da atividade"
+                                                        className="min-h-[200px] resize-none"
+                                                        {...field}
+                                                        value={field.value ?? ''}
+                                                    />
+                                                </FormControl>
+                                            </FormItem>
+                                        )}
+                                    />
 
-                                <FormField
-                                    control={formAtividade.control}
-                                    name="criteriosAvaliacao"
-                                    render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Critérios de Avaliação</FormLabel>
-                                            <FormControl>
-                                                <Textarea
-                                                    placeholder="Critérios de Avaliação da atividade"
-                                                    className="min-h-[200px] resize-none"
-                                                    {...field}
-                                                    value={field.value ?? ''}
-                                                />
-                                            </FormControl>
-                                        </FormItem>
-                                    )}
-                                />
-                            </div>
-                            <div className="sm:col-span-4 col-span-12 w-full flex flex-col gap-4">
-                                <FormField
-                                    control={formAtividade.control}
-                                    name="dataPrazo"
-                                    render={({ field }) => (
-                                        <FormItem className="col-span-2">
-                                            <FormLabel>Data Prazo</FormLabel>
-                                            <FormControl>
-                                                <Input type="date" {...field} value={field.value ?? ''} />
-                                            </FormControl>
-                                        </FormItem>
-                                    )}
-                                />
-                                <FormField
-                                    control={formAtividade.control}
-                                    name="situacao"
-                                    render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Situação</FormLabel>
-                                            <FormControl>
-                                                <Select onValueChange={field.onChange} value={field.value ?? ''}>
-                                                    <SelectTrigger className="w-full">
-                                                        <SelectValue />
-                                                    </SelectTrigger>
-                                                    <SelectContent>
-                                                        {situacaoAtividade.map((situacao) => (
-                                                            <SelectItem key={`${situacao.value}-${situacao.name}`} value={situacao.name}>
-                                                                {situacao.description}
-                                                            </SelectItem>
-                                                        ))}
-                                                    </SelectContent>
-                                                </Select>
-                                            </FormControl>
-                                        </FormItem>
-                                    )}
-                                />
-                                <FormField
-                                    control={formAtividade.control}
-                                    name="prioridade"
-                                    render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Prioridade</FormLabel>
-                                            <FormControl>
-                                                <Select onValueChange={field.onChange} value={field.value ?? ''}>
-                                                    <SelectTrigger className="w-full">
-                                                        <SelectValue />
-                                                    </SelectTrigger>
-                                                    <SelectContent>
-                                                        {prioridades.map((prioridade) => (
-                                                            <SelectItem key={`${prioridade.value}-${prioridade.name}`} value={prioridade.name}>
-                                                                {prioridade.description}
-                                                            </SelectItem>
-                                                        ))}
-                                                    </SelectContent>
-                                                </Select>
-                                            </FormControl>
-                                        </FormItem>
-                                    )}
-                                />
-                                <FormField
-                                    control={formAtividade.control}
-                                    name="pontuacao"
-                                    render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Pontuação</FormLabel>
-                                            <FormControl>
-                                                <Input type="number" placeholder="Pontuação" {...field} value={field.value ?? ''} />
-                                            </FormControl>
-                                        </FormItem>
-                                    )}
-                                />
-                                <FormField
-                                    control={formAtividade.control}
-                                    name="usuarioResponsavelId"
-                                    render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Usuário Responsável</FormLabel>
-                                            <FormControl>
-                                                <div className="flex items-center gap-2">
-                                                    <Select onValueChange={field.onChange} value={field.value ?? undefined}>
+                                    <FormField
+                                        control={formAtividade.control}
+                                        name="criteriosAvaliacao"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Critérios de Avaliação</FormLabel>
+                                                <FormControl>
+                                                    <Textarea
+                                                        placeholder="Critérios de Avaliação da atividade"
+                                                        className="min-h-[200px] resize-none"
+                                                        {...field}
+                                                        value={field.value ?? ''}
+                                                    />
+                                                </FormControl>
+                                            </FormItem>
+                                        )}
+                                    />
+                                </div>
+                                <div className="sm:col-span-4 col-span-12 w-full flex flex-col gap-4">
+                                    <FormField
+                                        control={formAtividade.control}
+                                        name="dataPrazo"
+                                        render={({ field }) => (
+                                            <FormItem className="col-span-2">
+                                                <FormLabel>Data Prazo</FormLabel>
+                                                <FormControl>
+                                                    <Input type="date" {...field} value={field.value ?? ''} />
+                                                </FormControl>
+                                            </FormItem>
+                                        )}
+                                    />
+                                    <FormField
+                                        control={formAtividade.control}
+                                        name="situacao"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Situação</FormLabel>
+                                                <FormControl>
+                                                    <Select onValueChange={field.onChange} value={field.value ?? ''}>
                                                         <SelectTrigger className="w-full">
                                                             <SelectValue />
                                                         </SelectTrigger>
                                                         <SelectContent>
-                                                            {participantesProjeto.map((participante) => (
-                                                                <SelectItem key={`${participante.id}-${participante.text}`} value={String(participante.id)}>
-                                                                    {participante.text}
+                                                            {situacaoAtividade.map((situacao) => (
+                                                                <SelectItem key={`${situacao.value}-${situacao.name}`} value={situacao.name}>
+                                                                    {situacao.description}
                                                                 </SelectItem>
                                                             ))}
                                                         </SelectContent>
                                                     </Select>
+                                                </FormControl>
+                                            </FormItem>
+                                        )}
+                                    />
+                                    <FormField
+                                        control={formAtividade.control}
+                                        name="prioridade"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Prioridade</FormLabel>
+                                                <FormControl>
+                                                    <Select onValueChange={field.onChange} value={field.value ?? ''}>
+                                                        <SelectTrigger className="w-full">
+                                                            <SelectValue />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            {prioridades.map((prioridade) => (
+                                                                <SelectItem key={`${prioridade.value}-${prioridade.name}`} value={prioridade.name}>
+                                                                    {prioridade.description}
+                                                                </SelectItem>
+                                                            ))}
+                                                        </SelectContent>
+                                                    </Select>
+                                                </FormControl>
+                                            </FormItem>
+                                        )}
+                                    />
+                                    <FormField
+                                        control={formAtividade.control}
+                                        name="pontuacao"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Pontuação</FormLabel>
+                                                <FormControl>
+                                                    <Input type="number" placeholder="Pontuação" {...field} value={field.value ?? ''} />
+                                                </FormControl>
+                                            </FormItem>
+                                        )}
+                                    />
+                                    <FormField
+                                        control={formAtividade.control}
+                                        name="usuarioResponsavelId"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Usuário Responsável</FormLabel>
+                                                <FormControl>
+                                                    <div className="flex items-center gap-2">
+                                                        <Select onValueChange={field.onChange} value={field.value ?? undefined}>
+                                                            <SelectTrigger className="w-full">
+                                                                <SelectValue />
+                                                            </SelectTrigger>
+                                                            <SelectContent>
+                                                                {participantesProjeto.map((participante) => (
+                                                                    <SelectItem key={`${participante.id}-${participante.text}`} value={String(participante.id)}>
+                                                                        {participante.text}
+                                                                    </SelectItem>
+                                                                ))}
+                                                            </SelectContent>
+                                                        </Select>
 
-                                                    {/* Clear button: remove selected responsible user */}
-                                                    <button
-                                                        type="button"
-                                                        onClick={(e) => {
-                                                            e.stopPropagation();
-                                                            e.preventDefault();
-                                                            formAtividade.setValue('usuarioResponsavelId', undefined, { shouldDirty: true });
-                                                        }}
-                                                        title="Remover responsável"
-                                                        aria-label="Remover responsável"
-                                                        className="inline-flex items-center justify-center h-8 w-8 rounded-md text-rose-600 hover:bg-rose-50"
-                                                    >
-                                                        <X className="h-4 w-4" />
-                                                    </button>
-                                                </div>
-                                            </FormControl>
-                                        </FormItem>
-                                    )}
-                                />
+                                                        {/* Clear button: remove selected responsible user */}
+                                                        <button
+                                                            type="button"
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                e.preventDefault();
+                                                                formAtividade.setValue('usuarioResponsavelId', undefined, { shouldDirty: true });
+                                                            }}
+                                                            title="Remover responsável"
+                                                            aria-label="Remover responsável"
+                                                            className="inline-flex items-center justify-center h-8 w-8 rounded-md text-rose-600 hover:bg-rose-50"
+                                                        >
+                                                            <X className="h-4 w-4" />
+                                                        </button>
+                                                    </div>
+                                                </FormControl>
+                                            </FormItem>
+                                        )}
+                                    />
+                                </div>
                             </div>
-                        </div>
-                        <DialogFooter className="col-span-12 mt-4">
-                            <DialogClose asChild>
-                                <Button variant="outline" onClick={() => onClose(false)}>Cancelar</Button>
-                            </DialogClose>
-                            <Button type="submit" disabled={isLoading}>
-                                {isLoading ? <Loader2Icon className="animate-spin" /> : null}
-                                Salvar
-                            </Button>
-                        </DialogFooter>
-                    </form>
-                </Form>
-            </DialogContent>
-        </Dialog>
+                            <DialogFooter className="col-span-12 mt-4 flex items-center gap-2">
+                                {/* Delete button (only when editing an existing activity) */}
+                                {atividadeId && (
+                                    <Button
+                                        type="button"
+                                        variant="destructive"
+                                        onClick={(e) => { e.stopPropagation(); e.preventDefault(); setConfirmDeleteOpen(true); }}
+                                        disabled={isDeleting}
+                                    >
+                                        {isDeleting ? <Loader2Icon className="animate-spin mr-2" /> : <Trash2 className="mr-2 h-4 w-4" />}
+                                        Excluir
+                                    </Button>
+                                )}
+
+                                <DialogClose asChild>
+                                    <Button variant="outline" onClick={() => onClose(false)}>Cancelar</Button>
+                                </DialogClose>
+
+                                <Button type="submit" disabled={isLoading}>
+                                    {isLoading ? <Loader2Icon className="animate-spin" /> : null}
+                                    Salvar
+                                </Button>
+                            </DialogFooter>
+                        </form>
+                    </Form>
+                </DialogContent>
+            </Dialog>
+
+            {/* Confirm delete dialog */}
+            <Dialog open={confirmDeleteOpen} onOpenChange={setConfirmDeleteOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Confirma exclusão</DialogTitle>
+                        <DialogDescription>Tem certeza que deseja excluir essa atividade? Esta ação não pode ser desfeita.</DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <DialogClose asChild>
+                            <Button variant="ghost" onClick={() => setConfirmDeleteOpen(false)}>Cancelar</Button>
+                        </DialogClose>
+                        <Button variant="destructive" onClick={handleDeleteConfirmed} disabled={isDeleting}>
+                            {isDeleting ? <Loader2Icon className="animate-spin mr-2" /> : <Trash2 className="mr-2 h-4 w-4" />}
+                            Excluir
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        </>
     );
 };
 
