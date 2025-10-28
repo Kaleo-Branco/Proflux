@@ -1,4 +1,5 @@
-﻿using OrgaSys.Server.Core.Domain.ValueObject;
+﻿using NHibernate;
+using OrgaSys.Server.Core.Domain.ValueObject;
 using OrgaSys.Server.Core.Entidade.Movimentos;
 using OrgaSys.Server.Core.Entidade.Sistema;
 using OrgaSys.Server.Core.Infra;
@@ -90,17 +91,19 @@ namespace OrgaSys.Server.Service.Services.Movimentos
                 }
             }
 
-            using var transaction = _projetoRepository.Session.BeginTransaction();
-            try
+            using (var transaction = _projetoRepository.Session.GetCurrentTransaction()?.IsActive == true ? null : _projetoRepository.Session.BeginTransaction())
             {
-                _projetoRepository.Salvar(projeto);
+                try
+                {
+                    _projetoRepository.Salvar(projeto);
 
-                transaction.Commit();
-            }
-            catch(Exception ex)
-            {
-                transaction.Rollback();
-                throw new Exception("Erro ao salvar projeto.", ex);
+                    transaction.Commit();
+                }
+                catch (Exception ex)
+                {
+                    transaction.Rollback();
+                    throw new Exception("Erro ao salvar projeto.", ex);
+                }
             }
         }
 
@@ -121,6 +124,30 @@ namespace OrgaSys.Server.Service.Services.Movimentos
 
 
             return projetos;
+        }
+
+        public void Excluir(Projeto projeto, int usuarioId)
+        {
+            if (projeto == null)
+                throw new FactoringException("Projeto não encontrado.");
+
+            projeto.IsDeletado = true;
+            projeto.UsuarioCriacaoId = usuarioId;
+
+            using (var transaction = _projetoRepository.Session.GetCurrentTransaction()?.IsActive == true ? null : _projetoRepository.Session.BeginTransaction())
+            {
+                try
+                {
+                    _projetoRepository.Salvar(projeto);
+
+                    transaction.Commit();
+                }
+                catch (Exception ex)
+                {
+                    transaction.Rollback();
+                    throw new Exception("Erro ao excluir projeto.", ex);
+                }
+            }
         }
     }
 }

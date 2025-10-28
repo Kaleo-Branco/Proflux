@@ -20,6 +20,7 @@ import AdicionarParticipanteProjetoSheet from "./components/adicionar-particitan
 import ProjetoAddColuna from "./components/projeto-add-coluna";
 import { DragOverlay } from "@dnd-kit/core";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import authorizeService from "@/utils/authorizeService";
 
 import {
   DndContext,
@@ -41,6 +42,12 @@ function Projeto() {
     const [participantesProjeto, setParticipantesProjeto] = useState([]);
     const [participantesProjetoDataPicker, setParticipantesProjetoDataPicker] = useState([]);
     const [activeId, setActiveId] = useState(null);
+
+    // permissions
+    const canMoveActivities = authorizeService.hasPermission("MOV.PROJETO_MOVER_ATIVIDADE");
+    const canEditActivity = authorizeService.hasPermission("MOV.PROJETO_EDITAR_ATIVIDADE");
+    const canEditColumns = authorizeService.hasPermission("MOV.PROJETO_EDITAR_COLUNA");
+    const canManageProject = authorizeService.hasPermission("MOV.PROJETO_U");
 
     // Helper: build columns attaching atividades to each coluna.
     // Defensive: accept either camelCase or PascalCase and normalize missing fields.
@@ -282,10 +289,11 @@ function Projeto() {
     };
 
     const sensors = useSensors(
-      useSensor(PointerSensor)
+      ...(canMoveActivities ? [useSensor(PointerSensor)] : [])
     );
 
     const handleDragStart = ({ active }) => {
+        if (!canMoveActivities) return;
         setActiveId(String(active.id));
     };
 
@@ -294,6 +302,7 @@ function Projeto() {
     };
 
     const handleDragEnd = async (event) => {
+        if (!canMoveActivities) return;
         const { active, over } = event;
         if (!over) return;
 
@@ -496,17 +505,21 @@ function Projeto() {
                                         }}>
                                             <ListFilter />
                                         </Button>*/}
-                                        <AdicionarParticipanteProjetoSheet
-                                            projetoId={formProjeto.formState.defaultValues?.id ?? projetoResolve?.id}
-                                            gerentesProjeto={formProjeto.formState.defaultValues?.gerenteProjeto}
-                                            empresaId={formProjeto.formState.defaultValues?.empresaId}
-                                            onSave={reloadProject}
-                                        />
+                                        {/* Only render participant sheet when user may manage project participants */}
+                                        {canManageProject && (
+                                            <AdicionarParticipanteProjetoSheet
+                                                projetoId={formProjeto.formState.defaultValues?.id ?? projetoResolve?.id}
+                                                gerentesProjeto={formProjeto.formState.defaultValues?.gerenteProjeto}
+                                                empresaId={formProjeto.formState.defaultValues?.empresaId}
+                                                onSave={reloadProject}
+                                            />
+                                        )}
                                         {/* Novo botão: abrir dialog para adicionar/editar colunas */}
                                         <ProjetoAddColuna
                                             projetoId={formProjeto.formState.defaultValues?.id ?? projetoResolve?.id}
                                             colunas={colunas}
                                             onSave={reloadProject}
+                                            canManageProject={canEditColumns}
                                         />
                                     </div>
                                     <div className="flex flex-row-reverse col-span-2 place-items-end">
@@ -558,6 +571,8 @@ function Projeto() {
                                     atividades={coluna.atividades}
                                     participantesProjeto={participantesProjeto}
                                     onActivitySaved={reloadProject}
+                                    canMoveActivities={canMoveActivities}
+                                    canEditActivity={canEditActivity}
                                 />
                             ))}
                         </div>

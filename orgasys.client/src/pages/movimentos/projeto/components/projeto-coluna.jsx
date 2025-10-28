@@ -8,7 +8,7 @@ import CardAtividade from "./card-atividade";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { useDroppable } from "@dnd-kit/core";
 
-function ProjetoColuna({ coluna = {}, atividades = [], participantesProjeto = [], onActivitySaved }) {
+function ProjetoColuna({ coluna = {}, atividades = [], participantesProjeto = [], onActivitySaved, canMoveActivities = true, canEditActivity = true }) {
     const [abrirDialogAtividade, setAbrirDialogAtividade] = useState(false);
 
     const handleOpenDialog = () => setAbrirDialogAtividade(true);
@@ -21,16 +21,22 @@ function ProjetoColuna({ coluna = {}, atividades = [], participantesProjeto = []
 
     // droppable id for the column container (used by DnD collision to return a column when dropping on empty space)
     const columnDroppableId = `col-${coluna.id}`;
-    const { setNodeRef: setDroppableNodeRef } = useDroppable({
-        id: columnDroppableId
-    });
+
+    // register droppable only when moves are allowed
+    let setDroppableNodeRef = null;
+    if (canMoveActivities) {
+        const { setNodeRef } = useDroppable({
+            id: columnDroppableId
+        });
+        setDroppableNodeRef = setNodeRef;
+    }
 
     // sortable item ids must match what CardAtividade uses: "atividade-{id}"
     const items = (atividades ?? []).map(a => `atividade-${a.id}`);
 
     return (
         // add `group` so we can toggle overflow on hover with `group-hover:...`
-        <div ref={setDroppableNodeRef} className="min-w-[300px] max-w-xs flex-shrink-0 group">
+        <div ref={setDroppableNodeRef ?? undefined} className="min-w-[300px] max-w-xs flex-shrink-0 group">
             <Card className="flex flex-col">
                 <CardHeader>
                     <CardTitle className="flex justify-between items-center text-lg font-semibold">
@@ -63,6 +69,8 @@ function ProjetoColuna({ coluna = {}, atividades = [], participantesProjeto = []
                                     atividade={atividade}
                                     participantesProjeto={participantesProjeto}
                                     onActivitySaved={onActivitySaved} // propagate project reload callback
+                                    canMoveActivities={canMoveActivities}
+                                    canEditActivity={canEditActivity}
                                 />
                             ))
                         ) : (
@@ -80,6 +88,8 @@ function ProjetoColuna({ coluna = {}, atividades = [], participantesProjeto = []
                     onClose={handleCloseDialog}
                     colunaId={coluna.id}
                     projetoId={coluna.projetoId}
+                    // pass edit permission so form can disable inputs when not allowed
+                    canEditActivity={canEditActivity}
                 />
             )}
         </div>

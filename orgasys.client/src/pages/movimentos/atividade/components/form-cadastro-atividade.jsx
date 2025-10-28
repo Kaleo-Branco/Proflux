@@ -12,7 +12,7 @@ import usuarioService from '@/service/cadastro/usuarioService';
 import atividadeService from '@/service/movimentos/atividadeService';
 import { Loader2Icon, X, Trash2 } from 'lucide-react';
 
-function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open = false }) {
+function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open = false, canEditActivity = true }) {
     const { showToast } = useToast();
     const [situacaoAtividade, setSituacaoAtividade] = useState([]);
     const [prioridades, setPrioridades] = useState([]);
@@ -78,6 +78,11 @@ function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open
     };
 
     const salvarAtividade = async (data) => {
+        if (!canEditActivity) {
+            showToast('error', 'Sem permissão para editar atividades deste projeto.');
+            return;
+        }
+
         setIsLoading(true);
 
         // ensure usuarioResponsavelId is a number or null
@@ -138,7 +143,7 @@ function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open
     };
 
     const handleDeleteConfirmed = async () => {
-        if (!atividadeId) return;
+        if (!atividadeId || !canEditActivity) return;
         setIsDeleting(true);
         try {
             await atividadeService.delete(atividadeId);
@@ -231,7 +236,7 @@ function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open
                                             <FormItem>
                                                 <FormLabel>Título</FormLabel>
                                                 <FormControl>
-                                                    <Input placeholder="Título da atividade" {...field} value={field.value ?? ''} />
+                                                    <Input placeholder="Título da atividade" {...field} value={field.value ?? ''} disabled={!canEditActivity} />
                                                 </FormControl>
                                             </FormItem>
                                         )}
@@ -248,6 +253,7 @@ function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open
                                                         className="min-h-[200px] resize-none"
                                                         {...field}
                                                         value={field.value ?? ''}
+                                                        disabled={!canEditActivity}
                                                     />
                                                 </FormControl>
                                             </FormItem>
@@ -266,6 +272,7 @@ function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open
                                                         className="min-h-[200px] resize-none"
                                                         {...field}
                                                         value={field.value ?? ''}
+                                                        disabled={!canEditActivity}
                                                     />
                                                 </FormControl>
                                             </FormItem>
@@ -280,7 +287,7 @@ function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open
                                             <FormItem className="col-span-2">
                                                 <FormLabel>Data Prazo</FormLabel>
                                                 <FormControl>
-                                                    <Input type="date" {...field} value={field.value ?? ''} />
+                                                    <Input type="date" {...field} value={field.value ?? ''} disabled={!canEditActivity} />
                                                 </FormControl>
                                             </FormItem>
                                         )}
@@ -292,7 +299,7 @@ function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open
                                             <FormItem>
                                                 <FormLabel>Situação</FormLabel>
                                                 <FormControl>
-                                                    <Select onValueChange={field.onChange} value={field.value ?? ''}>
+                                                    <Select onValueChange={field.onChange} value={field.value ?? ''} disabled={!canEditActivity}>
                                                         <SelectTrigger className="w-full">
                                                             <SelectValue />
                                                         </SelectTrigger>
@@ -315,7 +322,7 @@ function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open
                                             <FormItem>
                                                 <FormLabel>Prioridade</FormLabel>
                                                 <FormControl>
-                                                    <Select onValueChange={field.onChange} value={field.value ?? ''}>
+                                                    <Select onValueChange={field.onChange} value={field.value ?? ''} disabled={!canEditActivity}>
                                                         <SelectTrigger className="w-full">
                                                             <SelectValue />
                                                         </SelectTrigger>
@@ -338,7 +345,7 @@ function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open
                                             <FormItem>
                                                 <FormLabel>Pontuação</FormLabel>
                                                 <FormControl>
-                                                    <Input type="number" placeholder="Pontuação" {...field} value={field.value ?? ''} />
+                                                    <Input type="number" placeholder="Pontuação" {...field} value={field.value ?? ''} disabled={!canEditActivity} />
                                                 </FormControl>
                                             </FormItem>
                                         )}
@@ -351,7 +358,7 @@ function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open
                                                 <FormLabel>Usuário Responsável</FormLabel>
                                                 <FormControl>
                                                     <div className="flex items-center gap-2">
-                                                        <Select onValueChange={field.onChange} value={field.value ?? undefined}>
+                                                        <Select onValueChange={field.onChange} value={field.value ?? undefined} disabled={!canEditActivity}>
                                                             <SelectTrigger className="w-full">
                                                                 <SelectValue />
                                                             </SelectTrigger>
@@ -392,7 +399,7 @@ function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open
                                         type="button"
                                         variant="destructive"
                                         onClick={(e) => { e.stopPropagation(); e.preventDefault(); setConfirmDeleteOpen(true); }}
-                                        disabled={isDeleting}
+                                        disabled={isDeleting || !canEditActivity}
                                     >
                                         {isDeleting ? <Loader2Icon className="animate-spin mr-2" /> : <Trash2 className="mr-2 h-4 w-4" />}
                                         Excluir
@@ -403,7 +410,7 @@ function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open
                                     <Button variant="outline" onClick={() => onClose(false)}>Cancelar</Button>
                                 </DialogClose>
 
-                                <Button type="submit" disabled={isLoading}>
+                                <Button type="submit" disabled={isLoading || !canEditActivity}>
                                     {isLoading ? <Loader2Icon className="animate-spin" /> : null}
                                     Salvar
                                 </Button>
@@ -424,7 +431,7 @@ function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open
                         <DialogClose asChild>
                             <Button variant="ghost" onClick={() => setConfirmDeleteOpen(false)}>Cancelar</Button>
                         </DialogClose>
-                        <Button variant="destructive" onClick={handleDeleteConfirmed} disabled={isDeleting}>
+                        <Button variant="destructive" onClick={handleDeleteConfirmed} disabled={isDeleting || !canEditActivity}>
                             {isDeleting ? <Loader2Icon className="animate-spin mr-2" /> : <Trash2 className="mr-2 h-4 w-4" />}
                             Excluir
                         </Button>

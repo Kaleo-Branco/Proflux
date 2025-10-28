@@ -1,5 +1,6 @@
 ﻿import React from 'react';
 import { Card, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 
 function CardAtividadePreview({ atividade, participantesProjeto = [] }) {
 
@@ -28,6 +29,25 @@ function CardAtividadePreview({ atividade, participantesProjeto = [] }) {
 
     const priorityColorClass = getPriorityColor(priority);
 
+    // map activity situation to badge variant (same mapping used in PaginaPrincipal)
+    const getSituacaoVariant = (situacao) => {
+        if (!situacao) return 'default';
+        switch ((situacao ?? '').toString()) {
+            case 'AFazer':
+                return 'secondary';
+            case 'EmProgresso':
+                return 'info';
+            case 'Concluido':
+                return 'default';
+            case 'Bloqueado':
+                return 'destructive';
+            case 'Atraso':
+                return 'warning';
+            default:
+                return 'default';
+        }
+    };
+
     return (
         <div style={{ width: 280, pointerEvents: 'none' }}>
             {/* wrapper gets the rounded corners and clips the stripe so it follows the card curvature */}
@@ -36,28 +56,40 @@ function CardAtividadePreview({ atividade, participantesProjeto = [] }) {
                 <div className="flex-1">
                     {/* remove card's own left-side rounding so the stripe and card connect visually */}
                     <Card className="shadow-lg rounded-none">
-                        <CardContent className="p-3">
+                        <CardContent className="p-2">
                             <div className="flex justify-between items-start">
                                 <div
                                     title={atividade.titulo ?? 'Sem título'}
                                     className="text-sm font-medium text-slate-900 break-words"
                                 >
-                                    <span className="inline-block max-w-[14rem] overflow-hidden text-ellipsis whitespace-nowrap align-middle">
+                                    <span className="font-medium inline-block max-w-[14rem] overflow-hidden text-ellipsis whitespace-nowrap align-middle">
                                         {atividade.titulo || 'Sem título'}
                                     </span>
                                 </div>
                                 <div className="ml-2">
-                                    <span className="inline-flex items-center justify-center bg-gray-100 text-gray-800 text-xs font-semibold px-2 py-1 rounded-full">
+                                    <span className="inline-flex items-center justify-center bg-gray-100 text-gray-800 text-xs font-semibold px-2 py-0.5 rounded-full">
                                         {atividade.pontuacao ?? 0}
                                     </span>
                                 </div>
                             </div>
 
-                            <div className="mt-2 flex items-center gap-3 text-xs text-slate-600">
-                                <div className="w-7 h-7 rounded-full bg-slate-200 flex items-center justify-center text-[10px] font-semibold">
-                                    {initials || '—'}
+                            <div className="mt-1 flex flex-col gap-0.5 text-xs text-slate-600">
+                                <div className="flex items-center gap-2">
+                                    <div className="w-6 h-6 rounded-full bg-slate-200 flex items-center justify-center text-[9px] font-semibold">
+                                        {initials || '—'}
+                                    </div>
+                                    <div className="truncate text-sm">{atividade.usuarioResponsavelNome}</div>
                                 </div>
-                                <div className="truncate">{atividade.usuarioResponsavelNome}</div>
+
+                                {/* Badge showing activity situation, placed below usuarioResponsavelNome */}
+                                <div className="mt-1">
+                                    <Badge variant={getSituacaoVariant(atividade.situacao)}>
+                                        {atividade.situacaoDescription || atividade.situacao || '—'}
+                                    </Badge>
+                                </div>
+                                <div className="mt-1 italic">
+                                    Prioridade: {atividade.prioridade}
+                                </div>
                             </div>
                         </CardContent>
                     </Card>

@@ -6,15 +6,19 @@ import { Settings, Plus, Trash2, Check } from 'lucide-react';
 import colunaService from '@/service/movimentos/colunaService';
 import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
+import authorizeService from "@/utils/authorizeService"
 
 /*
   Props:
    - projetoId: id do projeto atual
    - colunas: lista de colunas (array) — cada item { id, nome, ordem, ... }
    - onSave: callback para executar após salvar (ex: reloadProject)
+   - canManageProject: optional prop to control whether user can edit columns/participants
 */
-function ProjetoAddColuna({ projetoId, colunas = [], onSave = () => {} }) {
+function ProjetoAddColuna({ projetoId, colunas = [], onSave = () => {}, canManageProject: propCanManage }) {
   const [open, setOpen] = useState(false);
+
+  const canManageProject = typeof propCanManage === 'boolean' ? propCanManage : authorizeService.hasPermission("MOV.PROJETO_U");
 
   // manter cópia local das colunas para edição dentro do dialog
   const initial = useMemo(() => (colunas ?? []).map(c => ({ ...c })), [colunas]);
@@ -50,6 +54,9 @@ function ProjetoAddColuna({ projetoId, colunas = [], onSave = () => {} }) {
   }, [selectedIndex, localCols.length]);
 
   const addColumn = () => {
+    // only allow adding if user has manage permission
+    if (!canManageProject) return;
+
     // trava adicional em código (além do disable no botão)
     if (isSaving || hasUnsavedNew) return;
 
@@ -80,6 +87,7 @@ function ProjetoAddColuna({ projetoId, colunas = [], onSave = () => {} }) {
   };
 
   const removeColumn = (idx) => {
+    if (!canManageProject) return;
     const c = localCols[idx];
     // prevent removing backlog if name 'Backlog' (case-insensitive)
     if (String((c?.nome ?? '')).toLowerCase() === 'backlog') return;
@@ -90,6 +98,7 @@ function ProjetoAddColuna({ projetoId, colunas = [], onSave = () => {} }) {
 
   // enforce a 50-character limit on column names
   const updateNome = (idx, novoNome) => {
+    if (!canManageProject) return;
     const trimmed = typeof novoNome === 'string' ? novoNome.slice(0, 50) : novoNome;
     const next = localCols.map((c, i) => i === idx ? { ...c, nome: trimmed } : c);
     setLocalCols(next);
@@ -98,6 +107,7 @@ function ProjetoAddColuna({ projetoId, colunas = [], onSave = () => {} }) {
   // update isConcluirAtividade flag on a column
   // Enforce single-true rule: when setting a column to true, clear the flag on all others.
   const updateIsConcluirAtividade = (idx, value) => {
+    if (!canManageProject) return;
     const bool = !!value;
     let next;
     if (bool) {
@@ -113,6 +123,11 @@ function ProjetoAddColuna({ projetoId, colunas = [], onSave = () => {} }) {
   const isBacklog = (c) => String((c?.nome ?? '')).toLowerCase() === 'backlog';
 
   const saveAll = async () => {
+    if (!canManageProject) {
+      setError('Sem permissão para editar colunas deste projeto.');
+      return;
+    }
+
     setIsSaving(true);
     setError(null);
     try {
@@ -196,8 +211,8 @@ function ProjetoAddColuna({ projetoId, colunas = [], onSave = () => {} }) {
             <button
               type="button"
               onClick={addColumn}
-              disabled={isSaving || hasUnsavedNew}
-              className={`text-sm inline-flex items-center gap-2 ${isSaving || hasUnsavedNew ? 'opacity-50 pointer-events-none text-muted-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+              disabled={!canManageProject || isSaving || hasUnsavedNew}
+              className={`text-sm inline-flex items-center gap-2 ${(!canManageProject || isSaving || hasUnsavedNew) ? 'opacity-50 pointer-events-none text-muted-foreground' : 'text-muted-foreground hover:text-foreground'}`}
             >
               <Plus className="h-4 w-4" /> Adicionar coluna
             </button>
@@ -240,7 +255,7 @@ function ProjetoAddColuna({ projetoId, colunas = [], onSave = () => {} }) {
               <Input
                 value={localCols[selectedIndex]?.nome ?? ''}
                 onChange={(e) => updateNome(selectedIndex, e.target.value)}
-                disabled={isBacklog(localCols[selectedIndex])}
+                disabled={isBacklog(localCols[selectedIndex]) || !canManageProject}
                 maxLength={50}
                 aria-describedby="coluna-nome-help"
               />
@@ -253,8 +268,8 @@ function ProjetoAddColuna({ projetoId, colunas = [], onSave = () => {} }) {
                 <Checkbox
                   checked={!!localCols[selectedIndex]?.isConcluirAtividade}
                   onCheckedChange={(v) => updateIsConcluirAtividade(selectedIndex, v)}
-                  // disabled if backlog OR when another column already has the flag set
-                  disabled={isBacklog(localCols[selectedIndex]) || (hasAnyConcluir && !localCols[selectedIndex]?.isConcluirAtividade)}
+                  // disabled if backlog OR when another column already has the flag set OR user cannot manage project
+                  disabled={isBacklog(localCols[selectedIndex]) || (hasAnyConcluir && !localCols[selectedIndex]?.isConcluirAtividade) || !canManageProject}
                 />
                 <Label className="text-sm select-none">Permitir concluir atividade nessa coluna</Label>
               </div>
@@ -264,7 +279,7 @@ function ProjetoAddColuna({ projetoId, colunas = [], onSave = () => {} }) {
                 <button
                   type="button"
                   onClick={() => removeColumn(selectedIndex)}
-                  className={`inline-flex items-center gap-2 text-sm text-rose-600 ${isBacklog(localCols[selectedIndex]) ? 'opacity-50 pointer-events-none' : 'hover:underline'}`}
+                  className={`inline-flex items-center gap-2 text-sm text-rose-600 ${isBacklog(localCols[selectedIndex]) || !canManageProject ? 'opacity-50 pointer-events-none' : 'hover:underline'}`}
                 >
                   <Trash2 className="h-4 w-4" /> Remover
                 </button>
@@ -282,7 +297,7 @@ function ProjetoAddColuna({ projetoId, colunas = [], onSave = () => {} }) {
           <DialogClose asChild>
             <Button variant="ghost" className="mr-2">Cancelar</Button>
           </DialogClose>
-          <Button onClick={saveAll} disabled={isSaving || localCols.length === 0}>
+          <Button onClick={saveAll} disabled={!canManageProject || isSaving || localCols.length === 0}>
             <Check className="mr-2 h-4 w-4" /> {isSaving ? 'Salvando...' : 'Salvar'}
           </Button>
         </DialogFooter>

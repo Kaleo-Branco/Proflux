@@ -57,6 +57,18 @@ function TabelaProjeto({ refresh }) {
         buscaProjetos(valores)
     }, [refresh])
 
+    // Handler called by ProjetoListaCard after successful deletion
+    const handleProjectDeleted = (deletedProject) => {
+        setProjetosLista(prev => {
+            const next = (prev || []).filter(p => String(p.id) !== String(deletedProject.id));
+            // adjust page index if current page becomes out of range
+            const nextPageCount = Math.max(1, Math.ceil(next.length / pageSize));
+            setPageIndex(pi => Math.min(pi, Math.max(0, nextPageCount - 1)));
+            return next;
+        });
+        showToast('success', 'Projeto excluído com sucesso.');
+    };
+
     const pageCount = Math.ceil(projetosLista.length / pageSize)
     const projetosPagina = projetosLista.slice(pageIndex * pageSize, (pageIndex + 1) * pageSize)
 
@@ -144,7 +156,7 @@ function TabelaProjeto({ refresh }) {
                             <div className="col-span-4 text-center py-12">Carregando...</div>
                         ) : projetosPagina.length ? (
                             projetosPagina.map((projeto) => (
-                                <ProjetoListaCard key={projeto.id} projeto={projeto} />
+                                <ProjetoListaCard key={projeto.id} projeto={projeto} onDelete={handleProjectDeleted} />
                             ))
                         ) : (
                             <div className="col-span-4 text-center py-12">Nenhum resultado.</div>

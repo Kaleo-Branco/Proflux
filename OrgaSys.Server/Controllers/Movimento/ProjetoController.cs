@@ -123,23 +123,24 @@ namespace OrgaSys.Server.Controllers.Movimento
             return Ok(new { success = true, id = projeto.Id });
         }
 
-        [HttpPut]
-        [Route("{id}")]
-        [Authorize]
-        public IActionResult Put(int id, [FromBody] object projeto)
-        {
-            return Ok($"ProjetoController::Put {id}");
-        }
-
         [HttpDelete]
         [Route("{id}")]
-        public IActionResult Delete(int id) 
+        [Authorize]
+        public IActionResult Delete(int id)
         {
-            return Ok($"ProjetoController::Delete {id}");
+            if (id <= 0)
+                return BadRequest("ID inválido.");
+
+            var projeto = _projetoService.ObterPorId(CurrentContext.CurrentEmpresaId, id);
+
+            _projetoService.Excluir(projeto, CurrentContext.CurrentUsuarioId);
+
+            return Ok(new { success = true });
         }
 
         [HttpGet]
         [Route("gerencia")]
+        [Authorize]
         public IActionResult Gerencia([FromHeader] ProjetoGerenciaFilters projetoGerenciaFilters)
         {
             var usuario = _usuarioService.GetById(CurrentContext.CurrentUsuarioId);
@@ -156,6 +157,7 @@ namespace OrgaSys.Server.Controllers.Movimento
 
         [HttpGet]
         [Route("gerencia/projeto/{projetoId}")]
+        [Authorize]
         public IActionResult GetProjetoForGerenciaById(int projetoId, [FromHeader] ProjetoGerenciaFilters projetoGerenciaFilters)
         {
             if (projetoId <= 0)
@@ -207,6 +209,7 @@ namespace OrgaSys.Server.Controllers.Movimento
 
         [HttpGet]
         [Route("{projetoId}/atividades")]
+        [Authorize]
         public IActionResult GetAtividades(int projetoId, [FromHeader] AtividadeFilterModel atividadeFilterModel)
         {
             if (projetoId <= 0)
@@ -279,6 +282,7 @@ namespace OrgaSys.Server.Controllers.Movimento
 
         [HttpPost]
         [Route("{projetoId}/participantes")]
+        [Authorize]
         public IActionResult SalvarParticipantes(int projetoId, [FromBody] ParticipanteProjetoRequestModel participantesModel)
         {
             if (projetoId <= 0)

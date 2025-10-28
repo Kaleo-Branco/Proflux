@@ -13,6 +13,11 @@ const projetoService = {
         return response;
     },
 
+    async delete(id) {
+        const response = await api.delete(`${API_URL}/${id}`);
+        return response;
+    },
+
     async getAll(params) {
         const response = await api.get(`${API_URL}/all`, { params });
         return response;
