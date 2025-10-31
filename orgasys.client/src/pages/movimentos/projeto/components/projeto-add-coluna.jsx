@@ -40,9 +40,6 @@ function ProjetoAddColuna({ projetoId, colunas = [], onSave = () => {}, canManag
   // indica se existe alguma coluna nova (sem id) não salva
   const hasUnsavedNew = useMemo(() => (localCols ?? []).some(c => !c?.id), [localCols]);
 
-  // indica se alguma coluna já está marcada como isConcluirAtividade
-  const hasAnyConcluir = useMemo(() => (localCols ?? []).some(c => !!c?.isConcluirAtividade), [localCols]);
-
   // rolar a aba selecionada para o centro quando mudar
   useEffect(() => {
     const container = tabsContainerRef.current;
@@ -66,6 +63,12 @@ function ProjetoAddColuna({ projetoId, colunas = [], onSave = () => {}, canManag
       nome: 'Nova coluna',
       ordem: (localCols.length ?? 0),
       isNew: true,
+      // novos status permitidos: por padrão marcados
+      isPermiteAFazer: true,
+      isPermiteEmProgresso: true,
+      isPermiteConcluido: true,
+      isPermiteBloqueado: true,
+      // legado (sem uso na UI)
       isConcluirAtividade: false
     };
 
@@ -77,7 +80,6 @@ function ProjetoAddColuna({ projetoId, colunas = [], onSave = () => {}, canManag
       insertAt = localCols.length;
     }
 
-    // ensure not inserting before backlog (backlog normally index 0) — since we insert after selected, this won't put item before backlog
     if (insertAt < 0) insertAt = 0;
     if (insertAt > (localCols.length ?? 0)) insertAt = localCols.length ?? 0;
 
@@ -104,19 +106,10 @@ function ProjetoAddColuna({ projetoId, colunas = [], onSave = () => {}, canManag
     setLocalCols(next);
   };
 
-  // update isConcluirAtividade flag on a column
-  // Enforce single-true rule: when setting a column to true, clear the flag on all others.
-  const updateIsConcluirAtividade = (idx, value) => {
+  // Atualiza os 4 flags de status permitidos na coluna selecionada
+  const updatePermissaoStatus = (idx, field, value) => {
     if (!canManageProject) return;
-    const bool = !!value;
-    let next;
-    if (bool) {
-      // mark this one true and clear others
-      next = localCols.map((c, i) => i === idx ? { ...c, isConcluirAtividade: true } : { ...c, isConcluirAtividade: false });
-    } else {
-      // unmark only this one
-      next = localCols.map((c, i) => i === idx ? { ...c, isConcluirAtividade: false } : c);
-    }
+    const next = localCols.map((c, i) => i === idx ? { ...c, [field]: !!value } : c);
     setLocalCols(next);
   };
 
@@ -136,13 +129,11 @@ function ProjetoAddColuna({ projetoId, colunas = [], onSave = () => {}, canManag
         .filter(c => c && c.id != null)
         .filter(orig => !(localCols ?? []).some(l => l && l.id != null && String(l.id) === String(orig.id)));
 
-      // call delete for each removed column first so backend can reorder
       if (removed.length > 0) {
         for (const r of removed) {
           try {
             await colunaService.delete(r.id);
           } catch (err) {
-            // stop on first delete error and show message
             console.error('Erro ao deletar coluna', r, err);
             throw new Error('Erro ao deletar uma coluna. Verifique a conexão e tente novamente.');
           }
@@ -152,28 +143,26 @@ function ProjetoAddColuna({ projetoId, colunas = [], onSave = () => {}, canManag
       // iterate and create/update remaining columns in the desired order
       for (let i = 0; i < localCols.length; i++) {
         const c = localCols[i];
-        // normalize ordem para posição atual (mantive i+1 conforme implementação anterior)
         const ordem = i + 1;
 
+        const payload = {
+          nome: c.nome,
+          ordem: ordem,
+          isPermiteAFazer: !!c.isPermiteAFazer,
+          isPermiteEmProgresso: !!c.isPermiteEmProgresso,
+          isPermiteConcluido: !!c.isPermiteConcluido,
+          isPermiteBloqueado: !!c.isPermiteBloqueado,
+          isConcluirAtividade: !!c.isConcluirAtividade
+        };
+
         if (!c.id) {
-          // criação
-          await colunaService.create(projetoId, {
-            nome: c.nome,
-            ordem: ordem,
-            isConcluirAtividade: !!c.isConcluirAtividade
-          });
+          await colunaService.create(projetoId, payload);
         } else {
-          // atualização somente quando necessário (aqui fazemos sempre update por simplicidade)
-          // impedir alterar nome do backlog
-          if (!isBacklog(c)) {
-            await colunaService.update(c.id, { nome: c.nome, isConcluirAtividade: !!c.isConcluirAtividade });
-          }
+          await colunaService.update(c.id, payload);
         }
       }
 
-      // fechar dialog e disparar reload
       setOpen(false);
-      // aguardar pequena pausa para backend aplicar (opcional)
       await new Promise(r => setTimeout(r, 250));
       await onSave();
     } catch (err) {
@@ -183,6 +172,8 @@ function ProjetoAddColuna({ projetoId, colunas = [], onSave = () => {}, canManag
       setIsSaving(false);
     }
   };
+
+  const selected = localCols[selectedIndex] ?? {};
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -195,8 +186,6 @@ function ProjetoAddColuna({ projetoId, colunas = [], onSave = () => {}, canManag
         </DialogTrigger>
       </div>
 
-      {/* Ajuste importante: usamos classes com "!" para sobrescrever as restrições padrão do DialogContent.
-          Quando <=10 colunas o diálogo cresce com o conteúdo; acima disso a largura é fixa e as tabs rolam. */}
       <DialogContent className={`${shouldExpand ? '!w-auto !max-w-[96vw] !sm:!max-w-none' : '!w-[min(96vw,1200px)] !max-w-[1200px]'} min-w-[100vh] max-h-[90vh]`}>
         <DialogHeader>
           <DialogTitle>Colunas</DialogTitle>
@@ -219,7 +208,6 @@ function ProjetoAddColuna({ projetoId, colunas = [], onSave = () => {}, canManag
             <div className="flex-1" />
           </div>
 
-          {/* dica quando há uma coluna não salva */}
           {hasUnsavedNew && (
             <div className="mt-2 text-xs text-muted-foreground">Salve a coluna atual antes de adicionar outra.</div>
           )}
@@ -253,37 +241,68 @@ function ProjetoAddColuna({ projetoId, colunas = [], onSave = () => {}, canManag
           ) : (
             <>
               <Input
-                value={localCols[selectedIndex]?.nome ?? ''}
+                value={selected?.nome ?? ''}
                 onChange={(e) => updateNome(selectedIndex, e.target.value)}
-                disabled={isBacklog(localCols[selectedIndex]) || !canManageProject}
+                disabled={isBacklog(selected) || !canManageProject}
                 maxLength={50}
                 aria-describedby="coluna-nome-help"
               />
               <div id="coluna-nome-help" className="mt-1 text-xs text-muted-foreground">
-                {`${(localCols[selectedIndex]?.nome ?? '').length}/50`}
+                {`${(selected?.nome ?? '').length}/50`}
               </div>
 
-              {/* Checkbox: isConcluirAtividade (logo abaixo do campo nome) */}
-              <div className="mt-3 flex items-center gap-2">
-                <Checkbox
-                  checked={!!localCols[selectedIndex]?.isConcluirAtividade}
-                  onCheckedChange={(v) => updateIsConcluirAtividade(selectedIndex, v)}
-                  // disabled if backlog OR when another column already has the flag set OR user cannot manage project
-                  disabled={isBacklog(localCols[selectedIndex]) || (hasAnyConcluir && !localCols[selectedIndex]?.isConcluirAtividade) || !canManageProject}
-                />
-                <Label className="text-sm select-none">Permitir concluir atividade nessa coluna</Label>
+              {/* Novos checkboxes de status permitidos */}
+              <div className="mt-4">
+                <div className="text-sm mb-2 font-medium">Permitir atividades com Status:</div>
+                <div className="flex flex-wrap items-center gap-4">
+                  <label className="inline-flex items-center gap-2">
+                    <Checkbox
+                      checked={!!selected?.isPermiteAFazer}
+                      onCheckedChange={(v) => updatePermissaoStatus(selectedIndex, 'isPermiteAFazer', v)}
+                      disabled={!canManageProject || isBacklog(selected)}
+                    />
+                    <Label className="text-sm select-none">A Fazer</Label>
+                  </label>
+
+                  <label className="inline-flex items-center gap-2">
+                    <Checkbox
+                      checked={!!selected?.isPermiteEmProgresso}
+                      onCheckedChange={(v) => updatePermissaoStatus(selectedIndex, 'isPermiteEmProgresso', v)}
+                      disabled={!canManageProject || isBacklog(selected)}
+                    />
+                    <Label className="text-sm select-none">Em Progresso</Label>
+                  </label>
+
+                  <label className="inline-flex items-center gap-2">
+                    <Checkbox
+                      checked={!!selected?.isPermiteConcluido}
+                      onCheckedChange={(v) => updatePermissaoStatus(selectedIndex, 'isPermiteConcluido', v)}
+                      disabled={!canManageProject || isBacklog(selected)}
+                    />
+                    <Label className="text-sm select-none">Concluídas</Label>
+                  </label>
+
+                  <label className="inline-flex items-center gap-2">
+                    <Checkbox
+                      checked={!!selected?.isPermiteBloqueado}
+                      onCheckedChange={(v) => updatePermissaoStatus(selectedIndex, 'isPermiteBloqueado', v)}
+                      disabled={!canManageProject || isBacklog(selected)}
+                    />
+                    <Label className="text-sm select-none">Bloqueadas</Label>
+                  </label>
+                </div>
               </div>
 
-              <div className="mt-10 flex items-center gap-2">
+              <div className="mt-8 flex items-center gap-2">
                 {/* remover coluna (exceto backlog) */}
                 <button
                   type="button"
                   onClick={() => removeColumn(selectedIndex)}
-                  className={`inline-flex items-center gap-2 text-sm text-rose-600 ${isBacklog(localCols[selectedIndex]) || !canManageProject ? 'opacity-50 pointer-events-none' : 'hover:underline'}`}
+                  className={`inline-flex items-center gap-2 text-sm text-rose-600 ${isBacklog(selected) || !canManageProject ? 'opacity-50 pointer-events-none' : 'hover:underline'}`}
                 >
                   <Trash2 className="h-4 w-4" /> Remover
                 </button>
-                {isBacklog(localCols[selectedIndex]) && (
+                {isBacklog(selected) && (
                   <div className="text-xs text-muted-foreground ml-2">A coluna Backlog não pode ser renomeada nem removida.</div>
                 )}
               </div>

@@ -55,7 +55,7 @@ namespace OrgaSys.Server.Service.Services.Movimentos
             return _colunaRepository.ObterTotalDeColunas(projetoId);
         }
 
-        public void SalvarColunaReordenada(int empresaId, int usuarioId, int projetoId, int ordem, string nome)
+        public void SalvarColunaReordenada(int empresaId, int usuarioId, int projetoId, int ordem, string nome, bool isPermiteAFazer, bool isPermiteEmProgresso, bool isPermiteConcluido, bool isPermiteBloqueado)
         {
             using (var transaction = _colunaRepository.Session.GetCurrentTransaction()?.IsActive == true ? null : _colunaRepository.Session.BeginTransaction())
             {
@@ -77,6 +77,10 @@ namespace OrgaSys.Server.Service.Services.Movimentos
                     {
                         Nome = nome,
                         Ordem = ordem,
+                        IsPermiteAFazer = isPermiteAFazer,
+                        IsPermiteEmProgresso = isPermiteEmProgresso,
+                        IsPermiteConcluido = isPermiteConcluido,
+                        IsPermiteBloqueado = isPermiteBloqueado,
                         Projeto = new Projeto { Id = projetoId },
                         EmpresaId = empresaId,
                         UsuarioCriacaoId = usuarioId,

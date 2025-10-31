@@ -14,7 +14,10 @@ namespace OrgaSys.Server.Core.Entidade.Movimentos
         public virtual bool IsDeletado { get; set; }
         public virtual DateTime? DataDelecao { get; set; }
         public virtual int? UsuarioDelecaoId { get; set; }
-        public virtual bool IsConcluirAtividade { get; set; }
+        public virtual bool IsPermiteAFazer { get; set; }
+        public virtual bool IsPermiteEmProgresso { get; set; }
+        public virtual bool IsPermiteConcluido { get; set; }
+        public virtual bool IsPermiteBloqueado { get; set; }
         public virtual int Versao { get; set; }
     }
 }

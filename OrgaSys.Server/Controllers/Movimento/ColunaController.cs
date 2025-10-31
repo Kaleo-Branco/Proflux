@@ -62,7 +62,7 @@ namespace OrgaSys.Server.Controllers.Movimento
 
             var ordem = request.Ordem.HasValue ? Math.Max(0, request.Ordem.Value) : total;
 
-            _colunaService.SalvarColunaReordenada(CurrentContext.CurrentEmpresaId, CurrentContext.CurrentUsuarioId, projetoId, ordem, request.Nome);
+            _colunaService.SalvarColunaReordenada(CurrentContext.CurrentEmpresaId, CurrentContext.CurrentUsuarioId, projetoId, ordem, request.Nome, request.IsPermiteAFazer, request.IsPermiteEmProgresso, request.IsPermiteConcluido, request.IsPermiteBloqueado);
 
             return Ok("Coluna criada com sucesso.");
         }
@@ -84,8 +84,8 @@ namespace OrgaSys.Server.Controllers.Movimento
                 return BadRequest("A coluna Backlog não pode ser renomeada.");
             }
 
-            coluna.Nome = request.Nome;
-            coluna.IsConcluirAtividade = request.IsConcluirAtividade;
+            coluna = _mapper.ToMapper(request, coluna);
+
             _colunaService.Salvar(CurrentContext.CurrentEmpresaId, CurrentContext.CurrentUsuarioId, coluna);
             return Ok(new { success = true, id = coluna.Id });
         }

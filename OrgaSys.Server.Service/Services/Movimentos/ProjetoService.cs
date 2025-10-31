@@ -53,6 +53,10 @@ namespace OrgaSys.Server.Service.Services.Movimentos
             Coluna colunaDefault = new Coluna
             {
                 Nome = "BackLog",
+                IsPermiteAFazer = true,
+                IsPermiteEmProgresso = true,
+                IsPermiteConcluido = true,
+                IsPermiteBloqueado = true,
                 Ordem = 1,
                 Projeto = projeto,
                 EmpresaId = empresaId,
@@ -73,6 +77,10 @@ namespace OrgaSys.Server.Service.Services.Movimentos
                         throw new FactoringException($"Nome da coluna '{coluna.Nome}' é duplicado.");
 
                     coluna.Ordem = coluna.Ordem + 1;
+                    coluna.IsPermiteAFazer = true;
+                    coluna.IsPermiteEmProgresso = true;
+                    coluna.IsPermiteConcluido = true;
+                    coluna.IsPermiteBloqueado = true;
                     coluna.Projeto = projeto;
                     coluna.EmpresaId = empresaId;
                     coluna.UsuarioCriacaoId = usuarioId;

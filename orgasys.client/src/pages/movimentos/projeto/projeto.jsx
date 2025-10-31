@@ -66,6 +66,10 @@ function Projeto() {
             projetoId: c?.projetoId ?? c?.ProjetoId ?? (c?.projeto?.id ?? c?.Projeto?.Id) ?? proj?.id ?? proj?.Id ?? null,
             // ensure we capture the new flag (support different casing)
             isConcluirAtividade: (c?.isConcluirAtividade ?? c?.IsConcluirAtividade ?? false) === true,
+            isPermiteAFazer: (c?.isPermiteAFazer ?? c?.IsPermiteAFazer ?? false) === true,
+            isPermiteEmProgresso: (c?.isPermiteEmProgresso ?? c?.IsPermiteEmProgresso ?? false) === true,
+            isPermiteConcluido: (c?.isPermiteConcluido ?? c?.IsPermiteConcluido ?? false) === true,
+            isPermiteBloqueado: (c?.isPermiteBloqueado ?? c?.IsPermiteBloqueado ?? false) === true,
             original: c
         });
 
@@ -143,8 +147,11 @@ function Projeto() {
             nome: c.nome,
             ordem: c.ordem,
             projetoId: c.projetoId,
-            // include isConcluirAtividade so UI components receive the flag
             isConcluirAtividade: !!c.isConcluirAtividade,
+            isPermiteAFazer: !!c.isPermiteAFazer,
+            isPermiteEmProgresso: !!c.isPermiteEmProgresso,
+            isPermiteConcluido: !!c.isPermiteConcluido,
+            isPermiteBloqueado: !!c.isPermiteBloqueado,
             atividades: (c.atividades ?? []).map(a => ({
                 ...a,
                 id: a.id,

@@ -9,7 +9,7 @@ namespace OrgaSys.Server.Service.Services.Movimentos
         void Salvar(int empresaId, int usuarioId, Coluna coluna);
         IList<Coluna> ObterPorProjeto(int projetoId);
         int ObterTotalDeColunas(int projetoId);
-        void SalvarColunaReordenada(int empresaId, int usuarioId, int projetoId, int ordem, string nome);
+        void SalvarColunaReordenada(int empresaId, int usuarioId, int projetoId, int ordem, string nome, bool isPermiteAFazer, bool isPermiteEmProgresso, bool isPermiteConcluido, bool isPermiteBloqueado);
         void ExcluirColunaReordenada(int usuarioId, Coluna coluna);
     }
 }

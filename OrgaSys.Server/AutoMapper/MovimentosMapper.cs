@@ -1,13 +1,14 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using AutoMapper;
+﻿using AutoMapper;
 using OrgaSys.Server.Controllers.Movimento;
 using OrgaSys.Server.Core.Domain.ValueObject;
 using OrgaSys.Server.Core.Entidade.Movimentos;
 using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Core.Model.Movimentos;
 using OrgaSys.Server.Model.Movimentos;
+using OrgaSys.Server.Model.Movimentos.Projeto;
+using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace OrgaSys.Server.AutoMapper
 {
@@ -69,8 +70,7 @@ namespace OrgaSys.Server.AutoMapper
                 ));
 
             CreateMap<Coluna, ColunaModel>()
-                .ForMember(dest => dest.ProjetoId, src => src.MapFrom(x => x.Projeto.Id))
-                .ForMember(dest => dest.IsConcluirAtividade, src => src.MapFrom(x => x.IsConcluirAtividade));
+                .ForMember(dest => dest.ProjetoId, src => src.MapFrom(x => x.Projeto.Id));
 
             CreateMap<Projeto, ProjetoGerenciaModel>()
                 .ForMember(dest => dest.Situacao, src => src.MapFrom(x => x.Situacao.ToString()))
@@ -149,6 +149,12 @@ namespace OrgaSys.Server.AutoMapper
                 .ForMember(dest => dest.DataDelecao, opt => opt.MapFrom(src => src.DataDelecao))
                 .ForMember(dest => dest.DataConclusao, opt => opt.MapFrom(src => src.DataConclusao))
                 .ForMember(dest => dest.UsuarioDelecaoId, opt => opt.MapFrom(src => src.UsuarioDelecaoId));
+
+            CreateMap<ColunaUpdateRequest, Coluna>()
+                .ReverseMap();
+
+            CreateMap<ColunaCreateRequest, Coluna>()
+                .ReverseMap();
         }
     }
 }

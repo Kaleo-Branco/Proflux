@@ -39,9 +39,18 @@ namespace OrgaSys.Server.Repository.Mappings.Movimentos
             Map(x => x.IsDeletado)
                 .Not.Nullable()
                 .Default("0");
-            Map(x => x.IsConcluirAtividade)
+            Map(x => x.IsPermiteAFazer)
                 .Not.Nullable()
                 .Default("0");
+            Map(x => x.IsPermiteEmProgresso)
+               .Not.Nullable()
+               .Default("0");
+            Map(x => x.IsPermiteConcluido)
+               .Not.Nullable()
+               .Default("0");
+            Map(x => x.IsPermiteBloqueado)
+               .Not.Nullable()
+               .Default("0");
             Version(x => x.Versao);
             Where($"{nameof(Coluna.IsDeletado)} = 0");
         }
