@@ -120,13 +120,13 @@ namespace OrgaSys.Server.Service.Services.Movimentos
             var colunaDestino = _colunaRepository.ObterPorId(toColumnId);
 
             if (colunaDestino != null) {
-                if (colunaDestino.IsPermiteAFazer && atividade.Situacao != SituacaoAtividade.AFazer)
+                if (!colunaDestino.IsPermiteAFazer && atividade.Situacao == SituacaoAtividade.AFazer)
                     throw new FactoringException("Essa coluna não permite atividades a fazer.");
-                else if (colunaDestino.IsPermiteEmProgresso && atividade.Situacao != SituacaoAtividade.EmProgresso)
+                else if (!colunaDestino.IsPermiteEmProgresso && atividade.Situacao == SituacaoAtividade.EmProgresso)
                     throw new FactoringException("Essa coluna não permite atividades em progresso.");
-                else if (colunaDestino.IsPermiteBloqueado && atividade.Situacao != SituacaoAtividade.Bloqueado)
+                else if (!colunaDestino.IsPermiteBloqueado && atividade.Situacao == SituacaoAtividade.Bloqueado)
                     throw new FactoringException("Essa coluna não permite atividades bloqueadas.");
-                else if (colunaDestino.IsPermiteConcluido && atividade.Situacao != SituacaoAtividade.Concluido)
+                else if (!colunaDestino.IsPermiteConcluido && atividade.Situacao == SituacaoAtividade.Concluido)
                     throw new FactoringException("Essa coluna não permite atividades concluídas.");
             }
 

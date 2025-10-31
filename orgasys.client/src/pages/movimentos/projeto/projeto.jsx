@@ -54,17 +54,14 @@ function Projeto() {
     const buildColumnsWithActivities = (proj) => {
         if (!proj) return [];
 
-        // normalize property names (support different casing)
         const rawColunas = proj?.colunas ?? proj?.Colunas ?? [];
         const rawAtividades = proj?.atividades ?? proj?.Atividades ?? [];
 
-        // helper to normalize a coluna object
         const normalizeColuna = (c) => ({
             id: c?.id ?? c?.Id ?? c?.colunaId ?? c?.ColunaId ?? null,
             nome: c?.nome ?? c?.Nome ?? 'Sem nome',
             ordem: Number(c?.ordem ?? c?.Ordem ?? 0),
             projetoId: c?.projetoId ?? c?.ProjetoId ?? (c?.projeto?.id ?? c?.Projeto?.Id) ?? proj?.id ?? proj?.Id ?? null,
-            // ensure we capture the new flag (support different casing)
             isConcluirAtividade: (c?.isConcluirAtividade ?? c?.IsConcluirAtividade ?? false) === true,
             isPermiteAFazer: (c?.isPermiteAFazer ?? c?.IsPermiteAFazer ?? false) === true,
             isPermiteEmProgresso: (c?.isPermiteEmProgresso ?? c?.IsPermiteEmProgresso ?? false) === true,
@@ -73,14 +70,12 @@ function Projeto() {
             original: c
         });
 
-        // helper to normalize atividade (inclui normalização de responsável)
         const normalizeAtividade = (a) => ({
             ...a,
             id: a?.id ?? a?.Id ?? null,
             ordem: (a?.ordem ?? a?.Ordem) != null ? Number(a?.ordem ?? a?.Ordem) : 0,
             colunaId: a?.colunaId ?? a?.ColunaId ?? null,
             projetoId: a?.projetoId ?? a?.ProjetoId ?? (a?.projetoId ?? proj?.id ?? proj?.Id) ?? proj?.id ?? null,
-            // normalize responsible user id/name from different payload shapes
             usuarioResponsavelId:
                 a?.usuarioResponsavelId ??
                 a?.UsuarioResponsavelId ??
@@ -93,34 +88,22 @@ function Projeto() {
                 a?.usuarioResponsavelNome ?? '—'
         });
 
-        // build columns map preserving order field
         const cols = (rawColunas ?? []).map(normalizeColuna);
-
-        // ensure deterministic ordering
         cols.sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0));
 
-        // attach atividades into matching coluna (by coluna id first, then by coluna.ordem)
         (rawAtividades ?? []).map(normalizeAtividade).forEach(a => {
             if (a == null || a.id == null) return;
-
-            // try match by coluna id
             let target = cols.find(c => Number(c.id) === Number(a.colunaId));
-            if (!target) {
-                // try match by coluna ordem (some payloads use colunaId as ordem)
-                target = cols.find(c => Number(c.ordem) === Number(a.colunaId));
-            }
+            if (!target) target = cols.find(c => Number(c.ordem) === Number(a.colunaId));
             if (target) {
                 target.atividades = target.atividades ?? [];
                 target.atividades.push(a);
                 return;
             }
-
-            // fallback: put in first column
             if (cols.length > 0) {
                 cols[0].atividades = cols[0].atividades ?? [];
                 cols[0].atividades.push(a);
             } else {
-                // create a temporary column if none exist
                 cols.push({
                     id: 'sem-coluna',
                     nome: 'Sem Coluna',
@@ -131,7 +114,6 @@ function Projeto() {
             }
         });
 
-        // ensure atividades arrays exist and are sorted by ordem then id
         cols.forEach(c => {
             c.atividades = (c.atividades ?? []).sort((x, y) => {
                 const ox = Number(x.ordem ?? 0);
@@ -141,7 +123,6 @@ function Projeto() {
             });
         });
 
-        // map back to the shape expected by UI (keep original properties plus normalized fields)
         return cols.map(c => ({
             id: c.id,
             nome: c.nome,
@@ -299,6 +280,24 @@ function Projeto() {
       ...(canMoveActivities ? [useSensor(PointerSensor)] : [])
     );
 
+    // Maps activity situacao string to the column permission flag key
+    const permKeyFromSituacao = (situacaoRaw) => {
+        const s = String(situacaoRaw ?? '').toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
+        if (s === 'afazer' || s === 'a fazer') return 'isPermiteAFazer';
+        if (s === 'emprogresso' || s === 'em progresso') return 'isPermiteEmProgresso';
+        if (s === 'concluido' || s === 'concluida' || s === 'concluídas' || s === 'concluidas') return 'isPermiteConcluido';
+        if (s === 'bloqueado' || s === 'bloqueada') return 'isPermiteBloqueado';
+        // Unknown status: allow by default to avoid blocking legitimate cases
+        return null;
+    };
+
+    const isMoveAllowed = (atividadeObj, targetCol) => {
+        if (!atividadeObj || !targetCol) return true;
+        const key = permKeyFromSituacao(atividadeObj.situacao ?? atividadeObj.situacaoDescription);
+        if (!key) return true;
+        return !!targetCol[key];
+    };
+
     const handleDragStart = ({ active }) => {
         if (!canMoveActivities) return;
         setActiveId(String(active.id));
@@ -316,27 +315,22 @@ function Projeto() {
         const activeRaw = String(active.id);
         const overRaw = String(over.id);
 
-        // parse atividade id as number
         const atividadeIdParsed = parseActivityIdFromSortableId(activeRaw);
         const atividadeId = atividadeIdParsed == null ? null : Number(atividadeIdParsed);
         if (!atividadeId && atividadeId !== 0) return;
 
-        // find source column index by searching activity id
+        // FIX: corrected `.some(a => ...)` and parenthesis balance
         const sourceColIndex = colunas.findIndex(c => (c.atividades ?? []).some(a => Number(a.id) === Number(atividadeId)));
         if (sourceColIndex === -1) return;
 
-        // Determine target column id:
         let targetColId = null;
-        // if over a column droppable
         if (overRaw.startsWith('col-')) {
             targetColId = parseColumnIdFromSortableId(overRaw);
         } else if (overRaw.startsWith('atividade-')) {
             const overActivityId = parseActivityIdFromSortableId(overRaw);
-            // find the column that contains the activity we're hovering over
             const found = colunas.find(c => (c.atividades ?? []).some(a => String(a.id) === String(overActivityId)));
             if (found) targetColId = found.id;
         } else {
-            // fallback: try to parse as plain number
             targetColId = overRaw;
         }
 
@@ -348,53 +342,51 @@ function Projeto() {
         const sourceCol = colunas[sourceColIndex];
         const targetCol = colunas[targetColIndex];
 
-        // Build working copies
+        // Find the activity object being moved (to inspect its status)
+        const movingActivity = (sourceCol.atividades ?? []).find(a => Number(a.id) === Number(atividadeId));
+
+        // Client-side guard: check if target column allows this activity's status
+        if (!isMoveAllowed(movingActivity, targetCol)) {
+            const statusText = movingActivity?.situacaoDescription ?? movingActivity?.situacao ?? 'este status';
+            showToast('warning', `A coluna "${targetCol.nome}" não permite atividades com status ${statusText}.`);
+            setActiveId(null);
+            return;
+        }
+
+        // Allowed: proceed with local reorder and optimistic update
         const sourceActivities = [...(sourceCol.atividades ?? [])];
         const targetActivities = sourceColIndex === targetColIndex ? sourceActivities : [...(targetCol.atividades ?? [])];
 
-        const sourceIndex = sourceActivities.findIndex(a => Number(a.id) === Number(atividadeId));
-
-        // Determine targetIndex:
         let targetIndex;
         if (overRaw.startsWith('col-')) {
-            // dropping on column container: append at end
             targetIndex = targetActivities.length;
         } else {
-            // dropping over an activity: compute its index in target list
             const overActivityId = parseActivityIdFromSortableId(overRaw);
             targetIndex = targetActivities.findIndex(a => String(a.id) === String(overActivityId));
             if (targetIndex === -1) targetIndex = targetActivities.length;
         }
 
+        const sourceIndex = sourceActivities.findIndex(a => Number(a.id) === Number(atividadeId));
         if (sourceIndex === -1) return;
-        // guard
         if (targetIndex < 0) targetIndex = 0;
 
         const previous = JSON.parse(JSON.stringify(colunas));
-
-        // Optimistic update and reindex within arrays
         const newColunas = JSON.parse(JSON.stringify(colunas));
 
         if (sourceColIndex === targetColIndex) {
-            // reorder inside same column
             newColunas[sourceColIndex].atividades = arrayMove(newColunas[sourceColIndex].atividades, sourceIndex, targetIndex);
-            // reindex sequentially
             newColunas[sourceColIndex].atividades.forEach((a, i) => { a.ordem = i; });
         } else {
-            // remove from source and reindex source
             const [moved] = newColunas[sourceColIndex].atividades.splice(sourceIndex, 1);
             newColunas[sourceColIndex].atividades.forEach((a, i) => { a.ordem = i; });
 
-            // set moved colunaId to destination column id and insert at targetIndex
             moved.colunaId = targetCol.id;
             newColunas[targetColIndex].atividades.splice(targetIndex, 0, moved);
-            // reindex target
             newColunas[targetColIndex].atividades.forEach((a, i) => { a.ordem = i; });
         }
 
         setColunas(newColunas);
 
-        // Persist change to API (send projetoId so backend can validate column belongs to project)
         try {
             const projetoId = Number(formProjeto.formState.defaultValues?.id ?? projetoResolve?.id);
             await atividadeService.move({
@@ -412,7 +404,6 @@ function Projeto() {
         }
     };
 
-    // Helper para recuperar atividade pelo sortable id ("atividade-{id}")
     const parseActivityIdFromSortableId = (sortableId) => {
         if (!sortableId) return null;
         const s = String(sortableId);
@@ -420,12 +411,10 @@ function Projeto() {
         return s;
     };
 
-    // Helper para recuperar coluna pelo droppable id ("col-{id}")
     const parseColumnIdFromSortableId = (sortableId) => {
         if (!sortableId) return null;
         const s = String(sortableId);
         if (s.startsWith('col-')) return s.replace('col-', '');
-        // if it's a plain number string, return it
         if (!isNaN(Number(s))) return s;
         return null;
     };
@@ -512,7 +501,7 @@ function Projeto() {
                                         }}>
                                             <ListFilter />
                                         </Button>*/}
-                                        {/* Only render participant sheet when user may manage project participants */}
+
                                         {canManageProject && (
                                             <AdicionarParticipanteProjetoSheet
                                                 projetoId={formProjeto.formState.defaultValues?.id ?? projetoResolve?.id}
