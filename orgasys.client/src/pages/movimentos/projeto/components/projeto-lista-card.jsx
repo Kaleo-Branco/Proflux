@@ -1,20 +1,14 @@
-﻿import { Card, CardContent } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { Progress } from '@/components/ui/progress'
-import { useNavigate } from 'react-router-dom'
-import React, { useState } from 'react'
-import { Eye, Trash2, Settings2 } from 'lucide-react'
-import {
-    DropdownMenu,
-    DropdownMenuTrigger,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuSeparator
-} from '@/components/ui/dropdown-menu'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog'
+﻿import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import authorizeService from "@/utils/authorizeService";
-import projetoService from '@/service/movimentos/projetoService';
+import { Card, CardContent } from '@/components/ui/card'
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { Progress } from '@/components/ui/progress'
+import projetoService from '@/service/movimentos/projetoService'
+import authorizeService from "@/utils/authorizeService"
+import { Eye, Settings2, Trash2 } from 'lucide-react'
+import React, { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 
 function ProjetoListaCard({ projeto, onDelete }) {
     const navigate = useNavigate()

@@ -1,14 +1,19 @@
-﻿import React, { useState } from 'react';
+﻿import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { useToast } from '@/context/ToastContext';
+import FormCadastroAtividade from '@/pages/movimentos/atividade/components/form-cadastro-atividade';
+import atividadeService from '@/service/movimentos/atividadeService';
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import FormCadastroAtividade from '@/pages/movimentos/atividade/components/form-cadastro-atividade';
-import { Badge } from '@/components/ui/badge';
+import { Copy, Eye, Settings2, Trash2 } from 'lucide-react';
+import { useState, useEffect } from 'react';
 
-function CardAtividade({ atividade, participantesProjeto = [], onActivitySaved = () => {}, canMoveActivities = true, canEditActivity = true }) {
+function CardAtividade({ atividade, participantesProjeto = [], onActivitySaved = () => { }, canMoveActivities = true, canEditActivity = true }) {
     // NOTE: id must match the format used by SortableContext/items in ProjetoColuna:
     // use "atividade-{id}" so we can distinguir from column ids.
     const sortableId = `atividade-${atividade.id}`;
+    const { showToast } = useToast();
 
     const {
         attributes,
@@ -78,6 +83,28 @@ function CardAtividade({ atividade, participantesProjeto = [], onActivitySaved =
         }
     };
 
+    const handleCriarCopiaAtividade = async (atividade) => {
+        try {
+            atividade.titulo = `${atividade.titulo} (Cópia)`;
+            await atividadeService.create(atividade);
+            showToast('success', 'Atividade copiada com sucesso.');
+            onActivitySaved();
+        } catch (err) {
+            showToast('error', 'Erro ao copiar a atividade.');
+        }
+    } 
+
+    const handleDeleteAtividade = async (atividadeId) => {
+        try {
+            await atividadeService.delete(atividadeId);
+            showToast('success', 'Atividade removida com sucesso.');
+            onActivitySaved();
+        } catch (err) {
+            console.error(err);
+            showToast('error', 'Erro ao remover a atividade.');
+        }
+    };
+
     return (
         <>
             <div ref={setNodeRef} style={style} {...(canMoveActivities ? attributes : {})} {...(canMoveActivities ? listeners : {})}>
@@ -108,18 +135,53 @@ function CardAtividade({ atividade, participantesProjeto = [], onActivitySaved =
                                     </button>
 
                                     <div className="ml-2">
-                                        <span className="inline-flex items-center justify-center bg-gray-100 text-gray-800 text-xs font-semibold px-2 py-0.5 rounded-full">
-                                            {atividade.pontuacao ?? 0}
-                                        </span>
+                                        <DropdownMenu>
+                                            <DropdownMenuTrigger asChild>
+                                                <button
+                                                    type="button"
+                                                    className="ml-2 p-1 rounded hover:bg-accent focus:outline-none cursor-pointer"
+                                                    onClick={e => e.stopPropagation()}
+                                                >
+                                                    <Settings2 className="w-5 h-5" />
+                                                </button>
+                                            </DropdownMenuTrigger>
+                                            <DropdownMenuContent align="end" onClick={e => e.stopPropagation()}>
+                                                <DropdownMenuItem
+                                                    onClick={(e) => { e.stopPropagation(); if (!isDragging) setOpenEdit(true); }}
+                                                    onPointerDown={(e) => { e.stopPropagation(); }}
+                                                >
+                                                    <Eye className="mr-2 h-4 w-4" /> Acessar
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem
+                                                    onClick={() => handleCriarCopiaAtividade(atividade)}
+                                                    onPointerDown={(e) => { e.stopPropagation(); }}
+                                                >
+                                                    <Copy className="mr-2 h-4 w-4" /> Copiar Atividade
+                                                </DropdownMenuItem>
+                                                <DropdownMenuSeparator />
+                                                <DropdownMenuItem
+                                                    variant="destructive"
+                                                    onPointerDown={(e) => { e.stopPropagation(); }}
+                                                    onClick={() => handleDeleteAtividade(atividade.id)}
+                                                >
+                                                    <Trash2 className="mr-2 h-4 w-4" /> Excluir
+                                                </DropdownMenuItem>
+                                            </DropdownMenuContent>
+                                        </DropdownMenu>
                                     </div>
                                 </div>
 
                                 <div className="mt-1 flex flex-col gap-0.5 text-xs text-slate-600">
-                                    <div className="flex items-center gap-2">
+                                    <div className="flex items-center gap-2 w-full">
                                         <div className="w-6 h-6 rounded-full bg-slate-200 flex items-center justify-center text-[9px] font-semibold">
                                             {initials || '—'}
                                         </div>
-                                        <div className="truncate text-sm">{atividade.usuarioResponsavelNome}</div>
+                                        <div className="truncate text-sm flex-1 min-w-0">{atividade.usuarioResponsavelNome}</div>
+                                        <div className="ml-auto">
+                                            <span className="inline-flex items-center justify-center bg-gray-100 text-gray-800 text-xs font-semibold px-2 py-0.5 rounded-full">
+                                                {atividade.pontuacao ?? 0}
+                                            </span>
+                                        </div>
                                     </div>
 
                                     {/* Badge showing activity situation, placed below usuarioResponsavelNome */}

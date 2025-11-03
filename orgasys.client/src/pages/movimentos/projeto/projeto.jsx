@@ -1,33 +1,29 @@
-﻿// Only replaced buildColumnsWithActivities and reloadProject usage (defensive normalization)
-import { useEffect, useState } from "react";
-import { useLoaderData } from "react-router-dom";
-import { useToast } from '@/context/ToastContext';
-import { PageHeader } from '@/components/ui/page-header';
-import { useForm } from "react-hook-form";
-import { Form, FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import { MultiSelect } from '@/components/ui/multi-select';
+﻿import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import projetoService from '@/service/movimentos/projetoService';
-import helperService from '@/utils/helperService';
-import participanteProjetoService from '@/service/movimentos/participanteProjetoService';
-import atividadeService from '@/service/movimentos/atividadeService';
-import { SearchIcon, ArrowUpDown, Eye, ListFilter, X } from 'lucide-react';
-import ProjetoColuna from "./components/projeto-coluna";
+import { Form, FormControl, FormField, FormItem } from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { PageHeader } from '@/components/ui/page-header';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useToast } from '@/context/ToastContext';
 import usuarioService from "@/service/cadastro/usuarioService";
+import atividadeService from '@/service/movimentos/atividadeService';
+import projetoService from '@/service/movimentos/projetoService';
+import authorizeService from "@/utils/authorizeService";
+import { DragOverlay } from "@dnd-kit/core";
+import { SearchIcon, X } from 'lucide-react';
+import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
+import { useLoaderData } from "react-router-dom";
 import AdicionarParticipanteProjetoSheet from "./components/adicionar-particitante-projeto-sheet";
 import ProjetoAddColuna from "./components/projeto-add-coluna";
-import { DragOverlay } from "@dnd-kit/core";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import authorizeService from "@/utils/authorizeService";
+import ProjetoColuna from "./components/projeto-coluna";
 
 import {
-  DndContext,
-  closestCenter,
-  PointerSensor,
-  useSensor,
-  useSensors
+    DndContext,
+    PointerSensor,
+    closestCenter,
+    useSensor,
+    useSensors
 } from "@dnd-kit/core";
 import { arrayMove } from "@dnd-kit/sortable";
 import CardAtividadePreview from "./components/card-atividade-preview";
