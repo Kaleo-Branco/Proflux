@@ -31,33 +31,25 @@ import CardAtividadePreview from "./components/card-atividade-preview";
 
 // ---------- Helpers puros ----------
 const normalizeColuna = (c, proj) => ({
-  id: c?.id ?? c?.Id ?? c?.colunaId ?? c?.ColunaId ?? null,
-  nome: c?.nome ?? c?.Nome ?? 'Sem nome',
-  ordem: Number(c?.ordem ?? c?.Ordem ?? 0),
-  projetoId: c?.projetoId ?? c?.ProjetoId ?? (c?.projeto?.id ?? c?.Projeto?.Id) ?? proj?.id ?? proj?.Id ?? null,
-  isConcluirAtividade: (c?.isConcluirAtividade ?? c?.IsConcluirAtividade ?? false) === true,
-  isPermiteAFazer: (c?.isPermiteAFazer ?? c?.IsPermiteAFazer ?? false) === true,
-  isPermiteEmProgresso: (c?.isPermiteEmProgresso ?? c?.IsPermiteEmProgresso ?? false) === true,
-  isPermiteConcluido: (c?.isPermiteConcluido ?? c?.IsPermiteConcluido ?? false) === true,
-  isPermiteBloqueado: (c?.isPermiteBloqueado ?? c?.IsPermiteBloqueado ?? false) === true,
+  id: c?.id ?? null,
+  nome: c?.nome ?? 'Sem nome',
+  ordem: Number(c?.ordem ?? 0),
+  projetoId: c?.projetoId ?? proj?.id ?? null,
+  isConcluirAtividade: c?.isConcluirAtividade,
+  isPermiteAFazer: c?.isPermiteAFazer,
+  isPermiteEmProgresso: c?.isPermiteEmProgresso,
+  isPermiteConcluido: c?.isPermiteConcluido,
+  isPermiteBloqueado: c?.isPermiteBloqueado,
 });
 
 const normalizeAtividade = (a, proj) => ({
   ...a,
-  id: a?.id ?? a?.Id ?? null,
-  ordem: (a?.ordem ?? a?.Ordem) != null ? Number(a?.ordem ?? a?.Ordem) : 0,
-  colunaId: a?.colunaId ?? a?.ColunaId ?? null,
-  projetoId: a?.projetoId ?? a?.ProjetoId ?? (a?.projetoId ?? proj?.id ?? proj?.Id) ?? proj?.id ?? null,
-  usuarioResponsavelId:
-    a?.usuarioResponsavelId ??
-    a?.UsuarioResponsavelId ??
-    (a?.usuarioResponsavel && (a.usuarioResponsavel.id ?? a.usuarioResponsavel.Id)) ??
-    (a?.responsavelId ?? null),
-  usuarioResponsavelNome:
-    a?.usuarioResponsavelNome ??
-    a?.UsuarioResponsavelNome ??
-    (a?.usuarioResponsavel && (a.usuarioResponsavel.text ?? a.usuarioResponsavel.nome ?? a.usuarioResponsavel.name)) ??
-    a?.usuarioResponsavelNome ?? '—'
+  id: a?.id ?? null,
+  ordem: (a?.ordem) != null ? Number(a?.ordem) : 0,
+  colunaId: a?.colunaId ?? null,
+  projetoId: a?.projetoId ?? proj?.id ?? null,
+  usuarioResponsavelId: a?.usuarioResponsavelId,
+  usuarioResponsavelNome: a?.usuarioResponsavelNome ?? '—'
 });
 
 const buildColumnsWithActivities = (proj) => {
@@ -204,50 +196,115 @@ function Projeto() {
     }
   });
 
+    // Build an unfiltered, up-to-date snapshot applying current UI positions over the full dataset
+    const getLatestSourceForFilter = useCallback(() => {
+        // Map atividadeId -> { colunaId, ordem } from current UI state
+        const pos = new Map();
+        for (const c of colunas) {
+            (c.atividades ?? []).forEach((a, index) => {
+                pos.set(String(a.id), { colunaId: c.id, ordem: index });
+            });
+        }
+
+        // Start with base columns (full dataset)
+        const colsById = new Map();
+        const result = (baseColunas ?? []).map(c => {
+            const clone = { ...c, atividades: [] };
+            colsById.set(String(clone.id), clone);
+            return clone;
+        });
+
+        // Ensure columns existing only in the current UI also exist in the snapshot
+        for (const c of colunas) {
+            const key = String(c.id);
+            if (!colsById.has(key)) {
+                const clone = { ...c, atividades: [] };
+                colsById.set(key, clone);
+                result.push(clone);
+            }
+        }
+
+        const ensureCol = (id) => {
+            const key = String(id);
+            return colsById.get(key) ?? result[0] ?? null;
+        };
+
+        // Place all activities using latest position (if known), otherwise original
+        const allActs = (baseColunas ?? []).flatMap(c => c.atividades ?? []);
+        allActs.forEach(a => {
+            const p = pos.get(String(a.id));
+            const targetColId = p?.colunaId ?? a.colunaId;
+            const target = ensureCol(targetColId);
+            if (!target) return;
+            target.atividades.push({
+                ...a,
+                colunaId: target.id,
+                ordem: p?.ordem ?? a.ordem ?? 0
+            });
+        });
+
+        // Sort each column
+        result.forEach(c => {
+            c.atividades = (c.atividades ?? []).slice().sort((x, y) => {
+                const ox = Number(x.ordem ?? 0);
+                const oy = Number(y.ordem ?? 0);
+                if (ox !== oy) return ox - oy;
+                return Number(x.id ?? 0) - Number(y.id ?? 0);
+            });
+        });
+
+        return result;
+    }, [baseColunas, colunas]);
+
   // Busca/filtra atividades localmente
-  const buscaAtividades = useCallback(() => {
-    const values = formBuscaAtividades.getValues();
-    const texto = (values.atividade ?? '').toString().trim().toLowerCase();
-    const usuariosSelecionados = values.usuariosProjeto ?? [];
+    const buscaAtividades = useCallback(() => {
+        const values = formBuscaAtividades.getValues();
+        const texto = (values.atividade ?? '').toString().trim().toLowerCase();
+        const usuariosSelecionados = values.usuariosProjeto ?? [];
 
-    const usuariosSet = new Set(
-      (Array.isArray(usuariosSelecionados) ? usuariosSelecionados : [usuariosSelecionados])
-        .filter(v => v !== undefined && v !== null && v !== '')
-        .map(v => {
-          if (typeof v === 'object' && v !== null) {
-            if ('id' in v) return String(v.id);
-            if ('value' in v) return String(v.value);
-            if ('text' in v) return String(v.text);
-          }
-          return String(v);
-        })
-    );
+        const usuariosSet = new Set(
+            (Array.isArray(usuariosSelecionados) ? usuariosSelecionados : [usuariosSelecionados])
+                .filter(v => v !== undefined && v !== null && v !== '')
+                .map(v => {
+                    if (typeof v === 'object' && v !== null) {
+                        if ('id' in v) return String(v.id);
+                        if ('value' in v) return String(v.value);
+                        if ('text' in v) return String(v.text);
+                    }
+                    return String(v);
+                })
+        );
 
-    const hasTextFilter = texto.length > 0;
-    const hasUserFilter = usuariosSet.size > 0;
+        const hasTextFilter = texto.length > 0;
+        const hasUserFilter = usuariosSet.size > 0;
 
-    if (!hasTextFilter && !hasUserFilter) {
-      setColunas(baseColunas);
-      return;
-    }
+        // Use the latest snapshot (base + current positions)
+        const source = getLatestSourceForFilter();
 
-    const filtered = baseColunas.map(col => {
-      const atividades = (col.atividades ?? []).filter(a => {
-        const title = (a.titulo ?? a.Titulo ?? a.usuarioResponsavelNome ?? '').toString().toLowerCase();
-        const responsavelId = a.usuarioResponsavelId ?? a.UsuarioResponsavelId ?? (a.usuarioResponsavel && (a.usuarioResponsavel.id ?? a.usuarioResponsavel.Id)) ?? '';
-        const responsavelIdStr = responsavelId != null ? String(responsavelId) : '';
+        if (!hasTextFilter && !hasUserFilter) {
+            setColunas(source);
+            return;
+        }
 
-        if (hasTextFilter && !title.includes(texto)) return false;
-        if (hasUserFilter && !usuariosSet.has(responsavelIdStr)) return false;
+        const filtered = source.map(col => {
+            const atividades = (col.atividades ?? []).filter(a => {
+                const title = (a.titulo ?? a.Titulo ?? a.usuarioResponsavelNome ?? '').toString().toLowerCase();
+                const responsavelId =
+                    a.usuarioResponsavelId ??
+                    a.UsuarioResponsavelId ??
+                    (a.usuarioResponsavel && (a.usuarioResponsavel.id ?? a.usuarioResponsavel.Id)) ?? '';
+                const responsavelIdStr = responsavelId != null ? String(responsavelId) : '';
 
-        return true;
-      });
+                if (hasTextFilter && !title.includes(texto)) return false;
+                if (hasUserFilter && !usuariosSet.has(responsavelIdStr)) return false;
 
-      return { ...col, atividades };
-    });
+                return true;
+            });
+            return { ...col, atividades };
+        });
 
-    setColunas(filtered);
-  }, [baseColunas, formBuscaAtividades]);
+        setColunas(filtered);
+    }, [formBuscaAtividades, getLatestSourceForFilter]);
 
   const reloadProject = useCallback(async () => {
     setIsLoading(true);
