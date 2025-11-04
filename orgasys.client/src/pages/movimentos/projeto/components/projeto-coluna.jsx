@@ -68,7 +68,7 @@ function ProjetoColuna({ coluna = {}, atividades = [], participantesProjeto = []
                                     key={atividade.id}
                                     atividade={atividade}
                                     participantesProjeto={participantesProjeto}
-                                    onActivitySaved={onActivitySaved} // propagate project reload callback
+                                    onActivitySaved={onActivitySaved}
                                     canMoveActivities={canMoveActivities}
                                     canEditActivity={canEditActivity}
                                 />
@@ -88,7 +88,6 @@ function ProjetoColuna({ coluna = {}, atividades = [], participantesProjeto = []
                     onClose={handleCloseDialog}
                     colunaId={coluna.id}
                     projetoId={coluna.projetoId}
-                    // pass edit permission so form can disable inputs when not allowed
                     canEditActivity={canEditActivity}
                 />
             )}
