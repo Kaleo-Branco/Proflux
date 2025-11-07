@@ -2,15 +2,13 @@
 using Microsoft.AspNetCore.Mvc;
 using OrgaSys.Server.Core.Domain.ValueObject;
 using OrgaSys.Server.Core.Entidade.Movimentos;
+using OrgaSys.Server.Core.Entidade.Sistema;
 using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Core.Model.Movimentos;
 using OrgaSys.Server.Model.Movimentos;
+using OrgaSys.Server.Model.Movimentos.Projeto;
 using OrgaSys.Server.Service.Services.Movimentos;
 using OrgaSys.Server.Service.Services.Sistema;
-using System;
-using System.Linq;
-using System.Collections.Generic;
-using OrgaSys.Server.Core.Entidade.Sistema;
 
 namespace OrgaSys.Server.Controllers.Movimento
 {
@@ -24,14 +22,16 @@ namespace OrgaSys.Server.Controllers.Movimento
         private readonly IParticipanteProjetoService _participanteProjetoService;
         private readonly IUsuarioService _usuarioService;
         private readonly IAtividadeService _atividadeService;
+        private readonly IGrupoService _grupoService;
 
-        public ProjetoController(ICurrentContextProvider contextProvider, IProjetoService projetoService, IAutoMapperToMapperMethods mapper, IUsuarioService usuarioService, IAtividadeService atividadeService, IParticipanteProjetoService participanteProjetoService) : base(contextProvider)
+        public ProjetoController(ICurrentContextProvider contextProvider, IProjetoService projetoService, IAutoMapperToMapperMethods mapper, IUsuarioService usuarioService, IAtividadeService atividadeService, IParticipanteProjetoService participanteProjetoService, IGrupoService grupoService) : base(contextProvider)
         {
             _projetoService = projetoService;
             _mapper = mapper;
             _usuarioService = usuarioService;
             _atividadeService = atividadeService;
             _participanteProjetoService = participanteProjetoService;
+            _grupoService = grupoService;
         }
 
         [HttpGet]
@@ -103,7 +103,49 @@ namespace OrgaSys.Server.Controllers.Movimento
                 }
             }
 
+            //Popular nome dos gerentes do projeto ou nome do grupo dos gerentes do projeto, se houver
+            if (projetoModel?.GerenteProjeto != null && projetoModel.GerenteProjeto.Count > 0)
+            {
+                foreach (var gerente in projetoModel.GerenteProjeto)
+                {
+                    if (gerente.EntidadeId > 0)
+                    {
+                        switch (gerente.EntidadeGerente)
+                        {
+                            case nameof(TipoEntidade.GrupoPermissa):
+                                var grupo = _grupoService.GetGrupoById(gerente.EntidadeId);
+                                gerente.NomeEntidadeGerente = grupo != null ? grupo.Nome : "—";
+                                break;
+                            case nameof(TipoEntidade.Usuario):
+                                var usuario = _usuarioService.GetById(gerente.EntidadeId);
+                                gerente.NomeEntidadeGerente = usuario != null ? (!string.IsNullOrWhiteSpace(usuario.Nome) ? usuario.Nome : (usuario.Apelido ?? "—")) : "—";
+                                break;
+                        }
+                    }
+                }
+            }
+
             return Ok(projetoModel);
+        }
+
+        [HttpPut]
+        [Authorize]
+        [Route("{id}")]
+        public IActionResult Put(int id, [FromBody] ProjetoUpdateModel model)
+        {
+            if (id <= 0 || model == null || !ModelState.IsValid)
+                return BadRequest();
+
+            var projeto = _projetoService.ObterPorId(CurrentContext.CurrentEmpresaId, id);
+
+            if (projeto == null)
+                return NotFound();
+
+            _mapper.ToMapper(model, projeto);
+
+            _projetoService.Salvar(projeto, model);
+
+            return Ok(new { success = true });
         }
 
         [HttpPost]

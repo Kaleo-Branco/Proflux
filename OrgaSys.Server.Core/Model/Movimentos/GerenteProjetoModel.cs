@@ -8,5 +8,6 @@ namespace OrgaSys.Server.Core.Model.Movimentos
         public string EntidadeGerente { get; set; }
         public int EntidadeId { get; set; }
         public int ProjetoId { get; set; }
+        public string NomeEntidadeGerente { get; set; }
     }
 }

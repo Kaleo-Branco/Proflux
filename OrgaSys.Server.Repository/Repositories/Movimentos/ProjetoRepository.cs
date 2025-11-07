@@ -200,6 +200,15 @@ namespace OrgaSys.Server.Repository.Repositories.Movimentos
             // Coleta os IDs dos grupos onde o usuário é responsável
             var gruposResponsavelIds = _grupoRepository.GetGruposIdsPorGerente(usuario.Id, empresaId);
 
+            //Adiciona o id dos grupos que o usuario faz parte Usuario.Grupos
+            var gruposUsuarioIds = usuario.Grupos?.Select(g => g.Id).ToList();
+
+            if (gruposUsuarioIds != null && gruposUsuarioIds.Any())
+            {
+                gruposResponsavelIds.AddRange(gruposUsuarioIds);
+                gruposResponsavelIds = gruposResponsavelIds.Distinct().ToList();
+            }
+
             var query = Session.QueryOver<Projeto>()
                 .Where(p => p.EmpresaId == empresaId)
                 .JoinAlias(p => p.Gerentes, () => gerenteProjetoAlias);

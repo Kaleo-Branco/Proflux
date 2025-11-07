@@ -3,7 +3,11 @@ using OrgaSys.Server.Core.Domain.ValueObject;
 using OrgaSys.Server.Core.Entidade.Movimentos;
 using OrgaSys.Server.Core.Entidade.Sistema;
 using OrgaSys.Server.Core.Infra;
+using OrgaSys.Server.Model.Movimentos.Projeto;
 using OrgaSys.Server.Repository.Repositories.Movimentos;
+using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace OrgaSys.Server.Service.Services.Movimentos
 {
@@ -39,6 +43,121 @@ namespace OrgaSys.Server.Service.Services.Movimentos
         public IList<Projeto> ObterTodos(int empresaId, Usuario usuario, string? nomeProjeto, SituacaoProjeto situacaoProjeto, DateTime? dataInicio = null, DateTime? dataFinal = null)
         {
             return _projetoRepository.ObterTodos(empresaId, usuario, nomeProjeto, situacaoProjeto, dataInicio, dataFinal);
+        }
+
+        public void Salvar(Projeto projeto, ProjetoUpdateModel model)
+        {
+            if (projeto == null)
+                throw new FactoringException("Projeto não pode ser null.");
+
+            using (var transaction = _projetoRepository.Session.GetCurrentTransaction()?.IsActive == true ? null : _projetoRepository.Session.BeginTransaction())
+            {
+                try
+                {
+                    // Sincroniza gerentes apenas se o cliente enviou a lista (nulo significa "não alterar")
+                    if (model?.Gerentes != null)
+                    {
+                        // Garante a coleção carregada
+                        projeto.Gerentes ??= new List<GerenteProjeto>();
+
+                        // Normaliza lista recebida: (TipoEntidade, EntidadeId)
+                        var incoming = model.Gerentes
+                            .Where(g => g != null)
+                            .Select(g =>
+                            {
+                                if (!TryParseTipoEntidade(g.EntidadeGerente, out var tipo))
+                                    throw new FactoringException($"Tipo de entidade de gerente inválido: '{g.EntidadeGerente}'.");
+                                if (g.EntidadeId <= 0)
+                                    throw new FactoringException("EntidadeId inválido para gerente do projeto.");
+                                return new { Tipo = tipo, g.EntidadeId };
+                            })
+                            .ToList();
+
+                        var incomingKeys = new HashSet<string>(incoming.Select(x => $"{x.Tipo}:{x.EntidadeId}"));
+                        var existing = projeto.Gerentes.ToList();
+                        var existingKeys = new HashSet<string>(existing.Select(e => $"{e.EntidadeGerente}:{e.EntidadeId}"));
+
+                        // Remover gerentes que não estão mais na lista
+                        foreach (var gerente in existing)
+                        {
+                            var key = $"{gerente.EntidadeGerente}:{gerente.EntidadeId}";
+                            if (!incomingKeys.Contains(key))
+                            {
+                                _gerenteProjetoRepository.Excluir(gerente);
+                                projeto.Gerentes.Remove(gerente);
+                            }
+                        }
+
+                        // Adicionar novos gerentes que não existiam
+                        foreach (var inc in incoming)
+                        {
+                            var key = $"{inc.Tipo}:{inc.EntidadeId}";
+                            if (!existingKeys.Contains(key))
+                            {
+                                var novo = new GerenteProjeto
+                                {
+                                    EntidadeGerente = inc.Tipo,
+                                    EntidadeId = inc.EntidadeId,
+                                    Projeto = projeto
+                                };
+
+                                // Se o mapeamento possuir EmpresaId em GerenteProjeto, mantém coerência
+                                // (este campo existe no fluxo de criação; manter por consistência)
+                                try
+                                {
+                                    // dynamic para evitar quebra caso a propriedade não exista em algum build
+                                    dynamic d = novo;
+                                    d.EmpresaId = projeto.EmpresaId;
+                                }
+                                catch { /* ignora se não houver EmpresaId em GerenteProjeto */ }
+
+                                _gerenteProjetoRepository.Salvar(novo);
+                                projeto.Gerentes.Add(novo);
+                            }
+                        }
+                    }
+
+                    // Título/Descrição já mapeados no controller (AutoMapper)
+                    _projetoRepository.Salvar(projeto);
+                    transaction?.Commit();
+                }
+                catch (Exception ex)
+                {
+                    transaction?.Rollback();
+                    throw new Exception("Erro ao salvar projeto.", ex);
+                }
+            }
+        }
+
+        private static bool TryParseTipoEntidade(string? valor, out TipoEntidade tipo)
+        {
+            tipo = default;
+            if (string.IsNullOrWhiteSpace(valor))
+                return false;
+
+            // Tenta parse direto com ignoreCase
+            if (Enum.TryParse(typeof(TipoEntidade), valor, true, out var parsed))
+            {
+                tipo = (TipoEntidade)parsed!;
+                return true;
+            }
+
+            // Aliases comuns
+            if (valor.Equals("GrupoPermissao", StringComparison.OrdinalIgnoreCase) ||
+                valor.Equals("Grupo", StringComparison.OrdinalIgnoreCase))
+            {
+                tipo = TipoEntidade.GrupoPermissa;
+                return true;
+            }
+
+            if (valor.Equals("Usuario", StringComparison.OrdinalIgnoreCase) ||
+                valor.Equals("User", StringComparison.OrdinalIgnoreCase))
+            {
+                tipo = TipoEntidade.Usuario;
+                return true;
+            }
+
+            return false;
         }
 
         public void Salvar(int empresaId, int usuarioId, Projeto projeto)
@@ -95,7 +214,12 @@ namespace OrgaSys.Server.Service.Services.Movimentos
                 foreach (var gerente in projeto.Gerentes)
                 {
                     gerente.Projeto = projeto;
-                    gerente.EmpresaId = empresaId;
+                    try
+                    {
+                        dynamic d = gerente;
+                        d.EmpresaId = empresaId;
+                    }
+                    catch { /* ignora se não houver EmpresaId em GerenteProjeto */ }
                 }
             }
 

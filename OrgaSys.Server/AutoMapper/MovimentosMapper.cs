@@ -155,6 +155,10 @@ namespace OrgaSys.Server.AutoMapper
 
             CreateMap<ColunaCreateRequest, Coluna>()
                 .ReverseMap();
+
+            CreateMap<ProjetoUpdateModel, Projeto>()
+                .ForMember(dest => dest.Gerentes, opt => opt.Ignore())
+                .ReverseMap();
         }
     }
 }

@@ -3,7 +3,7 @@ import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
 import { useNavigate } from 'react-router-dom'
 import React, { useState } from 'react'
-import { Eye, Trash2, Settings2 } from 'lucide-react'
+import { Eye, Trash2, Settings2, Pencil } from 'lucide-react'
 import {
     DropdownMenu,
     DropdownMenuTrigger,
@@ -15,13 +15,16 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Button } from '@/components/ui/button'
 import authorizeService from "@/utils/authorizeService";
 import projetoService from '@/service/movimentos/projetoService';
+import FormCadastroProjeto from './form-cadastro-projeto'
 
-function ProjetoListaCard({ projeto, onDelete }) {
+function ProjetoListaCard({ projeto, onDelete, onEdited }) {
     const navigate = useNavigate()
     const [confirmOpen, setConfirmOpen] = useState(false)
     const [isDeleting, setIsDeleting] = useState(false)
+    const [editOpen, setEditOpen] = useState(false)
 
     const canDelete = authorizeService.hasPermission("MOV.PROJETO_D");
+    const canUpdate = authorizeService.hasPermission("MOV.PROJETO_U");
 
     let variant = 'default'
     if (projeto.situacao === 'Concluido') variant = 'secondary'
@@ -31,15 +34,10 @@ function ProjetoListaCard({ projeto, onDelete }) {
     const handleConfirmDelete = async () => {
         setIsDeleting(true)
         try {
-            // Use projetoService.delete which wraps API client (axios) and handles auth/headers
             const resp = await projetoService.delete(projeto.id);
-
-            // axios resolves for 2xx; still validate result if backend returns custom structure
-            // Notify parent to refresh list
             if (typeof onDelete === 'function') onDelete(projeto);
             setConfirmOpen(false);
         } catch (err) {
-            // prefer backend message when available
             const message = err?.response?.data?.message ?? err?.response?.data ?? err?.message ?? 'Erro ao excluir projeto.';
             alert(message);
         } finally {
@@ -75,6 +73,14 @@ function ProjetoListaCard({ projeto, onDelete }) {
                                 <DropdownMenuItem onClick={() => navigate(`/projeto/${projeto.id}`)}>
                                     <Eye className="mr-2 h-4 w-4" /> Acessar
                                 </DropdownMenuItem>
+
+                                {canUpdate && (
+                                    <DropdownMenuItem
+                                        onClick={(e) => { e.stopPropagation(); setEditOpen(true); }}
+                                    >
+                                        <Pencil className="mr-2 h-4 w-4" /> Editar
+                                    </DropdownMenuItem>
+                                )}
 
                                 {canDelete && (
                                     <>
@@ -119,6 +125,17 @@ function ProjetoListaCard({ projeto, onDelete }) {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+
+            {/* Edit dialog (reutiliza o mesmo form) */}
+            {editOpen && (
+                <FormCadastroProjeto
+                    projetoId={projeto.id}
+                    onClose={(updated) => {
+                        setEditOpen(false);
+                        if (updated && typeof onEdited === 'function') onEdited();
+                    }}
+                />
+            )}
         </>
     )
 }
