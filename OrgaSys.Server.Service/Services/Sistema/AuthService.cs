@@ -48,6 +48,10 @@ namespace OrgaSys.Server.Service.Services.Sistema
             usuario.IsDeletado = false;
             usuario.Status = StatusUsuario.Ativo;
             usuario.Senha = novoCadastroRequestModel.Usuario.Senha;
+            usuario.Aceite = novoCadastroRequestModel.Usuario.Aceite;
+
+            if (!usuario.Aceite)
+                throw new ArgumentException("É necessário aceitar os termos de uso para prosseguir com o cadastro.");
 
             if (!usuario.ValidarSenha())
                 throw new ArgumentException("A senha deve conter pelo menos 8 caracteres, incluindo uma letra maiúscula, uma minúscula e um número.");

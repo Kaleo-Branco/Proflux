@@ -31,7 +31,8 @@ function CadastroEmpresa() {
                     cidade: data.cidade,
                     uf: data.uf,
                     bairro: data.bairro,
-                    observacao: data.observacao
+                    observacao: data.observacao,
+                    aceite: data.aceite
                 }
             })
                 .then(() => {

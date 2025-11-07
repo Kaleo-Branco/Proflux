@@ -42,6 +42,8 @@ namespace OrgaSys.Server.AutoMapper
 
             CreateMap<Usuario, UsuarioUpdateRequest>()
                 .ReverseMap();
+
+
         }
     }
 }

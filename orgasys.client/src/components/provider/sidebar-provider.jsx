@@ -32,12 +32,16 @@ import {
 	MoreHorizontal,
 	ChevronDown,
 	Blocks,
+	ShieldUser,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import menuService from '@/service/menu/menuService';
+import authorizeService from "@/utils/authorizeService";
+
 export default function SidebarComponent() {
 	const navigate = useNavigate();
 	const [menuItems, setMenuItems] = useState([]);
+	const isUsuarioGerente = authorizeService.isUsuarioGerente();
 
 	const iconesMap = {
 		PlusCircle,
@@ -67,26 +71,51 @@ export default function SidebarComponent() {
 
 	return (
 		<Sidebar className="bg-[#3b5d50] text-white w-64 min-h-screen flex flex-col">
-			<SidebarHeader className="flex items-center h-16 px-6 font-bold text-lg tracking-tight border-b border-white/10">
+			<SidebarHeader className="flex items-left h-16 px-6 pt-4 font-bold text-lg tracking-tight border-b border-white/10">
 				<span className="flex items-center gap-2">
-					<span className="text-2xl">🧩</span>
-					OrgaSys
+					<span className="text-4xl">🧩</span>
+					PROFLUX
 				</span>
 			</SidebarHeader>
 			<SidebarContent className="flex-1 px-2 py-4">
 				<SidebarMenu>
-					<SidebarMenuItem>
-						<SidebarMenuButton onClick={() => navigate('/home')}>
-							<LayoutDashboard className="mr-2 h-5 w-5" />
-							Dashboard
-						</SidebarMenuButton>
-					</SidebarMenuItem>
+					<Collapsible className="group/collapsible">
+						<SidebarMenuItem>
+							<CollapsibleTrigger asChild>
+								<SidebarMenuButton className="cursor-pointer">
+									<LayoutDashboard className="mr-2 h-5 w-5" />
+									Dashboard
+									<SidebarMenuBadge>
+										<ChevronDown className="mr-2 h-5 w-5" />
+									</SidebarMenuBadge>
+								</SidebarMenuButton>
+							</CollapsibleTrigger>
+							<CollapsibleContent>
+								<SidebarMenuSub>
+									<SidebarMenuSubItem>
+										<SidebarMenuSubButton className="cursor-pointer" onClick={() => navigate('/home')}>
+											<LayoutDashboard className="mr-2 h-5 w-5" />
+											Meu Dashboard
+										</SidebarMenuSubButton>
+									</SidebarMenuSubItem>
+									{isUsuarioGerente && (
+										<SidebarMenuSubItem>
+											<SidebarMenuSubButton className="cursor-pointer" onClick={() => navigate('/gerencia')}>
+												<ShieldUser className="mr-2 h-5 w-5" />
+												Gerencia
+											</SidebarMenuSubButton>
+										</SidebarMenuSubItem>
+									)}
+								</SidebarMenuSub>
+							</CollapsibleContent>
+						</SidebarMenuItem>
+					</Collapsible>
 				</SidebarMenu>
 				<div className="mt-6 mb-2 px-4 text-xs font-semibold text-white/60 uppercase tracking-wider">
 					Sistema
 				</div>
 				<SidebarMenu>
-					<Collapsible defaultOpen className="group/collapsible">
+					<Collapsible className="group/collapsible">
 						{menuItems.map((menuItem) => (
 							<SidebarMenuItem key={`${menuItem.id}-${menuItem.codigo}`}>
 								<CollapsibleTrigger asChild>

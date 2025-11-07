@@ -1,4 +1,4 @@
-import React, { createContext, useContext } from 'react';
+﻿import React, { createContext, useContext } from 'react';
 import { toast } from 'react-toastify';
 
 const ToastContext = createContext();
@@ -12,8 +12,13 @@ export function ToastProvider({ children }) {
   const showToast = (type, message, options = {}) => {
     toast[type](message, options);
   };
+
+  const showPromiseToast = (promise, { pending, success, error }, options = {}) => {
+    toast.promise(promise, { pending, success, error }, options);
+  };
+
   return (
-    <ToastContext.Provider value={{ showToast }}>
+    <ToastContext.Provider value={{ showToast, showPromiseToast }}>
       {children}
     </ToastContext.Provider>
   );

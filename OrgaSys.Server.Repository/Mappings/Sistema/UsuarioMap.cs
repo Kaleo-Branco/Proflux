@@ -94,6 +94,9 @@ namespace OrgaSys.Server.Repository.Mappings.Sistema
                 .Nullable();
             Map(x => x.DataExpiracaoCodigoConfirmacaoSenha)
                 .Nullable();
+            Map(x => x.Aceite)
+                .Not.Nullable()
+                .Default("0");
             Version(x => x.Versao);
             Where($"{nameof(Usuario.IsDeletado)} = 0");
         }

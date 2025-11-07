@@ -10,13 +10,12 @@ import { useToast } from '@/context/ToastContext';
 import grupoService from '@/service/cadastro/grupoService';
 import usuarioService from '@/service/cadastro/usuarioService';
 import projetoService from '@/service/movimentos/projetoService';
-import { CirclePlus, Loader2Icon, Trash2 } from 'lucide-react';
-import React, { useEffect, useState } from 'react';
+import { CirclePlus, Loader2Icon, Trash2, User, Users } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 function FormCadastroProjeto({ projetoId, onClose }) {
     const { showToast } = useToast();
-    const [projeto, setProjeto] = useState(null);
     const [isLoading, setIsLoading] = useState(!!projetoId);
     const [gerenteList, setGerenteList] = useState([]);
     const [colunas, setColunas] = useState([]);
@@ -48,62 +47,116 @@ function FormCadastroProjeto({ projetoId, onClose }) {
         );
     };
 
+    useEffect(() => {
+        let ignore = false;
+
+        const loadOptions = async () => {
+            const [usuarios, grupos] = await Promise.all([
+                usuarioService.getList(),
+                grupoService.getList()
+            ]);
+
+            const options = [...usuarios.data, ...grupos.data].map((data) => {
+                const tipoEntidade = data.additionalData?.tipoEntidade;
+                const idEntidade = data.additionalData?.id;
+                const tipoLower = (tipoEntidade ?? '').toString().toLowerCase();
+                const isUsuario = tipoLower === 'usuario' || tipoLower === 'user';
+                const Icon = isUsuario ? User : Users;
+
+            return {
+                    label: (
+                        <span className="inline-flex items-center gap-2">
+                            <Icon className="h-4 w-4 text-muted-foreground" />
+                            <span>{data.text}</span>
+                        </span>
+                    ),
+                    value: `${tipoEntidade}:${idEntidade}`,
+                    additionalData: {
+                        entidadeGerente: tipoEntidade,
+                        entidadeId: idEntidade,
+                        isUsuario
+                    }
+                };
+            });
+
+            if (!ignore) setGerenteList(options);
+        };
+
+        const loadProjetoIfEditing = async () => {
+            if (!projetoId) return;
+            try {
+                const resp = await projetoService.getById(projetoId);
+                const p = resp?.data ?? {};
+
+                formProjeto.reset({
+                    titulo: p.titulo ?? p.nomeProjeto ?? '',
+                    descricao: p.descricao ?? '',
+                    gerentes: Array.isArray(p.gerenteProjeto)
+                        ? p.gerenteProjeto.map(g => `${g.entidadeGerente}:${g.entidadeId}`)
+                        : []
+                });
+
+                setColunas(
+                    (p.colunas ?? []).map((c, idx) => ({
+                        nome: c?.nome ?? c?.Nome ?? `Coluna ${idx + 1}`,
+                        ordem: Number(c?.ordem ?? c?.Ordem ?? idx + 1)
+                    }))
+                );
+            } catch (err) {
+                showToast('error', 'Erro ao carregar dados do projeto.');
+            } finally {
+                setIsLoading(false);
+            }
+        };
+
+        (async () => {
+            await loadOptions();
+            await loadProjetoIfEditing();
+        })();
+
+        return () => { ignore = true; };
+    }, [projetoId, formProjeto, showToast]);
+
     const salvarProjeto = async (data) => {
         setIsLoading(true);
 
-        const gerentes = data.gerentes.map(id => {
-            const gerente = gerenteList.find(g => g.value === id);
+        // Constrói gerentes a partir do value `${EntidadeGerente}:${EntidadeId}`
+        const gerentes = (data.gerentes ?? []).map(val => {
+            const [entidadeGerente, entidadeIdStr] = String(val).split(':');
             return {
-                entidadeGerente: gerente.additionalData.entidadeGerente,
-                entidadeId: gerente.additionalData.entidadeId
+                EntidadeGerente: entidadeGerente, // respeita ProjetoUpdateModel
+                EntidadeId: Number(entidadeIdStr)
             };
         });
 
-        const payload = {
-            ...data,
-            gerentes,
-            colunas: colunas
-        };
-
-        projetoService.create(payload)
-            .then(() => {
+        try {
+            if (projetoId) {
+                // Update respeitando ProjetoUpdateModel (Titulo, Descricao, Gerentes)
+                const updatePayload = {
+                    Titulo: (data.titulo ?? '').trim(),
+                    Descricao: (data.descricao ?? '').trim(),
+                    Gerentes: gerentes
+                };
+                await projetoService.update(projetoId, updatePayload);
+                showToast('success', 'Projeto atualizado com sucesso');
+            } else {
+                // Create permanece como antes (backend aceita Gerentes/Colunas e mapeia título/descrição)
+                const createPayload = {
+                    Titulo: (data.titulo ?? '').trim(),
+                    Descricao: (data.descricao ?? '').trim(),
+                    Gerentes: gerentes,
+                    Colunas: colunas
+                };
+                await projetoService.create(createPayload);
                 showToast('success', 'Projeto salvo com sucesso');
-                onClose(true);
-            })
-            .catch(error => {
-                showToast('error', 'Projeto create error:', error?.response || error);
-            })
-            .finally(() => {
-                setIsLoading(false);
-            })
-    };
-
-    useEffect(() => {
-        if (projetoId) {
-
-        } else {
-            setProjeto(null);
+            }
+            onClose(true);
+        } catch (error) {
+            showToast('error', projetoId ? 'Erro ao atualizar o projeto.' : 'Erro ao criar o projeto.');
+        } finally {
             setIsLoading(false);
         }
-    }, [projetoId]);
-
-    useEffect(() => {
-        Promise.all([
-            usuarioService.getList(),
-            grupoService.getList()
-        ]).then(([usuarios, grupos]) => {
-            setGerenteList([...usuarios.data, ...grupos.data].map((data) => {
-                return {
-                    label: data.text,
-                    value: data.text,
-                    additionalData: {
-                        entidadeGerente: data.additionalData.tipoEntidade,
-                        entidadeId: data.additionalData.id
-                    }
-                };
-            }));
-        });
-    }, [])
+    };
 
     return (
         <Dialog open={true} onOpenChange={() => onClose(false)}>
@@ -112,8 +165,7 @@ function FormCadastroProjeto({ projetoId, onClose }) {
                     <form onSubmit={formProjeto.handleSubmit(salvarProjeto)}>
                         <DialogHeader>
                             <DialogTitle>{projetoId ? 'Editar Projeto' : 'Adicionar Projeto'}</DialogTitle>
-                            <DialogDescription>
-                            </DialogDescription>
+                            <DialogDescription />
                         </DialogHeader>
                         <div className="grid grid-cols-12 gap-4">
                             <FormField
@@ -151,58 +203,61 @@ function FormCadastroProjeto({ projetoId, onClose }) {
                                     name="gerentes"
                                     render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel>Grupo Administrador</FormLabel>
+                                            <FormLabel>Grupos e Usuários Administradores</FormLabel>
                                             <FormControl>
                                                 <MultiSelect
                                                     options={gerenteList}
                                                     onValueChange={field.onChange}
-                                                    value={field.value}
+                                                    defaultValue={field.value}
+                                                    placeholder="Selecione usuários e/ou grupos..."
                                                 />
                                             </FormControl>
                                         </FormItem>
                                     )}
                                 />
                             </div>
-                            <Card className="col-span-12">
-                                <CardHeader>
-                                    <CardTitle className="flex justify-between">
-                                        Adicionar Colunas (opcional)
-                                    </CardTitle>
-                                </CardHeader>
-                                <CardContent>
-                                    <div className="flex gap-2 mb-4">
-                                        <Input
-                                            value={colunaNome}
-                                            onChange={e => setColunaNome(e.target.value)}
-                                            placeholder="Nome da coluna"
-                                        />
-                                        <Button variant="secondary" onClick={adicionarColuna}>
-                                            <CirclePlus size={18} />
-                                            Adicionar
-                                        </Button>
-                                    </div>
-                                    <div>
-                                        {colunas.length === 0 && (
-                                            <span className="text-muted-foreground">Nenhuma coluna adicionada.</span>
-                                        )}
-                                        {colunas.map(coluna => (
-                                            <div key={coluna.ordem} className="flex items-center gap-2 mb-1">
-                                                <span className="font-mono w-8">
-                                                    {coluna.ordem} -
-                                                </span>
-                                                <span>{coluna.nome}</span>
-                                                <Button
-                                                    variant="destructive"
-                                                    size="sm"
-                                                    onClick={() => removerColuna(coluna.ordem)}
-                                                >
-                                                    <Trash2 />
-                                                </Button>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </CardContent>
-                            </Card>
+                            {!projetoId && (
+                                <Card className="col-span-12">
+                                    <CardHeader>
+                                        <CardTitle className="flex justify-between">
+                                            Adicionar Colunas (opcional)
+                                        </CardTitle>
+                                    </CardHeader>
+                                    <CardContent>
+                                        <div className="flex gap-2 mb-4">
+                                            <Input
+                                                value={colunaNome}
+                                                onChange={e => setColunaNome(e.target.value)}
+                                                placeholder="Nome da coluna"
+                                            />
+                                            <Button variant="secondary" onClick={adicionarColuna}>
+                                                <CirclePlus size={18} />
+                                                Adicionar
+                                            </Button>
+                                        </div>
+                                        <div>
+                                            {colunas.length === 0 && (
+                                                <span className="text-muted-foreground">Nenhuma coluna adicionada.</span>
+                                            )}
+                                            {colunas.map(coluna => (
+                                                <div key={coluna.ordem} className="flex items-center gap-2 mb-1">
+                                                    <span className="font-mono w-8">
+                                                        {coluna.ordem} -
+                                                    </span>
+                                                    <span>{coluna.nome}</span>
+                                                    <Button
+                                                        variant="destructive"
+                                                        size="sm"
+                                                        onClick={() => removerColuna(coluna.ordem)}
+                                                    >
+                                                        <Trash2 />
+                                                    </Button>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </CardContent>
+                                </Card>
+                            )}
                             <Separator className="col-span-12" />
                         </div>
                         <DialogFooter className="col-span-12 mt-4">
@@ -210,8 +265,8 @@ function FormCadastroProjeto({ projetoId, onClose }) {
                                 <Button variant="outline" onClick={() => onClose(false)}>Cancelar</Button>
                             </DialogClose>
                             <Button type="submit" disabled={isLoading}>
-                                {isLoading ? <Loader2Icon className="animate-spin" null /> : null}
-                                Salvar
+                                {isLoading ? <Loader2Icon className="animate-spin" /> : null}
+                                {projetoId ? 'Salvar alterações' : 'Salvar'}
                             </Button>
                         </DialogFooter>
                     </form>

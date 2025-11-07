@@ -10,5 +10,6 @@ namespace OrgaSys.Server.Repository.Repositories.Movimentos
 {
     public interface IGerenteProjetoRepository : IRepository<GerenteProjeto>
     {
+        bool IsUsuarioGerenteProjeto(int usuarioId, int empresaId);
     }
 }

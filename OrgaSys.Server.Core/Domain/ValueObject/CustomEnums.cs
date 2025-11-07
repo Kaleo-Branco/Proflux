@@ -132,12 +132,49 @@ namespace OrgaSys.Server.Core.Domain.ValueObject
         EmProgresso,
         [Description("Concluído")]
         Concluido,
-        Bloqueado
+        Bloqueado,
+        Atraso
     }
 
     public enum  TipoEntidade
     {
         Usuario,
         GrupoPermissa,
+    }
+
+    public enum TipoDataGerencia
+    {
+        [Description("Data Criação")]
+        DataCriacao,
+        [Description("Data Prazo")]
+        DataPrazo
+    }
+
+    public enum PriotidadeTarefa
+    {
+        Baixa,
+        Media,
+        Alta,
+        Urgente
+    }
+
+    public enum TipoDataProjeto
+    {
+        [Description("Data Criação")]
+        DataCriacao,
+        [Description("Data Inicio")]
+        DataInicio,
+        [Description("Data Conclusão")]
+        DataConclusao
+    }
+
+    public enum TipoDataAtividade
+    {
+        [Description("Data Criação")]
+        DataCriacao,
+        [Description("Data Prazo")]
+        DataPrazo,
+        [Description("Data Conclusão")]
+        DataConclusao
     }
 }

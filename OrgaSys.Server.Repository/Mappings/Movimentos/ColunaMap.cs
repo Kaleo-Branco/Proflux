@@ -25,7 +25,7 @@ namespace OrgaSys.Server.Repository.Mappings.Movimentos
             Map(x => x.UsuarioCriacaoId)
                 .Not.Nullable();
             HasMany(x => x.Atividades)
-                .KeyColumn("Coluna")
+                .KeyColumn("ColunaId")
                 .Cascade.AllDeleteOrphan()
                 .ExtraLazyLoad()
                 .Inverse()
@@ -36,6 +36,21 @@ namespace OrgaSys.Server.Repository.Mappings.Movimentos
                 .Nullable();
             Map(x => x.UsuarioDelecaoId)
                 .Nullable();
+            Map(x => x.IsDeletado)
+                .Not.Nullable()
+                .Default("0");
+            Map(x => x.IsPermiteAFazer)
+                .Not.Nullable()
+                .Default("0");
+            Map(x => x.IsPermiteEmProgresso)
+               .Not.Nullable()
+               .Default("0");
+            Map(x => x.IsPermiteConcluido)
+               .Not.Nullable()
+               .Default("0");
+            Map(x => x.IsPermiteBloqueado)
+               .Not.Nullable()
+               .Default("0");
             Version(x => x.Versao);
             Where($"{nameof(Coluna.IsDeletado)} = 0");
         }

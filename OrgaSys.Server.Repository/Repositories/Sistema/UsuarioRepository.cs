@@ -27,7 +27,7 @@ namespace OrgaSys.Server.Repository.Repositories.Sistema
             }
         }
 
-        public IList<Usuario> ObterTodosPorGrupoId(int grupoId)
+        public IList<Usuario> ObterTodosPorGrupoId(int grupoId, string? buscarPor = null)
         {
             try
             {
@@ -36,6 +36,18 @@ namespace OrgaSys.Server.Repository.Repositories.Sistema
                 var query = Session.QueryOver<Usuario>()
                     .JoinAlias(x => x.Grupos, () => grupoAlias)
                     .Where(() => grupoAlias.Id == grupoId);
+
+                if (!string.IsNullOrWhiteSpace(buscarPor))
+                {
+                    var buscarPorLike = $"%{buscarPor}%";
+                    query.Where(
+                        Restrictions.Disjunction()
+                            .Add(Restrictions.InsensitiveLike(Projections.Property<Usuario>(u => u.Nome), buscarPor, MatchMode.Anywhere))
+                            .Add(Restrictions.InsensitiveLike(Projections.Property<Usuario>(u => u.Apelido), buscarPor, MatchMode.Anywhere))
+                            .Add(Restrictions.InsensitiveLike(Projections.Property<Usuario>(u => u.Email), buscarPor, MatchMode.Anywhere))
+                            .Add(Restrictions.InsensitiveLike(Projections.Property<Usuario>(u => u.Documento), buscarPor, MatchMode.Anywhere))
+                    );
+                }
 
                 return query.List<Usuario>();
 

@@ -30,6 +30,22 @@ const usuarioService = {
     ativarInativar: async (id) => {
         return await api.post(`${API_BASE_URL}/ativar-inativar/${id}`);
     },
+
+    getUsuariosForGerencia: async (params) => {
+        return await api.get(`${API_BASE_URL}/gerencia`, { params });
+    },
+
+    getParticipantesDoProjeto: async (projetoId) => {
+        return await api.get(`${API_BASE_URL}/projeto/${projetoId}/list`);
+    },
+
+    getUsuarioForGerenciaById: async (id, params) => {
+        return await api.get(`${API_BASE_URL}/gerencia/${id}`, { params });
+    },
+
+    getParticipantesProjetoGerencia: async (projetoId, params) => {
+        return await api.get(`${API_BASE_URL}/gerencia/${projetoId}/participantes`, { params });
+    },
 };
 
 export default usuarioService;
