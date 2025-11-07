@@ -72,6 +72,7 @@ export default function AdicionarParticipanteProjetoSheet({ onSave, projetoId, g
         projetoService.salvarParticipantes(projetoId, participantes)
             .then(() => {
                 showToast('success', 'Participantes adicionados com sucesso.');
+                onSave();
                 handleSheetChange(false);
             })
             .catch((error) => {

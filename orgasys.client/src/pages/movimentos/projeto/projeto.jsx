@@ -1,5 +1,4 @@
-﻿// Otimizações: remoção de duplicidades, imports não usados, correções de hooks e melhorias de validação/imutabilidade.
-import { useEffect, useMemo, useState, useCallback } from "react";
+﻿import { useEffect, useMemo, useState, useCallback } from "react";
 import { useLoaderData } from "react-router-dom";
 import { useToast } from '@/context/ToastContext';
 import { PageHeader } from '@/components/ui/page-header';
@@ -8,23 +7,23 @@ import { Form, FormControl, FormField, FormItem } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import projetoService from '@/service/movimentos/projetoService';
-import atividadeService from '@/service/movimentos/atividadeService';
-import { SearchIcon, X } from 'lucide-react';
-import ProjetoColuna from "./components/projeto-coluna";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import usuarioService from "@/service/cadastro/usuarioService";
+import atividadeService from '@/service/movimentos/atividadeService';
+import projetoService from '@/service/movimentos/projetoService';
+import authorizeService from "@/utils/authorizeService";
+import { DragOverlay } from "@dnd-kit/core";
+import { SearchIcon, X } from 'lucide-react';
 import AdicionarParticipanteProjetoSheet from "./components/adicionar-particitante-projeto-sheet";
 import ProjetoAddColuna from "./components/projeto-add-coluna";
-import { DragOverlay } from "@dnd-kit/core";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import authorizeService from "@/utils/authorizeService";
+import ProjetoColuna from "./components/projeto-coluna";
 
 import {
-  DndContext,
-  closestCenter,
-  PointerSensor,
-  useSensor,
-  useSensors
+    DndContext,
+    PointerSensor,
+    closestCenter,
+    useSensor,
+    useSensors
 } from "@dnd-kit/core";
 import { arrayMove } from "@dnd-kit/sortable";
 import CardAtividadePreview from "./components/card-atividade-preview";
@@ -118,7 +117,7 @@ const permKeyFromSituacao = (situacaoRaw) => {
   if (s === 'emprogresso' || s === 'em progresso') return 'isPermiteEmProgresso';
   if (s === 'concluido' || s === 'concluida' || s === 'concluidas' || s === 'concluídas') return 'isPermiteConcluido';
   if (s === 'bloqueado' || s === 'bloqueada') return 'isPermiteBloqueado';
-  return null; // desconhecido: permitir por padrão
+  return null;
 };
 
 const parseActivityIdFromSortableId = (id) => {

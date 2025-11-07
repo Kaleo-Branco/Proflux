@@ -1,12 +1,11 @@
-﻿import { useState } from "react";
+﻿import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { SquarePlus } from "lucide-react";
 import FormCadastroAtividade from "@/pages/movimentos/atividade/components/form-cadastro-atividade";
-import CardAtividade from "./card-atividade";
-
-import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { useDroppable } from "@dnd-kit/core";
+import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { SquarePlus } from "lucide-react";
+import { useState } from "react";
+import CardAtividade from "./card-atividade";
 
 function ProjetoColuna({ coluna = {}, atividades = [], participantesProjeto = [], onActivitySaved, canMoveActivities = true, canEditActivity = true }) {
     const [abrirDialogAtividade, setAbrirDialogAtividade] = useState(false);
