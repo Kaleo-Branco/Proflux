@@ -1,4 +1,4 @@
-import * as React from "react"
+﻿import * as React from "react"
 import { Slot } from "@radix-ui/react-slot"
 import { cva } from "class-variance-authority";
 
@@ -17,6 +17,12 @@ const badgeVariants = cva(
           "border-transparent bg-destructive text-white [a&]:hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60",
         outline:
           "text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
+        danger:
+          "border-transparent bg-red-700 text-white [a&]:hover:bg-red-700/90 focus-visible:ring-danger/20 dark:focus-visible:ring-danger/40 dark:bg-danger/60",
+        warning:
+          "border-transparent bg-orange-400 text-white [a&]:hover:bg-orange-400/90 focus-visible:ring-warning/20 dark:focus-visible:ring-warning/40 dark:bg-warning/60",
+        info:
+          "border-transparent bg-blue-500 text-white [a&]:hover:bg-blue-500/90 focus-visible:ring-info/20 dark:focus-visible:ring-info/40 dark:bg-info/60", 
       },
     },
     defaultVariants: {

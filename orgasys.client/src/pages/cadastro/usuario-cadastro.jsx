@@ -402,7 +402,7 @@ export default function UsuarioCadastro({ usuarioId, onSuccess }) {
                             <FormField
                                 control={formUsuario.control}
                                 name="grupoIds"
-                                rules={{ required: 'Selecione pelo menos um grupo' }}
+                                rules={{ required: selectedGrupos.length === 0 ? 'Selecione pelo menos um grupo' : false }}
                                 render={() => (
                                     <FormItem>
                                         <FormLabel>

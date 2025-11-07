@@ -50,13 +50,21 @@ namespace OrgaSys.Server.Repository.Mappings.Movimentos
                 .ExtraLazyLoad()
                 .Inverse()
                 .ForeignKeyConstraintName("FK_IdProjeto")
+                .Where($"{nameof(Coluna.IsDeletado)} = 0")
                 .OrderBy("Ordem ASC");
             HasMany(x => x.Atividades)
                 .KeyColumn("ProjetoId")
                 .Cascade.AllDeleteOrphan()
                 .ExtraLazyLoad()
                 .Inverse()
-                .ForeignKeyConstraintName("FK_IdProjetoAtividade");
+                .ForeignKeyConstraintName("FK_IdProjetoAtividade")
+                .Where($"{nameof(Atividade.IsDeletado)} = 0");
+            HasMany(x => x.Participantes)
+                .KeyColumn("ProjetoId")
+                .Cascade.AllDeleteOrphan()
+                .ExtraLazyLoad()
+                .Inverse()
+                .ForeignKeyConstraintName("FK_IdParticipanteProjeto");
             Version(x => x.Versao);
             Where($"{nameof(Projeto.IsDeletado)} = 0");
         }

@@ -201,20 +201,41 @@ export default function EmpresaFormFields({ formEmpresa, naturezaJuridica, estad
                     )}
                 />
                 {showSensitiveFields && formEmpresa.watch('tipoPessoa') === 'Fisica' && (
-                    <FormField
-                        control={formEmpresa.control}
-                        name="senha"
-                        rules={{ required: 'Senha é obrigatório' }}
-                        render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Senha <span className="text-red-500">*</span></FormLabel>
-                                <FormControl>
-                                    <Input type="password" placeholder="Digite sua senha" {...field} disabled={isCamposBloqueados} />
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                    />
+                    <>
+                        <FormField
+                            control={formEmpresa.control}
+                            name="senha"
+                            rules={{ required: 'Senha é obrigatório' }}
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Senha <span className="text-red-500">*</span></FormLabel>
+                                    <FormControl>
+                                        <Input type="password" placeholder="Digite sua senha" {...field} disabled={isCamposBloqueados} />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                        <FormField
+                            control={formEmpresa.control}
+                            name="aceite"
+                            rules={{ required: 'Você deve aceitar os termos' }}
+                            render={({ field }) => (
+                                <FormItem className="mt-6">
+                                    <div className="flex items-start gap-2">
+                                        <FormControl>
+                                            <Checkbox checked={field.value} onCheckedChange={field.onChange} required />
+                                        </FormControl>
+                                        <span>
+                                            Li e concordo com a Política de Privacidade e os Termos de Uso.<br />
+                                            <span className="text-xs text-gray-600">Ao marcar este campo, você está confirmando que todos os dados que forneceu estão corretos e são reais!</span>
+                                        </span>
+                                    </div>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                    </>
                 )}
             </div>
             <div className="flex-1 space-y-4">
@@ -369,27 +390,6 @@ export default function EmpresaFormFields({ formEmpresa, naturezaJuridica, estad
                         </FormItem>
                     )}
                 />
-                {showSensitiveFields && (
-                    <FormField
-                        control={formEmpresa.control}
-                        name="aceite"
-                        rules={{ required: 'Você deve aceitar os termos' }}
-                        render={({ field }) => (
-                            <FormItem className="mt-6">
-                                <div className="flex items-start gap-2">
-                                    <FormControl>
-                                        <Checkbox checked={field.value} onCheckedChange={field.onChange} required disabled={isCamposBloqueados} />
-                                    </FormControl>
-                                    <span>
-                                        Li e concordo com a Política de Privacidade e os Termos de Uso.<br />
-                                        <span className="text-xs text-gray-600">Ao marcar este campo, você está confirmando que todos os dados que forneceu estão corretos e são reais!</span>
-                                    </span>
-                                </div>
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-                )}
             </div>
         </div>
     );

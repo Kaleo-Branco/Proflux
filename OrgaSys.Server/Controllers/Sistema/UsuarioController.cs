@@ -5,6 +5,7 @@ using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Core.Model.Sistema;
 using OrgaSys.Server.Core.Model.Sistema.ComboBox;
 using OrgaSys.Server.Model;
+using OrgaSys.Server.Model.Gerencia;
 using OrgaSys.Server.Model.Sistema;
 using OrgaSys.Server.Service.Services.Sistema;
 using OrgaSys.Server.Service.Sistema;
@@ -57,6 +58,19 @@ namespace OrgaSys.Server.Controllers.Sistema
         public IActionResult GetList()
         {
             var usuarios = _usuarioService.GetAllUsuarios(null, null, CurrentContext.CurrentEmpresaId);
+            var usuarioModel = _mapper.ToMapper<IList<UsuarioCombobox>>(usuarios);
+
+            return Ok(usuarioModel);
+        }
+
+        [HttpGet]
+        [Route("projeto/{projetoId}/list")]
+        public IActionResult GetParticipantesDoProjeto(int projetoId)
+        {
+            if (projetoId <= 0)
+                return BadRequest();
+
+            var usuarios = _usuarioService.GetUsuariosPorProjeto(CurrentContext.CurrentEmpresaId, projetoId);
             var usuarioModel = _mapper.ToMapper<IList<UsuarioCombobox>>(usuarios);
 
             return Ok(usuarioModel);
@@ -132,6 +146,47 @@ namespace OrgaSys.Server.Controllers.Sistema
             _usuarioService.AtivarInativar(usuario);
 
             return OkSuccess();
+        }
+
+        [HttpGet]
+        [Route("gerencia")]
+        public IActionResult GetUsuariosForGerencia([FromHeader] GerenciFilterModel gerenciaFilterModel)
+        {
+            var usuario = _usuarioService.GetById(CurrentContext.CurrentUsuarioId);
+
+            if (usuario == null)
+                return NotFound();
+
+            var usuarios = _usuarioService.GetUsuariosForGerencia(usuario, gerenciaFilterModel.BuscarPor, CurrentContext.CurrentEmpresaId, gerenciaFilterModel.DataInicio, gerenciaFilterModel.DataFim, gerenciaFilterModel.TipoDataGerencia, gerenciaFilterModel.IsApenasGerenciados);
+
+            return Ok(usuarios);
+        }
+
+        [HttpGet]
+        [Route("gerencia/{usuarioId}")]
+        public IActionResult GetUsuarioForGerenciaById(int usuarioId, [FromHeader] GerenciFilterModel gerenciaFilterModel)
+        {
+            if (usuarioId <= 0)
+                return BadRequest();
+
+            var usuario = _usuarioService.GetUsuarioForGerenciaById(usuarioId, CurrentContext.CurrentEmpresaId, gerenciaFilterModel.DataInicio, gerenciaFilterModel.DataFim, gerenciaFilterModel.TipoDataGerencia, gerenciaFilterModel.ProjetoId);
+
+            if (usuario == null)
+                return NotFound();
+
+            return Ok(usuario);
+        }
+
+        [HttpGet]
+        [Route("gerencia/{projetoId}/participantes")]
+        public IActionResult GetParticipantesProjetoGerencia(int projetoId, [FromHeader] GerenciFilterModel gerenciaFilterModel)
+        {
+            if (projetoId <= 0)
+                return BadRequest();
+
+            var usuariosProjetoGerencia = _usuarioService.GetParticipantesProjetoGerencia(CurrentContext.CurrentEmpresaId, projetoId, gerenciaFilterModel.BuscarPor, gerenciaFilterModel.DataInicio, gerenciaFilterModel.DataFim, gerenciaFilterModel.TipoDataGerencia);            
+
+            return Ok(usuariosProjetoGerencia);
         }
     }
 }

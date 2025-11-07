@@ -1,14 +1,12 @@
 ﻿using OrgaSys.Server.Core.Entidade.Movimentos;
 using OrgaSys.Server.Repository.Repositories.Infra;
-using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using static OrgaSys.Server.Core.Domain.ValueObject.PermissionKey.Movimentos;
 
 namespace OrgaSys.Server.Repository.Repositories.Movimentos
 {
     public interface IColunaRepository : IRepository<Coluna>
     {
+        int ObterTotalDeColunas(int projetoId);
     }
 }

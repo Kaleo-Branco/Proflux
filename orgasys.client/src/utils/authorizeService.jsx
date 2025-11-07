@@ -75,6 +75,14 @@ const isAdmin = () => {
     return usuario.isAdmin;
 }
 
+/**
+ * Verifica se é um usuário gerente
+ * @returns {boolean}
+ */
+const isUsuarioGerente = () => {
+    return hasPermission('GERENTE');
+}
+
 const authorizeService = {
   getUsuario,
   getUserGroups,
@@ -83,7 +91,8 @@ const authorizeService = {
   hasPermission,
   getUserId,
   isInGrupoAdmin,
-  isAdmin
+  isAdmin,
+  isUsuarioGerente
 };
 
 export default authorizeService;

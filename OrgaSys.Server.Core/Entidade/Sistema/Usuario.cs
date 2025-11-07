@@ -35,6 +35,7 @@ namespace OrgaSys.Server.Core.Entidade.Sistema
         public virtual bool IsAdmin { get; set; }
         public virtual int? CodigoConfirmacaoSenha { get; set; }
         public virtual DateTime? DataExpiracaoCodigoConfirmacaoSenha { get; set; }
+        public virtual bool Aceite { get; set; }
 
         public virtual void ValidarDados()
         {

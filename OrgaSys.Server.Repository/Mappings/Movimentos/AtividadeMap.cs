@@ -27,29 +27,39 @@ namespace OrgaSys.Server.Repository.Mappings.Movimentos
             Map(x => x.Situacao)
                 .CustomType<EnumStringType<SituacaoAtividade>>()
                 .Nullable();
+            Map(x => x.Prioridade)
+                .CustomType<EnumStringType<PriotidadeTarefa>>()
+                .Nullable();
             Map(x => x.Ordem)
                 .Nullable();
-            References(x => x.Coluna)
-                .Column("ColunaId")
-                .Not.Nullable()
-                .LazyLoad();
-            References(x => x.Projeto)
-                .Column("ProjetoId")
-                .Not.Nullable()
-                .LazyLoad();
-            Map(x => x.Empresa)
+            Map(x => x.ColunaId)
                 .Not.Nullable();
-            Map(x => x.UsuarioCriacao)
+            Map(x => x.ProjetoId)
                 .Not.Nullable();
+            Map(x => x.CriteriosAvaliacao)
+                .CustomSqlType("VARCHAR(MAX)")
+                .Nullable();
+            Map(x => x.DataPrazo)
+                .Nullable();
+            Map(x => x.EmpresaId)
+                .Not.Nullable();
+            Map(x => x.UsuarioCriacaoId)
+                .Not.Nullable();
+            Map(x => x.UsuarioResponsavelId)
+                .Nullable();
             Map(x => x.DataCriacao)
                 .Not.Nullable();
             Map(x => x.DataDelecao)
                 .Nullable();
-            Map(x => x.UsuarioDelecao)
+            Map(x => x.DataConclusao)
                 .Nullable();
+            Map(x => x.UsuarioDelecaoId)
+                .Nullable();
+            Map(x => x.IsDeletado)
+                .Default("0")
+                .Not.Nullable();
             Version(x => x.Versao);
             Where($"{nameof(Atividade.IsDeletado)} = 0");
-
         }
     }
 }

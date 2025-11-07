@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.AspNetCore.Mvc;
+using OrgaSys.Server.Core.Domain.ValueObject;
 using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Core.Model.Sistema;
 using OrgaSys.Server.Model.Auth;
@@ -88,6 +89,9 @@ namespace OrgaSys.Server.Controllers.SimpleAuthorization
                 loginModel.TenantName,
                 expiry
             );
+
+            if (_usuarioService.IsUsuarioGerenteGrupo(loginModel.Usuario.Id, loginModel.Empresa.Id))
+                permissoes.Add(PermissionKey.Gerentencia.Principal);
 
             var usuario = new
             {

@@ -21,6 +21,7 @@ namespace OrgaSys.Server.Core.Entidade.Movimentos
         public virtual int Versao { get; set; }
         public virtual IList<Coluna>? Colunas { get; set; }
         public virtual IList<Atividade>? Atividades { get; set; }
+        public virtual IList<ParticipanteProjeto>? Participantes { get; set; }
         public virtual int? SomaPontuacao { get { return Atividades?.Where(a => a.Pontuacao.HasValue).Sum(a => a.Pontuacao.Value) ?? 0; }}
     }
 }

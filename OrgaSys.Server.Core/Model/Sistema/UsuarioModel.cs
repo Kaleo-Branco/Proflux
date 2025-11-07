@@ -1,7 +1,11 @@
 ﻿using OrgaSys.Server.Core.Entidade.Utility;
-using OrgaSys.Server.Core.Model.Sistema;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
 
-namespace OrgaSys.Server.Model
+namespace OrgaSys.Server.Core.Model.Sistema
 {
     public class UsuarioModel : EntidadeBase<int>
     {

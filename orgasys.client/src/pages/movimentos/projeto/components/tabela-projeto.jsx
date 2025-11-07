@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useToast } from '@/context/ToastContext'
 import helperService from '@/utils/helperService'
 import { SearchIcon } from 'lucide-react'
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState, useCallback } from 'react'
 import { useForm } from 'react-hook-form'
 import projetoService from '@/service/movimentos/projetoService'
 import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from '@/components/ui/pagination'
@@ -46,6 +46,12 @@ function TabelaProjeto({ refresh }) {
             })
     }
 
+    // Recarrega a lista com os filtros atuais (usado após editar)
+    const reloadProjetos = useCallback(() => {
+        const valores = formBuscaProjetos.getValues()
+        buscaProjetos(valores)
+    }, [formBuscaProjetos])
+
     useEffect(() => {
         helperService.getSituacaoProjeto()
             .then((response) => setSituacaoProjeto(response.data || []))
@@ -56,6 +62,18 @@ function TabelaProjeto({ refresh }) {
         const valores = formBuscaProjetos.getValues()
         buscaProjetos(valores)
     }, [refresh])
+
+    // Handler called by ProjetoListaCard after successful deletion
+    const handleProjectDeleted = (deletedProject) => {
+        setProjetosLista(prev => {
+            const next = (prev || []).filter(p => String(p.id) !== String(deletedProject.id));
+            // adjust page index if current page becomes out of range
+            const nextPageCount = Math.max(1, Math.ceil(next.length / pageSize));
+            setPageIndex(pi => Math.min(pi, Math.max(0, nextPageCount - 1)));
+            return next;
+        });
+        showToast('success', 'Projeto excluído com sucesso.');
+    };
 
     const pageCount = Math.ceil(projetosLista.length / pageSize)
     const projetosPagina = projetosLista.slice(pageIndex * pageSize, (pageIndex + 1) * pageSize)
@@ -127,7 +145,7 @@ function TabelaProjeto({ refresh }) {
                                     )}
                                 />
                                 <div className="flex flex-row-reverse col-span-2 place-items-end">
-                                    <Button type="submit" disabled={isLoading}>
+                                    <Button className="cursor-pointer" type="submit" disabled={isLoading}>
                                         <SearchIcon className="mr-2 h-4 w-4" />
                                         {isLoading ? 'Buscando...' : 'Buscar'}
                                     </Button>
@@ -144,7 +162,12 @@ function TabelaProjeto({ refresh }) {
                             <div className="col-span-4 text-center py-12">Carregando...</div>
                         ) : projetosPagina.length ? (
                             projetosPagina.map((projeto) => (
-                                <ProjetoListaCard key={projeto.id} projeto={projeto} />
+                                <ProjetoListaCard
+                                    key={projeto.id}
+                                    projeto={projeto}
+                                    onDelete={handleProjectDeleted}
+                                    onEdited={reloadProjetos}
+                                />
                             ))
                         ) : (
                             <div className="col-span-4 text-center py-12">Nenhum resultado.</div>
