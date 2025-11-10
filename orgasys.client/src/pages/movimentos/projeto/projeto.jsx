@@ -27,6 +27,7 @@ import {
 } from "@dnd-kit/core";
 import { arrayMove } from "@dnd-kit/sortable";
 import CardAtividadePreview from "./components/card-atividade-preview";
+import helperService from '@/utils/helperService';
 
 // ---------- Helpers puros ----------
 const normalizeColuna = (c, proj) => ({
@@ -39,6 +40,7 @@ const normalizeColuna = (c, proj) => ({
   isPermiteEmProgresso: c?.isPermiteEmProgresso,
   isPermiteConcluido: c?.isPermiteConcluido,
   isPermiteBloqueado: c?.isPermiteBloqueado,
+  atividadeStatus: c?.atividadeStatus ?? null
 });
 
 const normalizeAtividade = (a, proj) => ({
@@ -99,6 +101,7 @@ const buildColumnsWithActivities = (proj) => {
     isPermiteEmProgresso: !!c.isPermiteEmProgresso,
     isPermiteConcluido: !!c.isPermiteConcluido,
     isPermiteBloqueado: !!c.isPermiteBloqueado,
+    atividadeStatus: c.atividadeStatus ?? null,
     atividades: (c.atividades ?? []).map(a => ({
       ...a,
       id: a.id,
@@ -142,6 +145,8 @@ function Projeto() {
   const [isLoading, setIsLoading] = useState(false);
 
   const [participantesProjeto, setParticipantesProjeto] = useState([]);
+  const [situacaoAtividade, setSituacaoAtividade] = useState([]);
+  const [prioridades, setPrioridades] = useState([]);
   const [activeId, setActiveId] = useState(null);
 
   // permissions
@@ -186,6 +191,27 @@ function Projeto() {
     load();
     return () => { ignore = true; };
   }, [projetoResolve?.id, formProjeto.formState.defaultValues?.id]);
+
+  // Carrega enums (situação/prioridade) apenas uma vez
+  useEffect(() => {
+    let ignore = false;
+    const loadEnums = async () => {
+      try {
+        const [sitResp, priResp] = await Promise.all([
+          helperService.getSituacaoAtividade(),
+          helperService.getPriotidadeTarefa()
+        ]);
+        if (!ignore) {
+          setSituacaoAtividade(sitResp?.data ?? []);
+          setPrioridades(priResp?.data ?? []);
+        }
+      } catch (e) {
+        // opcional: exibir toast no futuro
+      }
+    };
+    loadEnums();
+    return () => { ignore = true; };
+  }, []);
 
   const formBuscaAtividades = useForm({
     defaultValues: {
@@ -594,6 +620,8 @@ function Projeto() {
                   coluna={coluna}
                   atividades={coluna.atividades}
                   participantesProjeto={participantesProjeto}
+                  situacaoAtividade={situacaoAtividade}
+                  prioridades={prioridades}
                   onActivitySaved={reloadProject}
                   canMoveActivities={canMoveActivities}
                   canEditActivity={canEditActivity}

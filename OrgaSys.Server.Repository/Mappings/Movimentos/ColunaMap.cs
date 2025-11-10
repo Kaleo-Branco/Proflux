@@ -1,4 +1,6 @@
 ﻿using FluentNHibernate.Mapping;
+using NHibernate.Type;
+using OrgaSys.Server.Core.Domain.ValueObject;
 using OrgaSys.Server.Core.Entidade.Movimentos;
 using OrgaSys.Server.Core.Infra;
 
@@ -51,6 +53,10 @@ namespace OrgaSys.Server.Repository.Mappings.Movimentos
             Map(x => x.IsPermiteBloqueado)
                .Not.Nullable()
                .Default("0");
+            Map(x => x.AtividadeStatus)
+                .Length(50)
+                .Nullable()
+                .CustomType<EnumStringType<SituacaoAtividade>>();
             Version(x => x.Versao);
             Where($"{nameof(Coluna.IsDeletado)} = 0");
         }

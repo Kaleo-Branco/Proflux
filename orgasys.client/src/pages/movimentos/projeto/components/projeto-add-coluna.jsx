@@ -58,18 +58,16 @@ function ProjetoAddColuna({ projetoId, colunas = [], onSave = () => {}, canManag
     if (isSaving || hasUnsavedNew) return;
 
     const novo = {
-      // id undefined => treat as new
       id: null,
       nome: 'Nova coluna',
       ordem: (localCols.length ?? 0),
       isNew: true,
-      // novos status permitidos: por padrão marcados
       isPermiteAFazer: true,
       isPermiteEmProgresso: true,
       isPermiteConcluido: true,
       isPermiteBloqueado: true,
-      // legado (sem uso na UI)
-      isConcluirAtividade: false
+      isConcluirAtividade: false,
+      atividadeStatus: null
     };
 
     // determine insertion index: right after currently selected tab
@@ -152,7 +150,8 @@ function ProjetoAddColuna({ projetoId, colunas = [], onSave = () => {}, canManag
           isPermiteEmProgresso: !!c.isPermiteEmProgresso,
           isPermiteConcluido: !!c.isPermiteConcluido,
           isPermiteBloqueado: !!c.isPermiteBloqueado,
-          isConcluirAtividade: !!c.isConcluirAtividade
+          isConcluirAtividade: !!c.isConcluirAtividade,
+          atividadeStatus: c.atividadeStatus
         };
 
         if (!c.id) {

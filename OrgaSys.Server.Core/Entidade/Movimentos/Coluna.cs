@@ -18,6 +18,7 @@ namespace OrgaSys.Server.Core.Entidade.Movimentos
         public virtual bool IsPermiteEmProgresso { get; set; }
         public virtual bool IsPermiteConcluido { get; set; }
         public virtual bool IsPermiteBloqueado { get; set; }
+        public virtual string AtividadeStatus { get; set; }
         public virtual int Versao { get; set; }
     }
 }
