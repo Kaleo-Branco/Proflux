@@ -128,10 +128,10 @@ export function NavUser({ user }) {
                                     </DropdownMenuItem>
                                 </Link>
                             )}
-                            <DropdownMenuItem>
-                                <BellRing />
-                                Notificações
-                            </DropdownMenuItem>
+                            {/*<DropdownMenuItem>*/}
+                            {/*    <BellRing />*/}
+                            {/*    Notificações*/}
+                            {/*</DropdownMenuItem>*/}
                         </DropdownMenuGroup>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem onClick={handleLogout}>
