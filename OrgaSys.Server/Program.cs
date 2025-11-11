@@ -40,10 +40,14 @@ builder.Services.AddServicesAndRepositories(
 );
 
 // Adicione serviços necessários
-builder.Services.AddControllers().AddJsonOptions(options =>
-{
-    options.JsonSerializerOptions.PropertyNameCaseInsensitive = true; // já é true por padrão
-});
+builder.Services
+    .AddControllers()
+    .AddJsonOptions(o =>
+    {
+        o.JsonSerializerOptions.Converters.Add(new FlexibleEnumJsonConverterFactory());
+        o.JsonSerializerOptions.PropertyNameCaseInsensitive = true;
+    });
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 

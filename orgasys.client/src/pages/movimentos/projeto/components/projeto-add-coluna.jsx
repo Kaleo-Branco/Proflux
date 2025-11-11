@@ -7,6 +7,7 @@ import colunaService from '@/service/movimentos/colunaService';
 import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
 import authorizeService from "@/utils/authorizeService"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 /*
   Props:
@@ -15,7 +16,7 @@ import authorizeService from "@/utils/authorizeService"
    - onSave: callback para executar após salvar (ex: reloadProject)
    - canManageProject: optional prop to control whether user can edit columns/participants
 */
-function ProjetoAddColuna({ projetoId, colunas = [], onSave = () => {}, canManageProject: propCanManage }) {
+function ProjetoAddColuna({ projetoId, colunas = [], onSave = () => { }, canManageProject: propCanManage, situacaoAtividade = [] }) {
   const [open, setOpen] = useState(false);
 
   const canManageProject = typeof propCanManage === 'boolean' ? propCanManage : authorizeService.hasPermission("MOV.PROJETO_U");
@@ -58,18 +59,16 @@ function ProjetoAddColuna({ projetoId, colunas = [], onSave = () => {}, canManag
     if (isSaving || hasUnsavedNew) return;
 
     const novo = {
-      // id undefined => treat as new
       id: null,
       nome: 'Nova coluna',
       ordem: (localCols.length ?? 0),
       isNew: true,
-      // novos status permitidos: por padrão marcados
       isPermiteAFazer: true,
       isPermiteEmProgresso: true,
       isPermiteConcluido: true,
       isPermiteBloqueado: true,
-      // legado (sem uso na UI)
-      isConcluirAtividade: false
+      isConcluirAtividade: false,
+      atividadeStatus: null
     };
 
     // determine insertion index: right after currently selected tab
@@ -152,7 +151,8 @@ function ProjetoAddColuna({ projetoId, colunas = [], onSave = () => {}, canManag
           isPermiteEmProgresso: !!c.isPermiteEmProgresso,
           isPermiteConcluido: !!c.isPermiteConcluido,
           isPermiteBloqueado: !!c.isPermiteBloqueado,
-          isConcluirAtividade: !!c.isConcluirAtividade
+          isConcluirAtividade: !!c.isConcluirAtividade,
+          atividadeStatus: c.atividadeStatus
         };
 
         if (!c.id) {
@@ -250,7 +250,32 @@ function ProjetoAddColuna({ projetoId, colunas = [], onSave = () => {}, canManag
               <div id="coluna-nome-help" className="mt-1 text-xs text-muted-foreground">
                 {`${(selected?.nome ?? '').length}/50`}
               </div>
-
+              {/* Select de Situação da Atividade */}
+              <div className="mt-4">
+                <div className="text-sm mb-2 font-medium">Situação que será atribuídas as atividades dessa coluna:</div>
+                    <Select
+                        value={selected?.atividadeStatus ?? null}
+                        onValueChange={(value) => {
+                            setLocalCols(prev =>
+                                prev.map((c, i) =>
+                                    i === selectedIndex ? { ...c, atividadeStatus: value } : c
+                                )
+                            );
+                        }}
+                        disabled={!canManageProject || isBacklog(selected)}
+                    >
+                        <SelectTrigger className="w-full">
+                            <SelectValue placeholder="Selecione a situação padrão..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {situacaoAtividade.map((situacao) => (
+                                <SelectItem key={`${situacao.value}-${situacao.name}`} value={situacao.name}>
+                                    {situacao.description}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+              </div>
               {/* Novos checkboxes de status permitidos */}
               <div className="mt-4">
                 <div className="text-sm mb-2 font-medium">Permitir atividades com Status:</div>

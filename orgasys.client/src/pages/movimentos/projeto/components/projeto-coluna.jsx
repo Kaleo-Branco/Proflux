@@ -5,9 +5,10 @@ import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { SquarePlus } from "lucide-react";
 import { useState } from "react";
+import PropTypes from 'prop-types';
 import CardAtividade from "./card-atividade";
 
-function ProjetoColuna({ coluna = {}, atividades = [], participantesProjeto = [], onActivitySaved, canMoveActivities = true, canEditActivity = true }) {
+function ProjetoColuna({ coluna = {}, atividades = [], participantesProjeto = [], situacaoAtividade = [], prioridades = [], onActivitySaved, canMoveActivities = true, canEditActivity = true }) {
     const [abrirDialogAtividade, setAbrirDialogAtividade] = useState(false);
 
     const handleOpenDialog = () => setAbrirDialogAtividade(true);
@@ -21,21 +22,15 @@ function ProjetoColuna({ coluna = {}, atividades = [], participantesProjeto = []
     // droppable id for the column container (used by DnD collision to return a column when dropping on empty space)
     const columnDroppableId = `col-${coluna.id}`;
 
-    // register droppable only when moves are allowed
-    let setDroppableNodeRef = null;
-    if (canMoveActivities) {
-        const { setNodeRef } = useDroppable({
-            id: columnDroppableId
-        });
-        setDroppableNodeRef = setNodeRef;
-    }
+    // Always call hook; use disabled flag when moves are not allowed
+    const { setNodeRef } = useDroppable({ id: columnDroppableId, disabled: !canMoveActivities });
 
     // sortable item ids must match what CardAtividade uses: "atividade-{id}"
     const items = (atividades ?? []).map(a => `atividade-${a.id}`);
 
     return (
         // add `group` so we can toggle overflow on hover with `group-hover:...`
-        <div ref={setDroppableNodeRef ?? undefined} className="min-w-[300px] max-w-xs flex-shrink-0 group">
+        <div ref={setNodeRef} className="min-w-[300px] max-w-xs flex-shrink-0 group">
             <Card className="flex flex-col">
                 <CardHeader>
                     <CardTitle className="flex justify-between items-center text-lg font-semibold">
@@ -67,6 +62,8 @@ function ProjetoColuna({ coluna = {}, atividades = [], participantesProjeto = []
                                     key={atividade.id}
                                     atividade={atividade}
                                     participantesProjeto={participantesProjeto}
+                                    situacaoAtividade={situacaoAtividade}
+                                    prioridades={prioridades}
                                     onActivitySaved={onActivitySaved}
                                     canMoveActivities={canMoveActivities}
                                     canEditActivity={canEditActivity}
@@ -87,11 +84,25 @@ function ProjetoColuna({ coluna = {}, atividades = [], participantesProjeto = []
                     onClose={handleCloseDialog}
                     colunaId={coluna.id}
                     projetoId={coluna.projetoId}
+                    participantesProjeto={participantesProjeto}
+                    situacaoAtividade={situacaoAtividade}
+                    prioridades={prioridades}
                     canEditActivity={canEditActivity}
                 />
             )}
         </div>
     );
 }
+
+ProjetoColuna.propTypes = {
+    coluna: PropTypes.object,
+    atividades: PropTypes.array,
+    participantesProjeto: PropTypes.array,
+    situacaoAtividade: PropTypes.array,
+    prioridades: PropTypes.array,
+    onActivitySaved: PropTypes.func,
+    canMoveActivities: PropTypes.bool,
+    canEditActivity: PropTypes.bool,
+};
 
 export default ProjetoColuna;

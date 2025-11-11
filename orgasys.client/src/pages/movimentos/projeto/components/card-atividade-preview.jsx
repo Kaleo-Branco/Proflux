@@ -1,9 +1,8 @@
-﻿import React from 'react';
-import { Card, CardContent } from '@/components/ui/card';
+﻿import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import PropTypes from 'prop-types';
 
-function CardAtividadePreview({ atividade, participantesProjeto = [] }) {
-
+function CardAtividadePreview({ atividade }) {
     const initials = atividade.usuarioResponsavelNome && atividade.usuarioResponsavelNome !== '—'
         ? atividade.usuarioResponsavelNome.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase()
         : '';
@@ -98,5 +97,9 @@ function CardAtividadePreview({ atividade, participantesProjeto = [] }) {
         </div>
     );
 }
+
+CardAtividadePreview.propTypes = {
+    atividade: PropTypes.object.isRequired,
+};
 
 export default CardAtividadePreview;
