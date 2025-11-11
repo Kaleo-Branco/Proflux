@@ -497,7 +497,8 @@ function Projeto() {
       showToast('error', 'Erro ao mover atividade. Alterações revertidas.');
       setColunas(previous);
     } finally {
-      setActiveId(null);
+        setActiveId(null);
+        reloadProject();
     }
   }, [canMoveActivities, colunas, formProjeto.formState.defaultValues?.id, isMoveAllowed, projetoResolve?.id, showToast]);
 
@@ -592,6 +593,7 @@ function Projeto() {
                       colunas={colunas}
                       onSave={reloadProject}
                       canManageProject={canEditColumns}
+                      situacaoAtividade={situacaoAtividade}
                     />
                   </div>
                   <div className="flex flex-row-reverse col-span-2 place-items-end">

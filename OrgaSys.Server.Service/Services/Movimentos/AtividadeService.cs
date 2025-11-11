@@ -130,6 +130,9 @@ namespace OrgaSys.Server.Service.Services.Movimentos
                     throw new FactoringException("Essa coluna não permite atividades concluídas.");
             }
 
+            if (colunaDestino.AtividadeStatus != null)
+                atividade.Situacao = colunaDestino.AtividadeStatus;
+
             var fromColumnId = atividade.ColunaId;
             var projetoId = atividade.ProjetoId;
             var empresaId = atividade.EmpresaId;
