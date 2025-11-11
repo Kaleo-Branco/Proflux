@@ -91,13 +91,10 @@ function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open
 
         setIsLoading(true);
 
-        // ensure usuarioResponsavelId is a number or null
         data.usuarioResponsavelId = data.usuarioResponsavelId ? Number(data.usuarioResponsavelId) : null;
 
-        // convert dataPrazo from "yyyy-mm-dd" (input) to ISO string expected by backend
         if (data.dataPrazo) {
             try {
-                // if already contains T assume ISO; otherwise convert to ISO at midnight UTC
                 if (String(data.dataPrazo).includes('T')) {
                     // keep as-is
                 } else {
