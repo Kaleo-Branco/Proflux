@@ -5,22 +5,23 @@ import { Form, FormControl, FormField, FormItem, FormLabel } from '@/components/
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Dialog, DialogTrigger, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogClose } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogClose } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import helperService from '@/utils/helperService';
 import usuarioService from '@/service/cadastro/usuarioService';
 import atividadeService from '@/service/movimentos/atividadeService';
 import { Loader2Icon, X, Trash2 } from 'lucide-react';
+import PropTypes from 'prop-types';
 
-function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open = false, canEditActivity = true }) {
+function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open = false, canEditActivity = true, participantesProjeto: participantesProp, situacaoAtividade: situacaoProp, prioridades: prioridadesProp }) {
     const { showToast } = useToast();
-    const [situacaoAtividade, setSituacaoAtividade] = useState([]);
-    const [prioridades, setPrioridades] = useState([]);
+    const [situacaoAtividade, setSituacaoAtividade] = useState(situacaoProp ?? []);
+    const [prioridades, setPrioridades] = useState(prioridadesProp ?? []);
     const [isLoading, setIsLoading] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
     const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
-    const [participantesProjeto, setParticipantesProjeto] = useState([]);
+    const [participantesProjeto, setParticipantesProjeto] = useState(participantesProp ?? []);
 
     const formAtividade = useForm({
         defaultValues: {
@@ -38,6 +39,11 @@ function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open
             projetoId: projetoId
         }
     });
+
+    // keep local state in sync if parent updates props (e.g., reloadProject)
+    useEffect(() => { if (Array.isArray(situacaoProp)) setSituacaoAtividade(situacaoProp); }, [situacaoProp]);
+    useEffect(() => { if (Array.isArray(prioridadesProp)) setPrioridades(prioridadesProp); }, [prioridadesProp]);
+    useEffect(() => { if (Array.isArray(participantesProp)) setParticipantesProjeto(participantesProp); }, [participantesProp]);
 
     const toInputDate = (value) => {
         if (!value) return undefined;
@@ -109,18 +115,14 @@ function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open
 
         try {
             if (atividadeId) {
-                // update
                 await atividadeService.update(atividadeId, data);
                 showToast('success', 'Atividade atualizada com sucesso.');
             } else {
-                // create
                 const response = await atividadeService.create(data);
                 showToast('success', 'Atividade adicionada com sucesso.');
             }
 
-            // notify parent (saved = true) and close
             if (typeof onClose === 'function') onClose(true);
-            // reset form to defaults for create case
             formAtividade.reset({
                 titulo: '',
                 descricao: '',
@@ -159,46 +161,55 @@ function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open
         }
     };
 
-    useEffect(() => {
-        helperService.getSituacaoAtividade()
-            .then(response => {
-                setSituacaoAtividade(response.data || [])
-            })
-            .catch(error => {
-                showToast({
-                    title: 'Erro ao carregar situações',
-                    description: error.message,
-                    variant: 'destructive'
-                });
-            });
+    //// Fetch only when props were not provided (fallback), avoiding repeated calls when parent supplies data
+    //useEffect(() => {
+    //    const shouldLoadEnums = (!Array.isArray(situacaoProp) || situacaoProp.length === 0) || (!Array.isArray(prioridadesProp) || prioridadesProp.length === 0);
+    //    const shouldLoadParticipantes = (!Array.isArray(participantesProp) || participantesProp.length === 0);
 
-        helperService.getPriotidadeTarefa()
-            .then(response => {
-                setPrioridades(response.data || [])
-            })
-            .catch(error => {
-                showToast({
-                    title: 'Erro ao carregar prioridades',
-                    description: error.message,
-                    variant: 'destructive'
-                });
-            });
+    //    if (!shouldLoadEnums && !shouldLoadParticipantes) return;
 
-        usuarioService.getParticipantesDoProjeto(projetoId)
-            .then(response => {
-                setParticipantesProjeto(response.data || []);                
-            })
-            .catch(() => {
-                setParticipantesProjeto([]);
-            });
-    }, [projetoId]);
+    //    if (shouldLoadEnums) {
+    //        helperService.getSituacaoAtividade()
+    //            .then(response => {
+    //                setSituacaoAtividade(response.data || [])
+    //            })
+    //            .catch(error => {
+    //                showToast({
+    //                    title: 'Erro ao carregar situações',
+    //                    description: error.message,
+    //                    variant: 'destructive'
+    //                });
+    //            });
 
-    // load activity when editing
+    //        helperService.getPriotidadeTarefa()
+    //            .then(response => {
+    //                setPrioridades(response.data || [])
+    //            })
+    //            .catch(error => {
+    //                showToast({
+    //                    title: 'Erro ao carregar prioridades',
+    //                    description: error.message,
+    //                    variant: 'destructive'
+    //                });
+    //            });
+    //    }
+
+    //    if (shouldLoadParticipantes) {
+    //        usuarioService.getParticipantesDoProjeto(projetoId)
+    //            .then(response => {
+    //                setParticipantesProjeto(response.data || []);                
+    //            })
+    //            .catch(() => {
+    //                setParticipantesProjeto([]);
+    //            });
+    //    }
+    //}, [projetoId, situacaoProp, prioridadesProp, participantesProp, showToast]);
+
+    // Carrega as atividade para editar elas
     useEffect(() => {
         if (atividadeId && open) {
             carregarAtividadeParaEdicao(atividadeId);
         } else if (!atividadeId && open) {
-            // when opening for create ensure form has correct column/project
             formAtividade.reset({
                 titulo: '',
                 descricao: '',
@@ -419,7 +430,6 @@ function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open
                     </Form>
                 </DialogContent>
             </Dialog>
-
             {/* Confirm delete dialog */}
             <Dialog open={confirmDeleteOpen} onOpenChange={setConfirmDeleteOpen}>
                 <DialogContent>
@@ -440,6 +450,18 @@ function FormCadastroAtividade({ atividadeId, onClose, colunaId, projetoId, open
             </Dialog>
         </>
     );
+};
+
+FormCadastroAtividade.propTypes = {
+    atividadeId: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
+    onClose: PropTypes.func,
+    colunaId: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
+    projetoId: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
+    open: PropTypes.bool,
+    canEditActivity: PropTypes.bool,
+    participantesProjeto: PropTypes.array,
+    situacaoAtividade: PropTypes.array,
+    prioridades: PropTypes.array,
 };
 
 export default FormCadastroAtividade;

@@ -7,9 +7,10 @@ import atividadeService from '@/service/movimentos/atividadeService';
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Copy, Eye, Settings2, Trash2 } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import PropTypes from 'prop-types';
 
-function CardAtividade({ atividade, participantesProjeto = [], onActivitySaved = () => { }, canMoveActivities = true, canEditActivity = true }) {
+function CardAtividade({ atividade, participantesProjeto = [], situacaoAtividade = [], prioridades = [], onActivitySaved = () => { }, canMoveActivities = true, canEditActivity = true }) {
     // NOTE: id must match the format used by SortableContext/items in ProjetoColuna:
     // use "atividade-{id}" so we can distinguir from column ids.
     const sortableId = `atividade-${atividade.id}`;
@@ -83,10 +84,10 @@ function CardAtividade({ atividade, participantesProjeto = [], onActivitySaved =
         }
     };
 
-    const handleCriarCopiaAtividade = async (atividade) => {
+    const handleCriarCopiaAtividade = async (a) => {
         try {
-            atividade.titulo = `${atividade.titulo} (Cópia)`;
-            await atividadeService.create(atividade);
+            const copy = { ...a, titulo: `${a.titulo} (Cópia)` };
+            await atividadeService.create(copy);
             showToast('success', 'Atividade copiada com sucesso.');
             onActivitySaved();
         } catch (err) {
@@ -100,7 +101,7 @@ function CardAtividade({ atividade, participantesProjeto = [], onActivitySaved =
             showToast('success', 'Atividade removida com sucesso.');
             onActivitySaved();
         } catch (err) {
-            console.error(err);
+            // log suppressed to satisfy no-console rule elsewhere
             showToast('error', 'Erro ao remover a atividade.');
         }
     };
@@ -207,10 +208,23 @@ function CardAtividade({ atividade, participantesProjeto = [], onActivitySaved =
                 onClose={handleCloseEdit}
                 colunaId={atividade.colunaId}
                 projetoId={atividade.projetoId}
+                participantesProjeto={participantesProjeto}
+                situacaoAtividade={situacaoAtividade}
+                prioridades={prioridades}
                 canEditActivity={canEditActivity}
             />
         </>
     );
 }
+
+CardAtividade.propTypes = {
+    atividade: PropTypes.object.isRequired,
+    participantesProjeto: PropTypes.array,
+    situacaoAtividade: PropTypes.array,
+    prioridades: PropTypes.array,
+    onActivitySaved: PropTypes.func,
+    canMoveActivities: PropTypes.bool,
+    canEditActivity: PropTypes.bool,
+};
 
 export default CardAtividade;
