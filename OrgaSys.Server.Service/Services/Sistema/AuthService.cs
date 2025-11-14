@@ -1,4 +1,5 @@
-﻿using OrgaSys.Server.Core.Domain.ValueObject;
+﻿using Microsoft.Extensions.Configuration;
+using OrgaSys.Server.Core.Domain.ValueObject;
 using OrgaSys.Server.Core.Entidade.Sistema;
 using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Core.Model.Sistema;
@@ -13,13 +14,17 @@ namespace OrgaSys.Server.Service.Services.Sistema
         private readonly IUsuarioRepository _usuarioRepository;
         private readonly IGrupoService _grupoService;
         private readonly IEmailService _emailService;
-        public AuthService(IAuthRepository authRepository, IEmpresaRepository empresaRepository, IUsuarioRepository usuarioRepository, IGrupoService grupoService, IEmailService emailService)
+        private readonly IConfiguration _configuration;
+        private readonly IConfiguracaoService _configuracaoService;
+        public AuthService(IAuthRepository authRepository, IEmpresaRepository empresaRepository, IUsuarioRepository usuarioRepository, IGrupoService grupoService, IEmailService emailService, IConfiguration configuration, IConfiguracaoService configuracaoService)
         {
             _authRepository = authRepository;
             _empresaRepository = empresaRepository;
             _usuarioRepository = usuarioRepository;
             _grupoService = grupoService;
             _emailService = emailService;
+            _configuration = configuration;
+            _configuracaoService = configuracaoService;
         }
 
         public void NovoAcessoSistema(NovoCadastroRequestModel novoCadastroRequestModel)
@@ -125,6 +130,35 @@ namespace OrgaSys.Server.Service.Services.Sistema
             _authRepository.SalvarNovoCadastro(usuario, empresa);
 
             _authRepository.CreateTenantDatabase(empresa.TenantName);
+
+            var tenantTemplate = _configuration.GetConnectionString("TenantConnection");
+
+            if (string.IsNullOrWhiteSpace(tenantTemplate))
+            {
+                throw new InvalidOperationException("Tenant connection string template não configurada. Adicione ConnectionStrings:TenantTemplate em appsettings.");
+            }
+
+            var tenantConnectionString = tenantTemplate.Replace("{TenantDB}", empresa.TenantName);
+
+            try
+            {
+                SessionFactoryCreator.BuildSessionFactory("tenant", tenantConnectionString);
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException("Erro ao criar SessionFactory do tenant.", ex);
+            }
+
+            // Agora podemos usar serviços que consultam o DB do tenant (repositórios que usam SessionFactoryContainer["tenant"])
+            // Executa a rotina que popula configurações iniciais no banco do tenant
+            try
+            {
+                _configuracaoService.AdicionarConfigsBancoNovo(empresa.Id);
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException("Erro ao inserir configurações iniciais no banco do tenant.", ex);
+            }
 
             var grupo = new Grupo 
             { 

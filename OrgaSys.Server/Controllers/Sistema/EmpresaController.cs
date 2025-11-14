@@ -2,6 +2,8 @@
 using Microsoft.AspNetCore.Mvc;
 using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Core.Model.Sistema;
+using OrgaSys.Server.Model.Sistema;
+using OrgaSys.Server.Service.Services.Sistema;
 using OrgaSys.Server.Service.Sistema;
 
 namespace OrgaSys.Server.Controllers.Sistema
@@ -14,10 +16,12 @@ namespace OrgaSys.Server.Controllers.Sistema
         private readonly ICurrentContextProvider _contextProvider;
         private readonly IEmpresaService _empresaService;
         private readonly IAutoMapperToMapperMethods _mapper;
-        public EmpresaController(ICurrentContextProvider contextProvider, IEmpresaService empresaService, IAutoMapperToMapperMethods mapper) : base(contextProvider)
+        private readonly IConfiguracaoService _configuracaoService;
+        public EmpresaController(ICurrentContextProvider contextProvider, IEmpresaService empresaService, IAutoMapperToMapperMethods mapper, IConfiguracaoService configuracaoService) : base(contextProvider)
         {
             _empresaService = empresaService;
             _mapper = mapper;
+            _configuracaoService = configuracaoService;
         }
 
         [HttpGet]
@@ -30,6 +34,8 @@ namespace OrgaSys.Server.Controllers.Sistema
             var empresa = _empresaService.GetById(id);
 
             var empresaModel = _mapper.ToMapper<EmpresaModel>(empresa);
+
+            empresaModel.Configuracoes = _configuracaoService.ObterConfiguracoesPorEmpresaId(id);
 
             return Ok(empresaModel);
         }
@@ -45,6 +51,9 @@ namespace OrgaSys.Server.Controllers.Sistema
 
             if (empresa == null)
                 return NotFound();
+
+            if (empresaModel.Configuracoes != null && empresaModel.Configuracoes.Count > 0)
+                _configuracaoService.Salvar(empresaModel.Configuracoes, CurrentContext.CurrentEmpresaId);
 
             _mapper.ToMapper(empresaModel, empresa);
 

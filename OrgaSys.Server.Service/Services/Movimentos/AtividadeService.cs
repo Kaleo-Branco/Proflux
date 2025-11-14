@@ -10,6 +10,7 @@ using System.Text;
 using System.Threading.Tasks;
 using NHibernate;
 using OrgaSys.Server.Core.Infra;
+using OrgaSys.Server.Service.Services.Sistema;
 
 namespace OrgaSys.Server.Service.Services.Movimentos
 {
@@ -19,11 +20,17 @@ namespace OrgaSys.Server.Service.Services.Movimentos
 
         private readonly IAtividadeRepository _atividadeRepository;
         private readonly IColunaRepository _colunaRepository;
+        private readonly IConfiguracaoService _configuracaoService;
+        private readonly IEmailService _emailService;
+        private readonly IUsuarioService _usuarioService;
 
-        public AtividadeService(IAtividadeRepository atividadeRepository, IColunaRepository colunaRepository)
+        public AtividadeService(IAtividadeRepository atividadeRepository, IColunaRepository colunaRepository, IConfiguracaoService configuracaoService, IEmailService emailService, IUsuarioService usuarioService)
         {
             _atividadeRepository = atividadeRepository;
             _colunaRepository = colunaRepository;
+            _configuracaoService = configuracaoService;
+            _emailService = emailService;
+            _usuarioService = usuarioService;
         }
 
         public IList<Atividade>ObterAtividades(int empresaId, int? projetoId = null, int? usuarioResponsavelId = null, SituacaoAtividade? situacaoAtividade = null, DateTime? dataInicio = null, DateTime? dataFinal = null, TipoDataGerencia? tipoDataGerencia = null, bool isMostrarApenasSemUsuario = false)
@@ -131,7 +138,31 @@ namespace OrgaSys.Server.Service.Services.Movimentos
             }
 
             if (colunaDestino.AtividadeStatus != null)
+            {
+                var statusAnterior = atividade.Situacao;
                 atividade.Situacao = colunaDestino.AtividadeStatus;
+
+                if (colunaDestino.AtividadeStatus == SituacaoAtividade.Concluido && statusAnterior != SituacaoAtividade.Concluido)
+                {
+                    atividade.DataConclusao = DateTime.UtcNow;
+
+                    if (_configuracaoService.ObterConfiguracao<bool>(KeyConfiguracao.Chaves.Email.IsNotificarAtividadeConcluida, atividade.EmpresaId))
+                    {
+                        if (atividade.UsuarioResponsavelId.HasValue)
+                        {
+                            var usuario = _usuarioService.GetById(atividade.UsuarioResponsavelId.Value);
+
+                            var mensagem = $"A atividade '{atividade.Titulo}' foi marcada como concluída.";
+
+                            _emailService.NotificarAtividadeConcluida(usuario.Email, mensagem, atividade.EmpresaId);
+                        }
+                    }
+                    
+                }
+                else
+                    atividade.DataConclusao = null;
+            }
+
 
             var fromColumnId = atividade.ColunaId;
             var projetoId = atividade.ProjetoId;
