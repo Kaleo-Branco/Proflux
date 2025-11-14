@@ -177,4 +177,14 @@ namespace OrgaSys.Server.Core.Domain.ValueObject
         [Description("Data Conclusão")]
         DataConclusao
     }
+
+    public enum TipoCampoConfiguracao
+    {
+        JSON,
+        STRING,
+        INT,
+        BOOL,
+        NONE,
+        DECIMAL
+    }
 }

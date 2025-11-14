@@ -1,4 +1,7 @@
-﻿namespace OrgaSys.Server.Core.Model.Sistema
+﻿using OrgaSys.Server.Core.Entidade.Sistema;
+using OrgaSys.Server.Model.Sistema;
+
+namespace OrgaSys.Server.Core.Model.Sistema
 {
     public class EmpresaModel
     {
@@ -21,5 +24,6 @@
         public string Uf { get; set; }
         public string Bairro { get; set; }
         public string Observacao { get; set; }
+        public IList<ConfiguracaoModel> Configuracoes { get; set; }
     }
 }

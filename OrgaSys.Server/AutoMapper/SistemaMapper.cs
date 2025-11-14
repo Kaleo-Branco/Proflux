@@ -3,6 +3,7 @@ using OrgaSys.Server.Core.Entidade.Sistema;
 using OrgaSys.Server.Core.Infra;
 using OrgaSys.Server.Core.Model.Sistema;
 using OrgaSys.Server.Model;
+using OrgaSys.Server.Model.Sistema;
 
 namespace OrgaSys.Server.AutoMapper
 {
@@ -43,7 +44,10 @@ namespace OrgaSys.Server.AutoMapper
             CreateMap<Usuario, UsuarioUpdateRequest>()
                 .ReverseMap();
 
-
+            CreateMap<Configuracao, ConfiguracaoModel>()
+                .ForMember(dest => dest.TipoCampo, opt => opt.MapFrom(src => src.TipoCampo.GetDescription()))
+                .ReverseMap()
+                .ForMember(dest => dest.TipoCampo, opt => opt.Ignore());
         }
     }
 }
