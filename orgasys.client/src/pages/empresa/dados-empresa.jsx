@@ -12,6 +12,8 @@ import { Button } from '@/components/ui/button';
 import { DataTableGrupo } from '@/pages/empresa/components/tabela-grupo';
 import authorizeService from "@/utils/authorizeService";
 import TabelaUsuarioEmpresa from './components/tabela-usuario-empresa';
+import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
 
 function DadosEmpresa() {
     const [empresa, setEmpresa] = useState(null);
@@ -72,23 +74,36 @@ function DadosEmpresa() {
         // eslint-disable-next-line
     }, []);
 
-    const onSubmit = (data) => {
+    // onSubmit now merges configuracoes from state and is async so it can be reused
+    const onSubmit = async (data) => {
         setLoading(true);
 
         if (data.inscricaoEstadual === undefined || data.inscricaoEstadual === null) {
             data.inscricaoEstadual = "";
         }
 
-        empresaService.update(data)
-            .then(() => {
-                showToast('success', 'Dados da empresa salvos com sucesso!');
-            })
-            .catch((error) => {
-                showToast('error', error?.response?.data?.message || 'Erro ao salvar empresa.');
-            })
-            .finally(() => {
-                setLoading(false);
-            });
+        // merge edited configuracoes from local state into payload
+        const payload = {
+            ...data,
+            configuracoes: empresa?.configuracoes ?? []
+        };
+
+        try {
+            await empresaService.update(payload);
+            showToast('success', 'Dados da empresa salvos com sucesso!');
+
+            // reload to keep UI synced
+            const usuario = JSON.parse(localStorage.getItem('usuario'));
+            if (usuario?.empresaId) {
+                const response = await empresaService.getById(usuario.empresaId);
+                setEmpresa(response.data);
+                formEmpresa.reset(response.data);
+            }
+        } catch (error) {
+            showToast('error', error?.response?.data?.message || 'Erro ao salvar empresa.');
+        } finally {
+            setLoading(false);
+        }
     };
 
     // Permissões de acesso às abas
@@ -99,6 +114,111 @@ function DadosEmpresa() {
     const isPermiteEditarEmpresa = authorizeService.hasPermission("SIS.EMPRESA_U");
     // Permissao para usuario
     const isPermiteUsuario = authorizeService.hasPermission("SIS.USUARIO_R")
+
+    // Atualiza um valor da lista de configurações localmente
+    const handleConfigChange = (id, newValue) => {
+        setEmpresa(prev => {
+            if (!prev) return prev;
+            const updated = {
+                ...prev,
+                configuracoes: prev.configuracoes.map(c => c.id === id ? { ...c, valor: newValue } : c)
+            };
+            return updated;
+        });
+    };
+
+    const renderConfigControl = (config) => {
+        const tipo = (config.tipoCampo || '').toString().toUpperCase();
+        const rawValor = config.valor;
+
+        const valorString = (() => {
+            if (rawValor === null || rawValor === undefined) return '';
+            if (typeof rawValor === 'object') return JSON.stringify(rawValor);
+            return String(rawValor);
+        })();
+
+        switch (tipo) {
+            case 'BOOL': {
+                const checked = rawValor === true || rawValor === 'true' || rawValor === '1';
+                return (
+                    <div className="flex items-center justify-end">
+                        <Switch
+                            checked={checked}
+                            onCheckedChange={(val) => handleConfigChange(config.id, !!val)}
+                        />
+                    </div>
+                );
+            }
+            case 'INT':
+                return (
+                    <div className="flex justify-end">
+                        <Input
+                            type="number"
+                            step="1"
+                            value={rawValor ?? ''}
+                            onChange={(e) => {
+                                const v = e.target.value;
+                                handleConfigChange(config.id, v === '' ? null : parseInt(v, 10));
+                            }}
+                            className="w-40 text-right"
+                        />
+                    </div>
+                );
+            case 'DECIMAL':
+                return (
+                    <div className="flex justify-end">
+                        <Input
+                            type="number"
+                            step="0.01"
+                            value={rawValor ?? ''}
+                            onChange={(e) => {
+                                const v = e.target.value;
+                                handleConfigChange(config.id, v === '' ? null : parseFloat(v));
+                            }}
+                            className="w-48 text-right"
+                        />
+                    </div>
+                );
+            case 'STRING':
+            case 'NONE':
+            case 'JSON':
+            default:
+                return (
+                    <div className="flex justify-end w-full">
+                        <Input
+                            type="text"
+                            value={valorString}
+                            onChange={(e) => {
+                                const v = e.target.value;
+                                handleConfigChange(config.id, v);
+                            }}
+                            className="h-10 px-4 py-2 w-full max-w-2xl text-right"
+                        />
+                    </div>
+                );
+        }
+    };
+
+    const renderConfiguracoesList = () => {
+        if (!empresa || !empresa.configuracoes || empresa.configuracoes.length === 0) {
+            return <div className="text-sm text-muted-foreground">Nenhuma configuração disponível.</div>;
+        }
+
+        return (
+            <div className="max-h-96 overflow-y-auto divide-y divide-gray-200">
+                {empresa.configuracoes.map((c) => (
+                    <div key={c.id} className="flex items-center py-3 px-2">
+                        <div className="w-1/3 pr-4">
+                            <div className="text-sm font-medium text-gray-800">{c.descricao}</div>
+                        </div>
+                        <div className="w-2/3 flex items-center justify-end">
+                            {renderConfigControl(c)}
+                        </div>
+                    </div>
+                ))}
+            </div>
+        );
+    };
 
     return (
         <>
@@ -146,7 +266,7 @@ function DadosEmpresa() {
                                                 />
                                                 <CardFooter className="flex justify-end">
                                                     {isPermiteEditarEmpresa && (
-                                                        <Button type="submit" className="mt-6">Salvar</Button>
+                                                        <Button type="submit" className="mt-6" disabled={loading}>Salvar</Button>
                                                     )}
                                                 </CardFooter>
                                             </form>
@@ -157,7 +277,25 @@ function DadosEmpresa() {
                             {isPermiteConfiguracao && (
                                 <TabsContent value="configuracao">
                                     <Card className="w-full pl-6 pr-6">
-                                        {/* Conteúdo da aba de Configurações */}
+                                        <div className="py-4">
+                                            <h3 className="text-lg font-semibold mb-3">Configurações</h3>
+                                            <div className="bg-white rounded-md p-2 shadow-sm">
+                                                {renderConfiguracoesList()}
+                                            </div>
+                                        </div>
+                                        {/* Reuse same submit handler from form: call formEmpresa.handleSubmit(onSubmit) */}
+                                        <CardFooter className="flex justify-end">
+                                            {isPermiteEditarEmpresa && (
+                                                <Button
+                                                    type="button"
+                                                    onClick={formEmpresa.handleSubmit(onSubmit)}
+                                                    disabled={loading}
+                                                    className="mt-6"
+                                                >
+                                                    Salvar
+                                                </Button>
+                                            )}
+                                        </CardFooter>
                                     </Card>
                                 </TabsContent>
                             )}
