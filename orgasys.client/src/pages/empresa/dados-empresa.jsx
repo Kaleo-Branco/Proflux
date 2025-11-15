@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Form } from '@/components/ui/form'; 
 import { PageHeader } from "@/components/ui/page-header";
@@ -7,7 +7,7 @@ import empresaService from '../../service/cadastro/empresaService';
 import { useToast } from '@/context/ToastContext';
 import helperService from '@/utils/helperService';
 import EmpresaFormFields from '../cadastro/empresa-form-fields';
-import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle} from "@/components/ui/card";
+import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from '@/components/ui/button';
 import { DataTableGrupo } from '@/pages/empresa/components/tabela-grupo';
 import authorizeService from "@/utils/authorizeService";
@@ -21,6 +21,10 @@ function DadosEmpresa() {
     const [naturezaJuridica, setNaturezaJuridica] = useState([]);
     const [estadosBrasil, setEstadosBrasil] = useState([]);
     const { showToast } = useToast();
+
+    // Filtros
+    const [tipoConfigSelecionado, setTipoConfigSelecionado] = useState("Todos");
+    const [filtroDescricao, setFiltroDescricao] = useState("");
 
     const formEmpresa = useForm({
         defaultValues: {
@@ -63,12 +67,11 @@ function DadosEmpresa() {
                     .catch((error) => {
                         showToast('error', error?.response?.data?.message || 'Erro ao obter empresa.');
                     })
-                    .finally(() => {
-                        setLoading(false);
-                    });
-            } catch (e) {
+                    .finally(() => setLoading(false));
+            } catch {
                 setEmpresa(null);
-            };
+                setLoading(false);
+            }
         }
         fetchEmpresa();
         // eslint-disable-next-line
@@ -77,10 +80,8 @@ function DadosEmpresa() {
     // onSubmit now merges configuracoes from state and is async so it can be reused
     const onSubmit = async (data) => {
         setLoading(true);
-
-        if (data.inscricaoEstadual === undefined || data.inscricaoEstadual === null) {
+        if (data.inscricaoEstadual === undefined || data.inscricaoEstadual === null)
             data.inscricaoEstadual = "";
-        }
 
         // merge edited configuracoes from local state into payload
         const payload = {
@@ -91,8 +92,6 @@ function DadosEmpresa() {
         try {
             await empresaService.update(payload);
             showToast('success', 'Dados da empresa salvos com sucesso!');
-
-            // reload to keep UI synced
             const usuario = JSON.parse(localStorage.getItem('usuario'));
             if (usuario?.empresaId) {
                 const response = await empresaService.getById(usuario.empresaId);
@@ -119,23 +118,19 @@ function DadosEmpresa() {
     const handleConfigChange = (id, newValue) => {
         setEmpresa(prev => {
             if (!prev) return prev;
-            const updated = {
+            return {
                 ...prev,
                 configuracoes: prev.configuracoes.map(c => c.id === id ? { ...c, valor: newValue } : c)
             };
-            return updated;
         });
     };
 
     const renderConfigControl = (config) => {
         const tipo = (config.tipoCampo || '').toString().toUpperCase();
         const rawValor = config.valor;
-
-        const valorString = (() => {
-            if (rawValor === null || rawValor === undefined) return '';
-            if (typeof rawValor === 'object') return JSON.stringify(rawValor);
-            return String(rawValor);
-        })();
+        const valorString = rawValor == null
+            ? ''
+            : (typeof rawValor === 'object' ? JSON.stringify(rawValor) : String(rawValor));
 
         switch (tipo) {
             case 'BOOL': {
@@ -188,10 +183,7 @@ function DadosEmpresa() {
                         <Input
                             type="text"
                             value={valorString}
-                            onChange={(e) => {
-                                const v = e.target.value;
-                                handleConfigChange(config.id, v);
-                            }}
+                            onChange={(e) => handleConfigChange(config.id, e.target.value)}
                             className="h-10 px-4 py-2 w-full max-w-2xl text-right"
                         />
                     </div>
@@ -199,14 +191,41 @@ function DadosEmpresa() {
         }
     };
 
-    const renderConfiguracoesList = () => {
-        if (!empresa || !empresa.configuracoes || empresa.configuracoes.length === 0) {
+    // Tipos de configuração
+    const tiposConfig = useMemo(() => {
+        const set = new Set();
+        if (empresa?.configuracoes?.length) {
+            for (const c of empresa.configuracoes) {
+                if (c?.tipoConfig) set.add(String(c.tipoConfig));
+            }
+        }
+        return ["Todos", ...Array.from(set)];
+    }, [empresa?.configuracoes]);
+
+    // Filtragem combinada (TipoConfig + descrição)
+    const configuracoesFiltradas = useMemo(() => {
+        if (!empresa?.configuracoes) return [];
+        const base = tipoConfigSelecionado === "Todos"
+            ? empresa.configuracoes
+            : empresa.configuracoes.filter(c =>
+                String(c?.tipoConfig || "").toLowerCase() === tipoConfigSelecionado.toLowerCase()
+            );
+
+        if (!filtroDescricao.trim()) return base;
+
+        const termo = filtroDescricao.trim().toLowerCase();
+        return base.filter(c => (c.descricao || "").toLowerCase().includes(termo));
+    }, [empresa?.configuracoes, tipoConfigSelecionado, filtroDescricao]);
+
+    const renderConfiguracoesList = (lista) => {
+        const arr = lista;
+        if (!arr || arr.length === 0) {
             return <div className="text-sm text-muted-foreground">Nenhuma configuração disponível.</div>;
         }
 
         return (
             <div className="max-h-96 overflow-y-auto divide-y divide-gray-200">
-                {empresa.configuracoes.map((c) => (
+                {arr.map(c => (
                     <div key={c.id} className="flex items-center py-3 px-2">
                         <div className="w-1/3 pr-4">
                             <div className="text-sm font-medium text-gray-800">{c.descricao}</div>
@@ -240,18 +259,10 @@ function DadosEmpresa() {
                             isPermiteUsuario ? "usuario" : undefined
                         }>
                             <TabsList>
-                                {isPermiteDadosBasicos && (
-                                    <TabsTrigger value="dados-basicos">Dados Básicos</TabsTrigger>
-                                )}
-                                {isPermiteConfiguracao && (
-                                    <TabsTrigger value="configuracao">Configurações</TabsTrigger>
-                                )}
-                                {isPermiteGrupos && (
-                                    <TabsTrigger value="grupo">Grupos</TabsTrigger>
-                                )}
-                                {isPermiteUsuario && (
-                                    <TabsTrigger value="usuario">Usuários</TabsTrigger>
-                                )}
+                                {isPermiteDadosBasicos && <TabsTrigger value="dados-basicos">Dados Básicos</TabsTrigger>}
+                                {isPermiteConfiguracao && <TabsTrigger value="configuracao">Configurações</TabsTrigger>}
+                                {isPermiteGrupos && <TabsTrigger value="grupo">Grupos</TabsTrigger>}
+                                {isPermiteUsuario && <TabsTrigger value="usuario">Usuários</TabsTrigger>}
                             </TabsList>
                             {isPermiteDadosBasicos && (
                                 <TabsContent value="dados-basicos">
@@ -266,7 +277,9 @@ function DadosEmpresa() {
                                                 />
                                                 <CardFooter className="flex justify-end">
                                                     {isPermiteEditarEmpresa && (
-                                                        <Button type="submit" className="mt-6" disabled={loading}>Salvar</Button>
+                                                        <Button type="submit" className="mt-6" disabled={loading}>
+                                                            Salvar
+                                                        </Button>
                                                     )}
                                                 </CardFooter>
                                             </form>
@@ -278,12 +291,47 @@ function DadosEmpresa() {
                                 <TabsContent value="configuracao">
                                     <Card className="w-full pl-6 pr-6">
                                         <div className="py-4">
-                                            <h3 className="text-lg font-semibold mb-3">Configurações</h3>
-                                            <div className="bg-white rounded-md p-2 shadow-sm">
-                                                {renderConfiguracoesList()}
+                                            <div className="flex gap-6">
+                                                {/* Sidebar de filtro por TipoConfig */}
+                                                <aside className="w-1/4 min-w-[200px]">
+                                                    <div className="flex flex-col items-start p-4 gap-2">
+                                                        <span className="text-lg font-medium">Tipos de configuração</span>
+                                                        {tiposConfig.map(tipo => (
+                                                            <div
+                                                                key={tipo}
+                                                                className={`font-sans text-sm indent-4 text-[#454e5c] cursor-pointer ${
+                                                                    tipoConfigSelecionado === tipo ? "font-bold underline" : ""
+                                                                }`}
+                                                                onClick={() => setTipoConfigSelecionado(tipo)}
+                                                            >
+                                                                {tipo}
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                </aside>
+                                                {/* Área principal: filtro descrição + lista */}
+                                                <section className="flex-1">
+                                                    <div className="flex items-center justify-between mb-3">
+                                                        <Input
+                                                            placeholder="Filtrar por descrição..."
+                                                            value={filtroDescricao}
+                                                            onChange={e => setFiltroDescricao(e.target.value)}
+                                                            className="max-w-sm"
+                                                        />
+                                                        {filtroDescricao && (
+                                                            <Button
+                                                                type="button"
+                                                                variant="outline"
+                                                                onClick={() => setFiltroDescricao("")}
+                                                            >
+                                                                Limpar
+                                                            </Button>
+                                                        )}
+                                                    </div>
+                                                    {renderConfiguracoesList(configuracoesFiltradas)}
+                                                </section>
                                             </div>
                                         </div>
-                                        {/* Reuse same submit handler from form: call formEmpresa.handleSubmit(onSubmit) */}
                                         <CardFooter className="flex justify-end">
                                             {isPermiteEditarEmpresa && (
                                                 <Button

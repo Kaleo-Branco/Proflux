@@ -10,5 +10,6 @@ namespace OrgaSys.Server.Core.Entidade.Sistema
         public virtual TipoCampoConfiguracao TipoCampo { get; set; }
         public virtual string Chave { get; set; }
         public virtual string Valor { get; set; }
+        public virtual TipoConfig TipoConfig { get; set; }
     }
 }

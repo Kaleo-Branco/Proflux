@@ -6,5 +6,6 @@
         public string Descricao { get; set; }
         public string TipoCampo { get; set; }
         public object? Valor { get; set; }
+        public string TipoConfig { get; set; }
     }
 }
