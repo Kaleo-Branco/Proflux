@@ -40,7 +40,8 @@ namespace OrgaSys.Server.Service.Services.Sistema
                 Id = c.Id,
                 Descricao = c.Descricao,
                 TipoCampo = c.TipoCampo.ToString(),
-                Valor = ConvertConfigValueAsObject(c)
+                Valor = ConvertConfigValueAsObject(c),
+                TipoConfig = c.TipoConfig.ToString()
             }).ToList();
         }
 
@@ -144,13 +145,13 @@ namespace OrgaSys.Server.Service.Services.Sistema
         public void AdicionarConfigsBancoNovo(int empresaId)
         {
             var query = new StringBuilder();
-            var inicioInsert = " INSERT INTO Configuracao (Descricao, EmpresaId, TipoCampo, Chave, Valor) VALUES ";
-            query.AppendLine($"{inicioInsert} ('Servidor/Domínio do email.', {empresaId}, '{TipoCampoConfiguracao.STRING.ToString()}', '{KeyConfiguracao.Chaves.Email.SMTP_SERVER}', '') ");
-            query.AppendLine($"{inicioInsert} ('Porta do servidor/domínio do email.', {empresaId}, '{TipoCampoConfiguracao.STRING.ToString()}', '{KeyConfiguracao.Chaves.Email.SMTP_PORT}', '') ");
-            query.AppendLine($"{inicioInsert} ('Usuario de acesso ao servidor/domínio de email.', {empresaId}, '{TipoCampoConfiguracao.STRING.ToString()}', '{KeyConfiguracao.Chaves.Email.SMTP_USER}', '') ");
-            query.AppendLine($"{inicioInsert} ('Chave de acesso ao servidor/domínio de email.', {empresaId}, '{TipoCampoConfiguracao.STRING.ToString()}', '{KeyConfiguracao.Chaves.Email.SMTP_PASS}', '') ");
-            query.AppendLine($"{inicioInsert} ('A partir de qual email será enviado.', {empresaId}, '{TipoCampoConfiguracao.STRING.ToString()}', '{KeyConfiguracao.Chaves.Email.FROM}', '') ");
-            query.AppendLine($"{inicioInsert} ('Notificar o usuário quando a atividade for concluída.', {empresaId}, '{TipoCampoConfiguracao.BOOL.ToString()}', '{KeyConfiguracao.Chaves.Email.IsNotificarAtividadeConcluida}', 'true') ");
+            var inicioInsert = " INSERT INTO Configuracao (Descricao, EmpresaId, TipoConfig, TipoCampo, Chave, Valor) VALUES ";
+            query.AppendLine($"{inicioInsert} ('Servidor/Domínio do email.', {empresaId}, '{TipoConfig.Sistema.ToString()}', '{TipoCampoConfiguracao.STRING.ToString()}', '{KeyConfiguracao.Chaves.Email.SMTP_SERVER}', '') ");
+            query.AppendLine($"{inicioInsert} ('Porta do servidor/domínio do email.', {empresaId}, '{TipoConfig.Sistema.ToString()}', '{TipoCampoConfiguracao.STRING.ToString()}', '{KeyConfiguracao.Chaves.Email.SMTP_PORT}', '') ");
+            query.AppendLine($"{inicioInsert} ('Usuario de acesso ao servidor/domínio de email.', {empresaId}, '{TipoConfig.Sistema.ToString()}', '{TipoCampoConfiguracao.STRING.ToString()}', '{KeyConfiguracao.Chaves.Email.SMTP_USER}', '') ");
+            query.AppendLine($"{inicioInsert} ('Chave de acesso ao servidor/domínio de email.', {empresaId}, '{TipoConfig.Sistema.ToString()}', '{TipoCampoConfiguracao.STRING.ToString()}', '{KeyConfiguracao.Chaves.Email.SMTP_PASS}', '') ");
+            query.AppendLine($"{inicioInsert} ('A partir de qual email será enviado.', {empresaId}, '{TipoConfig.Sistema.ToString()}', '{TipoCampoConfiguracao.STRING.ToString()}', '{KeyConfiguracao.Chaves.Email.FROM}', '') ");
+            query.AppendLine($"{inicioInsert} ('Notificar o usuário quando a atividade for concluída.', {empresaId}, '{TipoConfig.Sistema.ToString()}', '{TipoCampoConfiguracao.BOOL.ToString()}', '{KeyConfiguracao.Chaves.Email.IsNotificarAtividadeConcluida}', 'true') ");
 
             _configuracaoRepository.AdicionarConfigsBancoNovo(query);
         }

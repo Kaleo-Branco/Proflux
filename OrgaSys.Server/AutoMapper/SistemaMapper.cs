@@ -46,8 +46,10 @@ namespace OrgaSys.Server.AutoMapper
 
             CreateMap<Configuracao, ConfiguracaoModel>()
                 .ForMember(dest => dest.TipoCampo, opt => opt.MapFrom(src => src.TipoCampo.GetDescription()))
+                .ForMember(dest => dest.TipoConfig, opt => opt.MapFrom(src => src.TipoConfig.GetDescription()))
                 .ReverseMap()
-                .ForMember(dest => dest.TipoCampo, opt => opt.Ignore());
+                .ForMember(dest => dest.TipoCampo, opt => opt.Ignore())
+                .ForMember(dest => dest.TipoConfig, opt => opt.Ignore());
         }
     }
 }
