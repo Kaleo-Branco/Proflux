@@ -187,4 +187,10 @@ namespace OrgaSys.Server.Core.Domain.ValueObject
         NONE,
         DECIMAL
     }
+
+    public enum TipoConfig
+    {
+        Sistema,
+        Projeto
+    }
 }

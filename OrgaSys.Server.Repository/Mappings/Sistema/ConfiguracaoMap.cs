@@ -27,6 +27,10 @@ namespace OrgaSys.Server.Repository.Mappings.Sistema
                 .Not.Nullable();
             Map(x => x.Valor)
                 .Not.Nullable();
+            Map(x => x.TipoConfig)
+                .Length(50)
+                .Not.Nullable()
+                .CustomType<EnumStringType<TipoConfig>>();
         }
     }
 }
