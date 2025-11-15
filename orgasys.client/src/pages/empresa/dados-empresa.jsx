@@ -250,7 +250,7 @@ function DadosEmpresa() {
                 ]}
             />
             <div className="pl-6 pr-6">
-                <Card className="w-full bg-[#f5f5f5]">
+                <Card className="w-full bg-[#f5f5f5] mt-5">
                     <CardContent>
                         <Tabs defaultValue={
                             isPermiteDadosBasicos ? "dados-basicos" :
