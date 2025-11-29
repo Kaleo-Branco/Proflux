@@ -264,9 +264,35 @@ namespace OrgaSys.Server.Service.Sistema
 
             IList<Usuario> usuarios = new List<Usuario>();
             
+            //Pega os grupos que meu usuário é responsável
             var grupos = _grupoRepository.Session.QueryOver<Grupo>()
                             .Where(g => g.UsuarioResponsavelId == usuario.Id && g.Empresa.Id == empresaId && g.IsAtivo && !g.IsDeletado)
                             .List();
+
+            var projetos = _projetoService.GetProjetosForGerencia(usuario, empresaId, null, dataInicio: dataInicio, dataFim: dataFim, tipoDataProjeto: TipoDataProjeto.DataCriacao);
+
+            IList<int> projetosId = new List<int>();
+
+            projetosId = projetos.Select(p => p.Id).ToList();
+
+            foreach (var projetoId in projetosId)
+            {
+                var participantes = _participanteProjetoService.GetParticipanteProjeto(empresaId, projetoId);
+                var usuariosParticipantes = participantes.Where(p => p.TipoEntidade == TipoEntidade.Usuario).ToList();
+                if (usuariosParticipantes != null && usuariosParticipantes.Any())
+                {
+                    var usuariosDoProjeto = ObterPorIds(usuariosParticipantes.Select(u => u.EntidadeId).ToList());
+
+                    if (usuariosDoProjeto != null && usuariosDoProjeto.Any())
+                    {
+                        foreach (var usu in usuariosDoProjeto)
+                        {
+                            if (usuarios.All(u => u.Id != usu.Id))
+                                usuarios.Add(usu);
+                        }
+                    }
+                }
+            }
 
             if (grupos != null || grupos.Any())
             {
