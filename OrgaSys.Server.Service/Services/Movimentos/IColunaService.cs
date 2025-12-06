@@ -1,6 +1,5 @@
 ﻿using OrgaSys.Server.Core.Entidade.Movimentos;
 using System.Collections.Generic;
-using static OrgaSys.Server.Core.Domain.ValueObject.PermissionKey.Movimentos;
 
 namespace OrgaSys.Server.Service.Services.Movimentos
 {

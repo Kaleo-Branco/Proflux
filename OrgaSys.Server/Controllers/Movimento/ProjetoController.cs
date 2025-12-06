@@ -9,6 +9,7 @@ using OrgaSys.Server.Model.Movimentos;
 using OrgaSys.Server.Model.Movimentos.Projeto;
 using OrgaSys.Server.Service.Services.Movimentos;
 using OrgaSys.Server.Service.Services.Sistema;
+using System;
 
 namespace OrgaSys.Server.Controllers.Movimento
 {
@@ -330,17 +331,65 @@ namespace OrgaSys.Server.Controllers.Movimento
             if (projetoId <= 0)
                 return BadRequest("ID do projeto inválido.");
 
-            if (participantesModel == null || participantesModel.Participantes == null || participantesModel.Participantes.Count == 0)
+            if (participantesModel == null || participantesModel.Participantes == null)
                 return BadRequest("Lista de participantes inválida.");
 
-            var participantes = _mapper.ToMapper<IList<ParticipanteProjeto>>(participantesModel.Participantes);
+            var participantesAtuais = _participanteProjetoService.GetParticipanteProjeto(CurrentContext.CurrentEmpresaId, projetoId)
+                                      ?? new List<ParticipanteProjeto>();
 
-            foreach (var p in participantes)
+            var participantesRequisicao = _mapper.ToMapper<IList<ParticipanteProjeto>>(participantesModel.Participantes)
+                                          ?? new List<ParticipanteProjeto>();
+
+            // Normaliza EmpresaId e Projeto nas entidades mapeadas
+            foreach (var p in participantesRequisicao)
             {
                 p.EmpresaId = CurrentContext.CurrentEmpresaId;
                 p.Projeto = new Projeto { Id = projetoId };
+            }
 
-                _participanteProjetoService.Salvar(CurrentContext.CurrentEmpresaId, projetoId, p);
+            // Adiciona participantes que existem na requisição e não existem atualmente
+            foreach (var p in participantesRequisicao)
+            {
+                var existe = participantesAtuais.Any(a =>
+                    a.EntidadeId == p.EntidadeId &&
+                    a.TipoEntidade == p.TipoEntidade);
+
+                if (!existe)
+                {
+                    _participanteProjetoService.Salvar(CurrentContext.CurrentEmpresaId, projetoId, p);
+                }
+            }
+
+            // Remove participantes que existem atualmente e não estão mais na requisição
+            foreach (var atual in participantesAtuais)
+            {
+                var presenteNaRequisicao = participantesRequisicao.Any(r =>
+                    r.EntidadeId == atual.EntidadeId &&
+                    r.TipoEntidade == atual.TipoEntidade);
+
+                if (!presenteNaRequisicao)
+                {
+                    var atividadesDoParticipante = _atividadeService.ObterAtividades(atual.EmpresaId, atual.Projeto.Id, atual.EntidadeId);
+
+                    if (atividadesDoParticipante.Any())
+                    {
+                        string nomeEntidade = string.Empty;
+
+                        switch (atual.TipoEntidade)
+                        {
+                            case TipoEntidade.GrupoPermissa:
+                                nomeEntidade = _grupoService.GetGrupoById(atual.EntidadeId)?.Nome ?? "—";
+                                throw new Exception($"Não é possível excluir o grupo '{nomeEntidade}' do projeto, pois existem atividades associadas aos usurios desse grupo.");
+                            case TipoEntidade.Usuario:
+                                nomeEntidade = _usuarioService.GetById(atual.EntidadeId)?.Nome ?? "—";
+                                throw new Exception($"Não é possível excluir o usuário '{nomeEntidade}' do projeto, pois existem atividades associadas a ele.");
+                        }
+
+                        throw new Exception("Não é possível excluir o participante do projeto, pois existem atividades associadas a ele.");
+                    }
+
+                    _participanteProjetoService.Excluir(atual);
+                }
             }
 
             return Ok(new { success = true });

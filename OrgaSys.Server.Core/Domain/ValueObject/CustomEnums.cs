@@ -144,9 +144,9 @@ namespace OrgaSys.Server.Core.Domain.ValueObject
 
     public enum TipoDataGerencia
     {
-        [Description("Data Criação")]
+        [Description("Data Criação da Atividade")]
         DataCriacao,
-        [Description("Data Prazo")]
+        [Description("Data Prazo da Atividade")]
         DataPrazo
     }
 

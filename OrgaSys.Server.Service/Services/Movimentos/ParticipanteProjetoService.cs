@@ -1,4 +1,6 @@
-﻿using OrgaSys.Server.Core.Entidade.Movimentos;
+﻿using NHibernate;
+using OrgaSys.Server.Core.Domain.ValueObject;
+using OrgaSys.Server.Core.Entidade.Movimentos;
 using OrgaSys.Server.Repository.Repositories.Movimentos;
 
 namespace OrgaSys.Server.Service.Services.Movimentos
@@ -19,16 +21,35 @@ namespace OrgaSys.Server.Service.Services.Movimentos
 
         public void Salvar(int empresaId, int projetoId, ParticipanteProjeto participantes)
         {
-            using var transaction = _participanteProjetoRepository.Session.BeginTransaction();
-            try
+            using (var transaction = _participanteProjetoRepository.Session.GetCurrentTransaction()?.IsActive == true ? null : _participanteProjetoRepository.Session.BeginTransaction())
             {
-                _participanteProjetoRepository.Salvar(participantes);
-                transaction.Commit();
+                try
+                {
+                    _participanteProjetoRepository.Salvar(participantes);
+                    transaction?.Commit();
+                }
+                catch
+                {
+                    transaction?.Rollback();
+                    throw new Exception("Erro ao salvar participantes do projeto.");
+                }
             }
-            catch
+        }
+
+        public void Excluir(ParticipanteProjeto participanteProjeto)
+        {
+            using (var transaction = _participanteProjetoRepository.Session.GetCurrentTransaction()?.IsActive == true ? null : _participanteProjetoRepository.Session.BeginTransaction())
             {
-                transaction.Rollback();
-                throw new Exception("Erro ao salvar participantes do projeto.");
+                try
+                {
+                    _participanteProjetoRepository.Excluir(participanteProjeto);
+                    transaction?.Commit();
+                }
+                catch
+                {
+                    transaction?.Rollback();
+                    throw new Exception("Erro ao excluir participantes do projeto.");
+                }
             }
         }
     }

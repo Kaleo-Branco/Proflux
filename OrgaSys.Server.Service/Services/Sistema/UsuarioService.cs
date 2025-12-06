@@ -269,7 +269,7 @@ namespace OrgaSys.Server.Service.Sistema
                             .Where(g => g.UsuarioResponsavelId == usuario.Id && g.Empresa.Id == empresaId && g.IsAtivo && !g.IsDeletado)
                             .List();
 
-            var projetos = _projetoService.GetProjetosForGerencia(usuario, empresaId, null, dataInicio: dataInicio, dataFim: dataFim, tipoDataProjeto: TipoDataProjeto.DataCriacao);
+            var projetos = _projetoService.GetProjetosForGerencia(usuario, empresaId, null, tipoDataProjeto: TipoDataProjeto.DataCriacao);
 
             IList<int> projetosId = new List<int>();
 
@@ -533,9 +533,9 @@ namespace OrgaSys.Server.Service.Sistema
                     QtdeAtividadesAbertas = atividadesDoUsuario.Count(a => a.Situacao == SituacaoAtividade.AFazer || a.Situacao == SituacaoAtividade.EmProgresso),
                     QtdeAtividadesConcluidas = atividadesDoUsuario.Count(a => a.Situacao == SituacaoAtividade.Concluido),
                     QtdeAtividadesEmAtraso = atividadesDoUsuario.Count(a => (a.Situacao == SituacaoAtividade.AFazer || a.Situacao == SituacaoAtividade.EmProgresso) && a.DataPrazo.HasValue && a.DataPrazo < DateTime.UtcNow),
-                    MediaPontosProjeto = mediaPontosUsuario,
+                    MediaPontosProjeto = Math.Round(mediaPontosUsuario, 2),
                     TotalPontosProjeto = usuarioTotalPontosInt,
-                    PercentualResponsavelConclusaoProjeto = percentualPontosResponsavel
+                    PercentualResponsavelConclusaoProjeto = Math.Round(percentualPontosResponsavel, 2)
                 };
 
                 usuarioProjetoGerencias.Add(usuarioProjetoGerencia);
